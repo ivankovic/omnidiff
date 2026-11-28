@@ -776,5 +776,63 @@
         "block_sequence_item:10"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 73,
+              "start_column": 4,
+              "end_row": 73,
+              "end_column": 18
+            },
+            {
+              "start_row": 74,
+              "start_column": 6,
+              "end_row": 74,
+              "end_column": 22
+            },
+            {
+              "start_row": 75,
+              "start_column": 8,
+              "end_row": 75,
+              "end_column": 88
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 73,
+              "start_column": 0,
+              "end_row": 73,
+              "end_column": 18
+            },
+            {
+              "start_row": 74,
+              "start_column": 0,
+              "end_row": 74,
+              "end_column": 22
+            },
+            {
+              "start_row": 75,
+              "start_column": 0,
+              "end_row": 75,
+              "end_column": 88
+            }
+          ]
+        }
+      ]
+    }
   ]
 }
