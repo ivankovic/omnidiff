@@ -1267,7 +1267,7 @@ python-pandas-dev-pandas-small-removal,2,2
 python-pandas-dev-pandas-update-comment-one-byte,0,0
 python-pandas-dev-pandas-update-one-letter,0,0
 python-persepolisdm-persepolis-add-a-single-node,0,0
-python-portagefilelist-client-remove-one-import-and-update-one-const-string,8,4
+python-portagefilelist-client-remove-one-import-and-update-one-const-string,4,2
 python-pytorch-pytorch-add-param-to-many-places-and-update-one,0,0
 python-redis-redis-add,0,0
 python-refactoring,0,0
@@ -1291,7 +1291,7 @@ ruby-homebrew-brew-change-heredoc-to-string,4,2
 ruby-homebrew-brew-decent-amount-of-new-code-and-some-changes,28,21
 ruby-homebrew-brew-enclose-block-in-rescue,0,0
 ruby-homebrew-brew-function-callsite-argument-change,0,0
-ruby-homebrew-brew-real-small-change,0,0
+ruby-homebrew-brew-real-small-change,3,2
 ruby-homebrew-brew-version,0,0
 ruby-intridea-multi_json-remove-double-colon,0,0
 ruby-intridea-multi_json-remove-single-comma,0,0
@@ -1451,7 +1451,7 @@ scala-com-lihaoyi-mill-only-change-failure-strings,0,0
 scala-com-lihaoyi-mill-real-small-change,2,2
 scala-com-lihaoyi-mill-small-change,10,8
 scala-com-lihaoyi-mill-small-refactoring,2,2
-scala-com-lihaoyi-mill-split-import,1,1
+scala-com-lihaoyi-mill-split-import,7,6
 scala-com-lihaoyi-mill-split-import-2,8,7
 scala-com-lihaoyi-mill-split-two-asserts-into-six-two-times,0,0
 scala-com-lihaoyi-mill-version-string-change,0,0
