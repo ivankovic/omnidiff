@@ -4767,7 +4767,7 @@ fn invariant_gap_census() -> Result<()> {
         HumanTextEntry, HumanTextMapping, HumanTextOperation, HumanTextSpan, NamedTextMapping,
     };
 
-    const INVARIANTS: usize = 33;
+    const INVARIANTS: usize = 34;
     /// The invariants the rendered accounts are judged by: the ones that read per-byte labels.
     const LABEL_INVARIANTS: [usize; 15] = [1, 4, 5, 6, 10, 11, 12, 16, 17, 19, 22, 24, 25, 27, 30];
 
@@ -5071,8 +5071,9 @@ fn invariant_gap_census() -> Result<()> {
     Ok(())
 }
 
-/// CENSUS: invariant 33 (`reordered_sequences_are_moves`) over every fixture with a human
-/// mapping - how often a strict reordering is mapped as anything but moves. Prints one line per
+/// CENSUS: invariants 33 (`reordered_sequences_are_moves`) and 34
+/// (`reordered_separators_follow_their_elements`) over every fixture with a human mapping - how
+/// often a strict reordering is mapped as anything but moves, or its separators go astray. Prints one line per
 /// violation and the totals; with `REORDER_CENSUS_TSV=path` also writes them as a table.
 ///
 /// `cargo test --profile ci --lib --features test-fixtures reordered_sequences_census --
@@ -5081,7 +5082,9 @@ fn invariant_gap_census() -> Result<()> {
 #[ignore]
 #[cfg(feature = "test-fixtures")]
 fn reordered_sequences_census() -> Result<()> {
-    use crate::test::helper::human_mapping::invariants::{TreeContext, strict_reorderings};
+    use crate::test::helper::human_mapping::invariants::{
+        TreeContext, painted_labels, reordered_separators_follow_their_elements, strict_reorderings,
+    };
 
     let names = paper_census_fixture_names()?;
     let found = paper_census_map(&names, |name| -> Result<Option<Vec<(bool, String)>>> {
@@ -5099,6 +5102,15 @@ fn reordered_sequences_census() -> Result<()> {
             return Ok(None);
         };
         let context = TreeContext::build(&mapping, before_tree.root_node(), after_tree.root_node());
+        let mut paintings = Vec::new();
+        for named in &mapping.text_mappings {
+            paintings.push((named.name.as_str(), painted_labels(named, before, after)?));
+        }
+        let separators: Vec<(bool, String)> =
+            reordered_separators_follow_their_elements(&paintings, &context, before, after)
+                .into_iter()
+                .map(|violation| (true, format!("[34] {}", violation.message)))
+                .collect();
         Ok(Some(
             strict_reorderings(&context, before, after)
                 .into_iter()
@@ -5107,7 +5119,7 @@ fn reordered_sequences_census() -> Result<()> {
                     (
                         reordering.unmoved != [0, 0],
                         format!(
-                            "`{}` before row {} / after row {}: {} elements, unmoved {:?}",
+                            "[33] `{}` before row {} / after row {}: {} elements, unmoved {:?}",
                             node.kind(),
                             node.start_position().row + 1,
                             partner.start_position().row + 1,
@@ -5116,15 +5128,25 @@ fn reordered_sequences_census() -> Result<()> {
                         ),
                     )
                 })
+                .chain(separators)
                 .collect::<Vec<_>>(),
         ))
     })?;
     let (mut checked, mut fixtures, mut total, mut reorderings) = (0usize, 0usize, 0usize, 0usize);
+    let mut by_rule = [0usize; 2];
     let mut table = String::from("fixture\tverdict\treordering\n");
     for (name, found) in names.iter().zip(found) {
         let Some(found) = found else { continue };
         checked += 1;
-        reorderings += found.len();
+        reorderings += found
+            .iter()
+            .filter(|(_, line)| line.starts_with("[33]"))
+            .count();
+        for (broken, line) in &found {
+            if *broken {
+                by_rule[usize::from(line.starts_with("[34]"))] += 1;
+            }
+        }
         let broken = found.iter().filter(|(broken, _)| *broken).count();
         if broken > 0 {
             fixtures += 1;
@@ -5137,8 +5159,9 @@ fn reordered_sequences_census() -> Result<()> {
         }
     }
     println!(
-        "invariant 33: {reorderings} strict reordering(s) in {checked} fixtures with a tree \
-         mapping; {total} violation(s) in {fixtures} fixture(s)"
+        "{reorderings} strict reordering(s) in {checked} fixtures with a tree mapping; {total} \
+         violation(s) in {fixtures} fixture(s): invariant 33 {}, invariant 34 {}",
+        by_rule[0], by_rule[1],
     );
     if let Ok(path) = std::env::var("REORDER_CENSUS_TSV") {
         fs::write(path, table)?;

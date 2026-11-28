@@ -101,6 +101,9 @@
 //! 33. [`reordered_sequences_are_moves`] - when the mapping pairs two nodes whose elements are the
 //!     same elements, unchanged, in another order, every element is paired with one that reads
 //!     the same: a strict reordering is moves, never updates.
+//! 34. [`reordered_separators_follow_their_elements`] - in a strict reordering mapped as moves, an
+//!     element that has a separator after it on both sides takes it along, the separators left
+//!     over pair in order, and no painting marks a separator or bracket of it inserted or deleted.
 //!
 //! 4 and 5 read only the paintings `EXTENDED` answers to (see [`paintings_with_labels`]); `MINIMAL`
 //! is free to leave whitespace alone. 9 is the only rule comparing the two ground truths'
@@ -421,6 +424,9 @@ pub fn ground_truth_invariant_violations_for(
     )?);
     if let Some(context) = &context {
         violations.extend(reordered_sequences_are_moves(context, before, after));
+        violations.extend(reordered_separators_follow_their_elements(
+            &paintings, context, before, after,
+        ));
     }
 
     // An embedded layer is a file of its own: every rule reads it against its decoded pair. Its
@@ -5377,6 +5383,184 @@ pub(crate) fn strict_reorderings<'tree>(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
+// Invariant 34: a strict reordering's separators follow their elements
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// A node's punctuation split for invariant 34: its brackets - the first and the last child, when
+/// both are unnamed - and its separators, every other unnamed child.
+fn brackets_and_separators(node: Node) -> (Vec<Node>, Vec<Node>) {
+    let mut cursor = node.walk();
+    let children: Vec<Node> = node.children(&mut cursor).collect();
+    let bracketed =
+        children.len() >= 2 && !children[0].is_named() && !children[children.len() - 1].is_named();
+    let (mut brackets, mut separators) = (Vec::new(), Vec::new());
+    for (index, child) in children.iter().enumerate() {
+        if child.is_named() {
+            continue;
+        }
+        if bracketed && (index == 0 || index == children.len() - 1) {
+            brackets.push(*child);
+        } else {
+            separators.push(*child);
+        }
+    }
+    (brackets, separators)
+}
+
+/// The separator right after `element`, if its next sibling is one of `separators`.
+fn separator_after<'tree>(element: Node<'tree>, separators: &[Node<'tree>]) -> Option<Node<'tree>> {
+    let next = element.next_sibling()?;
+    separators
+        .iter()
+        .any(|separator| separator.id() == next.id())
+        .then_some(next)
+}
+
+/// Every punctuation pairing rule (c) asks for in one strict reordering, `(before, after)`: the
+/// brackets by position; a separator that follows an element on both sides with that element; the
+/// separators left over in order. `None` when an element is not paired with a twin, which is
+/// invariant 33's to report.
+fn expected_punctuation_pairs<'tree>(
+    nodes: [Node<'tree>; 2],
+    context: &TreeContext<'tree>,
+) -> Option<Vec<(Node<'tree>, Node<'tree>)>> {
+    let (before_brackets, before_separators) = brackets_and_separators(nodes[0]);
+    let (after_brackets, after_separators) = brackets_and_separators(nodes[1]);
+    let mut pairs: Vec<(Node, Node)> = before_brackets
+        .iter()
+        .copied()
+        .zip(after_brackets.iter().copied())
+        .collect();
+    let mut cursor = nodes[0].walk();
+    let elements: Vec<Node> = nodes[0].named_children(&mut cursor).collect();
+    let (mut claimed_before, mut claimed_after) = (Vec::new(), Vec::new());
+    for element in elements {
+        let partner = context.partner(element, 0)?;
+        if let (Some(mine), Some(theirs)) = (
+            separator_after(element, &before_separators),
+            separator_after(partner, &after_separators),
+        ) {
+            pairs.push((mine, theirs));
+            claimed_before.push(mine.id());
+            claimed_after.push(theirs.id());
+        }
+    }
+    let rest_before = before_separators
+        .iter()
+        .filter(|separator| !claimed_before.contains(&separator.id()));
+    let rest_after = after_separators
+        .iter()
+        .filter(|separator| !claimed_after.contains(&separator.id()));
+    pairs.extend(rest_before.copied().zip(rest_after.copied()));
+    Some(pairs)
+}
+
+/// **Invariant 34.** In a strict reordering ([`reordered_sequences_are_moves`]) mapped as moves,
+/// the separators go by rule (c): an element with a separator right after it on both sides takes
+/// that separator along; the separators left over - the last element's missing one is what
+/// leaves them - pair with each other in order; the brackets pair by position. A strict
+/// reordering keeps its punctuation, so the leftovers always come out even, and nothing in it is
+/// inserted or deleted: no painting marks a byte of its separators or brackets `Insert` or
+/// `Delete`. `[A, B, C]` -> `[C, A, B]`: `A,` keeps its comma; `B`'s old comma pairs with `C`'s
+/// new one.
+///
+/// Rule (c) sits between the two readings a reordered list allows. A separator is a child of the
+/// list, not of the element, so pairing every separator by position (as
+/// `rust-next-font-imports-generator`'s mapping does) has the tree on its side; a separator
+/// travelling with the element before it reads better on a list of lines, where `foo,` moves as
+/// one. But taken whole, the second makes the element that becomes last lose a comma and the one
+/// that was last gain one: an insert and a delete nobody made. (c) takes the second wherever it
+/// costs nothing and the first everywhere else.
+///
+/// The mapping part is one violation per reordering; the painting part one per painting and
+/// reordering. A reordering whose elements are not all paired as moves is invariant 33's alone.
+pub(crate) fn reordered_separators_follow_their_elements(
+    paintings: &[(&str, PaintedLabels)],
+    context: &TreeContext,
+    before: &Code,
+    after: &Code,
+) -> Vec<GroundTruthViolation> {
+    let mut violations = Vec::new();
+    for reordering in strict_reorderings(context, before, after) {
+        if reordering.unmoved != [0, 0] {
+            continue;
+        }
+        let [node, partner] = reordering.nodes;
+        let Some(expected) = expected_punctuation_pairs(reordering.nodes, context) else {
+            continue;
+        };
+        let place = format!(
+            "the `{}` on before row {} / after row {}",
+            node.kind(),
+            row_of(&before.contents, node.start_byte()),
+            row_of(&after.contents, partner.start_byte()),
+        );
+        let sites = |nodes: &[(Node, Node)]| -> Vec<ViolationSite> {
+            nodes
+                .iter()
+                .flat_map(|(b, a)| {
+                    [
+                        ViolationSite {
+                            side: 0,
+                            span: span_of_node(*b),
+                        },
+                        ViolationSite {
+                            side: 1,
+                            span: span_of_node(*a),
+                        },
+                    ]
+                })
+                .collect()
+        };
+        let mispaired: Vec<(Node, Node)> = expected
+            .iter()
+            .copied()
+            .filter(|&(b, a)| context.partner(b, 0).map(|p| p.id()) != Some(a.id()))
+            .collect();
+        if !mispaired.is_empty() {
+            violations.push(GroundTruthViolation::new(
+                34,
+                None,
+                format!(
+                    "{place} is a strict reordering, but {} of its {} separators and brackets are \
+                     not paired as they go: an element with a separator after it on both sides \
+                     takes it along, the rest pair in order",
+                    mispaired.len(),
+                    expected.len(),
+                ),
+                sites(&mispaired),
+            ));
+        }
+        for (name, labels) in paintings {
+            let removed: Vec<(Node, Node)> = expected
+                .iter()
+                .copied()
+                .filter(|&(b, a)| {
+                    [(0, b), (1, a)].iter().any(|&(side, punctuation)| {
+                        labels[side][punctuation.byte_range()].iter().any(|label| {
+                            matches!(label, Some(TextLabel::Insert) | Some(TextLabel::Delete))
+                        })
+                    })
+                })
+                .collect();
+            if !removed.is_empty() {
+                violations.push(GroundTruthViolation::new(
+                    34,
+                    Some(name),
+                    format!(
+                        "painting '{name}' marks {} separator(s) or bracket(s) of {place} inserted \
+                         or deleted, but a strict reordering adds and removes none",
+                        removed.len(),
+                    ),
+                    sites(&removed),
+                ));
+            }
+        }
+    }
+    violations
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
 // The assertions the per-fixture tests call
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -6636,6 +6820,72 @@ mod tests {
             let found = violations_of(33, &mapping_by_text(&before, &after), &before, &after);
             assert!(found.is_empty(), "{found:?}");
         }
+    }
+
+    // ── Invariant 34 ────────────────────────────────────────────────────────────────────────
+
+    /// `mapping` with the after partners of the entries ending in `,:first` and `,:second`
+    /// swapped: the commas re-paired by hand.
+    fn with_commas_swapped(mut mapping: HumanMapping, first: usize, second: usize) -> HumanMapping {
+        let ends_in = |path: &Option<Vec<String>>, index: usize| {
+            path.as_ref()
+                .and_then(|path| path.last())
+                .is_some_and(|last| *last == format!(",:{index}"))
+        };
+        let a = mapping
+            .entries
+            .iter()
+            .position(|entry| ends_in(&entry.after_path, first))
+            .unwrap();
+        let b = mapping
+            .entries
+            .iter()
+            .position(|entry| ends_in(&entry.after_path, second))
+            .unwrap();
+        let (left, right) = (
+            mapping.entries[a].after_path.clone(),
+            mapping.entries[b].after_path.clone(),
+        );
+        mapping.entries[a].after_path = right;
+        mapping.entries[b].after_path = left;
+        mapping
+    }
+
+    /// `[a, b]` -> `[b, a]`: neither element has a comma on both sides, so the one comma pairs
+    /// with the one comma, which is also its position.
+    #[test]
+    fn a_swap_keeps_its_one_comma() {
+        let (before, after) = (rust("f([a, b]);\n"), rust("f([b, a]);\n"));
+        let mapping = mapping_by_text_with_moves(&before, &after);
+        assert!(violations_of(34, &mapping, &before, &after).is_empty());
+    }
+
+    /// `[a, b, c]` -> `[c, a, b]`: `a` has a comma on both sides and takes it along, so pairing
+    /// the commas by position is wrong.
+    #[test]
+    fn a_comma_left_behind_by_its_element_is_reported() {
+        let (before, after) = (rust("f([a, b, c]);\n"), rust("f([c, a, b]);\n"));
+        let positional = mapping_by_text_with_moves(&before, &after);
+        let found = violations_of(34, &positional, &before, &after);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("2 of its 4"), "{found:?}");
+        // `a`'s comma is the first before and the second after; `b`'s old one takes `c`'s new one.
+        let by_rule = with_commas_swapped(positional, 1, 2);
+        assert!(violations_of(34, &by_rule, &before, &after).is_empty());
+    }
+
+    /// A comma painted inserted in a strict reordering is reported against that painting.
+    #[test]
+    fn a_comma_painted_inserted_in_a_reordering_is_reported() {
+        let (before, after) = (rust("f([a, b]);\n"), rust("f([b, a]);\n"));
+        let mapping = with_painting(
+            mapping_by_text_with_moves(&before, &after),
+            "Minimal",
+            vec![inserted(4, 1)],
+        );
+        let found = violations_of(34, &mapping, &before, &after);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("painting 'Minimal'"), "{found:?}");
     }
 
     // ── Invariant 24 ────────────────────────────────────────────────────────────────────────

@@ -31,9 +31,11 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 33: the `kernelurls` list on row 8 is its URLs, unchanged, in a new order, but the
-    // mapping pairs the strings by position as updates instead of as moves. Awaiting a remap.
-    assert_ground_truth_invariants_with_known_violations("yaml-draios-sysdig-string-url-change", 1)
+    // Invariant 34, mapping and painting: in the reordered `kernelurls` list on row 8, the URL
+    // that was last moves up and the one that becomes last loses its comma. Rule (c) pairs that
+    // comma with the moved URL's new one; the mapping deletes one and inserts the other, and the
+    // painting paints them so.
+    assert_ground_truth_invariants_with_known_violations("yaml-draios-sysdig-string-url-change", 2)
 }
 
 #[test]
