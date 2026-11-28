@@ -452,6 +452,59 @@ jobs:
               commit -m "omnidiff $TAG"
           git -c "http.https://github.com/.extraheader=$auth" push
 
+  # The Gentoo overlay (github.com/ivankovic/gentoo-overlay) builds from the GitHub tag tarball,
+  # whose Manifest line can only be written once the tag exists: the tag itself carries the
+  # previous release's. The line is rewritten from the downloaded tarball and the recipe pushed to
+  # the overlay, which runs pkgcheck on it; see packaging/README.md, "Gentoo". The push needs the
+  # GENTOO_OVERLAY_TOKEN secret (a fine-grained token with contents write on the overlay
+  # repository); without it this warns and the release stands, as for the Homebrew tap.
+  gentoo:
+    name: update Gentoo overlay
+    needs: checksums
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Write the tag tarball's Manifest line
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          curl -fsSL -o "omnidiff-${TAG#v}.tar.gz" \
+            "https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$TAG.tar.gz"
+          python3 scripts/generate_gentoo_crates.py --tarball "omnidiff-${TAG#v}.tar.gz"
+          python3 scripts/generate_gentoo_crates.py --check
+          test -f "packaging/gentoo/dev-util/omnidiff/omnidiff-${TAG#v}.ebuild"
+
+      - name: Push to the overlay
+        env:
+          OVERLAY_TOKEN: ${{ secrets.GENTOO_OVERLAY_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ -z "$OVERLAY_TOKEN" ]; then
+            echo "::warning::GENTOO_OVERLAY_TOKEN is not set; the recipe was updated but not pushed"
+            exit 0
+          fi
+          # In a header for this one clone, not in the URL; see the Homebrew job.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$OVERLAY_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=$auth" \
+            clone --depth 1 https://github.com/ivankovic/gentoo-overlay.git overlay
+          # One version at a time: the overlay carries the current release only.
+          rm -rf overlay/dev-util/omnidiff
+          mkdir -p overlay/dev-util
+          cp -r packaging/gentoo/dev-util/omnidiff overlay/dev-util/omnidiff
+          cd overlay
+          git add -A dev-util/omnidiff
+          if git diff --cached --quiet; then
+            echo "overlay already at $TAG"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "dev-util/omnidiff: add ${TAG#v}"
+          git -c "http.https://github.com/.extraheader=$auth" push
+
   # Rebuild the apt repository that GitHub Pages serves, now that the release is public: pages.yml
   # pools the .debs of the last few non-draft releases, so a dispatch before `checksums` publishes
   # the draft would build a repository without the very packages the tag was cut for.

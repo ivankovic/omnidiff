@@ -541,9 +541,9 @@ CRATES="
 
 RUST_MIN_VER="1.88.0"
 
-# bash-completion-r1 for `newbashcomp` in src_install; without it that call is an unbound command
-# and the install phase dies.
-inherit bash-completion-r1 cargo
+# shell-completion for `newbashcomp`, `newzshcomp` and `newfishcomp` in src_install; without it
+# those calls are unbound commands and the install phase dies.
+inherit cargo shell-completion
 
 DESCRIPTION="Fast, robust, accurate content-aware diffing"
 HOMEPAGE="https://github.com/ivankovic/omnidiff"
@@ -597,13 +597,11 @@ src_install() {
 	"${omnidiff}" util completions bash > "${T}/${PN}.bash" || die
 	newbashcomp "${T}/${PN}.bash" "${PN}"
 
-	"${omnidiff}" util completions zsh > "${T}/_${PN}" || die
-	insinto /usr/share/zsh/site-functions
-	doins "${T}/_${PN}"
+	"${omnidiff}" util completions zsh > "${T}/${PN}.zsh" || die
+	newzshcomp "${T}/${PN}.zsh" "_${PN}"
 
 	"${omnidiff}" util completions fish > "${T}/${PN}.fish" || die
-	insinto /usr/share/fish/vendor_completions.d
-	doins "${T}/${PN}.fish"
+	newfishcomp "${T}/${PN}.fish" "${PN}.fish"
 
 	dodoc README.md CONTRIBUTING.md
 }
