@@ -970,6 +970,10 @@ pub enum ASTMappingReason {
     /// A renamed leaf re-paired with the sibling-side leaf that reads the same: it changed
     /// places, not text. See `solve_permuted_leaves`.
     PermutedLeaf,
+    /// An element of a sequence whose elements are all unchanged, only in another order, paired
+    /// with the one on the other side that reads the same; and the sequence's separators and
+    /// brackets, re-paired to follow them. See `solve_permuted_leaves`.
+    ReorderedSequence,
     /// A value that kept its text in the same slot while the expression around it was rewritten.
     /// See `solve_surviving_values`.
     SurvivingValue,
@@ -1007,6 +1011,7 @@ impl ASTMappingReason {
             ASTMappingReason::WrappedBlock => "WrappedBlock",
             ASTMappingReason::SiblingTerminator => "SiblingTerminator",
             ASTMappingReason::PermutedLeaf => "PermutedLeaf",
+            ASTMappingReason::ReorderedSequence => "Reordered",
             ASTMappingReason::SurvivingValue => "SurvivingValue",
         }
     }

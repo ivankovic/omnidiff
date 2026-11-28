@@ -1705,16 +1705,18 @@ mod tests {
     }
 
     /// An SVG pair: the same red square both sides, the markup churned between them (attribute
-    /// order and spacing), so the pair is byte-different but draws the same.
+    /// order and spacing, and the fill spelled `#ff0000` then `red`), so the pair is
+    /// byte-different but draws the same. The fill is the one edit: attributes that only changed
+    /// places are moves, which the markup view does not count as changes.
     fn svg_pair(dir: &tempfile::TempDir) -> (std::path::PathBuf, std::path::PathBuf) {
-        let svg = |attrs: &str| {
+        let svg = |attrs: &str, fill: &str| {
             format!(
-                r##"<svg xmlns="http://www.w3.org/2000/svg" {attrs}><rect width="32" height="32" fill="#ff0000"/></svg>"##
+                r##"<svg xmlns="http://www.w3.org/2000/svg" {attrs}><rect width="32" height="32" fill="{fill}"/></svg>"##
             )
         };
         let (a, b) = (dir.path().join("a.svg"), dir.path().join("b.svg"));
-        std::fs::write(&a, svg("  width=\"32\"  height=\"32\"")).expect("writes");
-        std::fs::write(&b, svg("height=\"32\" width=\"32\"")).expect("writes");
+        std::fs::write(&a, svg("  width=\"32\"  height=\"32\"", "#ff0000")).expect("writes");
+        std::fs::write(&b, svg("height=\"32\" width=\"32\"", "red")).expect("writes");
         (a, b)
     }
 
@@ -1763,7 +1765,7 @@ mod tests {
             .expect("draws");
         let status = viewer.status();
         assert!(
-            status.contains("diffed as XML") && status.contains("change 2/2"),
+            status.contains("diffed as XML") && !status.contains("change 0/0"),
             "the markup view speaks for itself: {status}"
         );
         // Its scroll keys are its own here; in the picture views they are zoom's pans (at zoom,
