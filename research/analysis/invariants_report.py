@@ -18,7 +18,7 @@
 """
 The ground-truth invariants as a measure of the gap between an edit script and a visualization.
 
-`src/test/helper/human_mapping/invariants.rs` states 32 rules a fixture's ground truth must obey
+`src/test/helper/human_mapping/invariants.rs` states 33 rules a fixture's ground truth must obey
 (its module doc lists them). They are rules about how a change is *shown*: nothing in them is
 needed for a delta to convert one file into the other. So the number of them an account of a
 change breaks is a distance from being a visualization, and this report measures it for five
@@ -30,7 +30,7 @@ accounts, from `data/quality/invariant_gap_census.csv` (the `invariant_gap_censu
 * `human_mapping_rendered` and `tool_mapping_rendered` - the human mapping and OmniDiff's own,
   through OmniDiff's renderer. Judged by the label-reading rules only; see the test's doc.
 
-`GROUPS` sorts the 32 rules into the five families the paper's table prints. `MAPPING_ONLY` are
+`GROUPS` sorts the 33 rules into the five families the paper's table prints. `MAPPING_ONLY` are
 the rules that never read a painting: they judge the tree mapping, which every account shares,
 so they are reported for `human` alone.
 
@@ -48,7 +48,7 @@ from pathlib import Path
 
 from _common import PAPER_DATASETS, REPO_ROOT, fixture_datasets, latex_number, read_rows
 
-INVARIANTS = range(1, 33)
+INVARIANTS = range(1, 34)
 
 # (key, the table's row label, the rules, an example the table prints)
 GROUPS = [
@@ -82,7 +82,7 @@ GROUPS = [
     (
         "Mapping",
         "Form of a mapping",
-        (14, 15, 18, 20, 28),
+        (14, 15, 18, 20, 28, 33),
         (
             r"\texttt{NULL} $\rightarrow$ \texttt{nullptr} is one element changing, not a delete "
             r"beside an insert"
@@ -91,7 +91,7 @@ GROUPS = [
 ]
 
 # Rules that read the tree mapping and no painting.
-MAPPING_ONLY = (3, 14, 15, 18, 20, 26, 28)
+MAPPING_ONLY = (3, 14, 15, 18, 20, 26, 28, 33)
 
 # A leaf the human mapping pairs, painted as deleted on one side and inserted on the other (10,
 # 27) or as wholly removed (22): what a script does to code that survived.

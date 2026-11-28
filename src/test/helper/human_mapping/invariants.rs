@@ -98,6 +98,9 @@
 //! 32. [`reindented_lines_paint_their_indentation_change`] - in an `Extended` painting, a line kept
 //!     on both sides whose indentation changed paints the change from column 0: the indentation
 //!     it gained `Insert`, the indentation it lost `Delete`.
+//! 33. [`reordered_sequences_are_moves`] - when the mapping pairs two nodes whose elements are the
+//!     same elements, unchanged, in another order, every element is paired with one that reads
+//!     the same: a strict reordering is moves, never updates.
 //!
 //! 4 and 5 read only the paintings `EXTENDED` answers to (see [`paintings_with_labels`]); `MINIMAL`
 //! is free to leave whitespace alone. 9 is the only rule comparing the two ground truths'
@@ -416,6 +419,9 @@ pub fn ground_truth_invariant_violations_for(
     violations.extend(reindented_lines_paint_their_indentation_change(
         mapping, before, after,
     )?);
+    if let Some(context) = &context {
+        violations.extend(reordered_sequences_are_moves(context, before, after));
+    }
 
     // An embedded layer is a file of its own: every rule reads it against its decoded pair. Its
     // sites are in the decoded text, which the host's rows do not show, so they are dropped here;
@@ -5197,6 +5203,180 @@ fn reindented_lines_paint_their_indentation_change(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
+// Invariant 33: a strict reordering is mapped as moves
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// A node's whole text; [`leaf_text`] is cut short for messages.
+fn full_text<'a>(node: Node, contents: &'a str) -> &'a str {
+    contents.get(node.byte_range()).unwrap_or("")
+}
+
+/// A node's elements - its named children - and the text of everything else in it, in order.
+/// The second is what must stay put for a reordering to be strict: `[a, b]` -> `[b, a]` keeps its
+/// brackets and commas, `[a, b]` -> `{b, a}` does not.
+fn elements_and_punctuation<'tree>(
+    node: Node<'tree>,
+    contents: &'tree str,
+) -> (Vec<Node<'tree>>, Vec<&'tree str>) {
+    let mut cursor = node.walk();
+    let (mut elements, mut punctuation) = (Vec::new(), Vec::new());
+    for child in node.children(&mut cursor) {
+        if child.is_named() {
+            elements.push(child);
+        } else {
+            punctuation.push(contents.get(child.byte_range()).unwrap_or(""));
+        }
+    }
+    (elements, punctuation)
+}
+
+/// The two element lists, when `node` and `partner` are a strict reordering of each other: at
+/// least two elements, the same texts as a multiset, in a different order, and the same
+/// punctuation in the same order.
+fn strict_reordering<'tree>(
+    node: Node<'tree>,
+    partner: Node<'tree>,
+    codes: [&'tree Code; 2],
+) -> Option<[Vec<Node<'tree>>; 2]> {
+    let (before_elements, before_punctuation) = elements_and_punctuation(node, &codes[0].contents);
+    let (after_elements, after_punctuation) = elements_and_punctuation(partner, &codes[1].contents);
+    if before_elements.len() < 2
+        || before_elements.len() != after_elements.len()
+        || before_punctuation != after_punctuation
+    {
+        return None;
+    }
+    let texts = |elements: &[Node], contents: &'tree str| -> Vec<&'tree str> {
+        elements
+            .iter()
+            .map(|element| full_text(*element, contents))
+            .collect()
+    };
+    let (before_texts, after_texts) = (
+        texts(&before_elements, &codes[0].contents),
+        texts(&after_elements, &codes[1].contents),
+    );
+    if before_texts == after_texts {
+        return None;
+    }
+    let (mut before_sorted, mut after_sorted) = (before_texts, after_texts);
+    before_sorted.sort();
+    after_sorted.sort();
+    (before_sorted == after_sorted).then_some([before_elements, after_elements])
+}
+
+/// **Invariant 33.** When the tree mapping pairs two nodes that hold the same elements, every one
+/// unchanged, only in another order, it pairs every element with an element of the partner that
+/// reads the same. Six URLs in a list put in a new order are six URLs that moved (some of them
+/// perhaps staying in place), not six URLs whose text changed into each other's
+/// (`yaml-draios-sysdig-string-url-change`).
+///
+/// Strict on purpose: the elements are a node's named children, compared byte for byte as a
+/// multiset, and the unnamed tokens between them (brackets, separators) must read the same in the
+/// same order. One element edited, one added or removed, or a separator changed, and the change
+/// is no longer only an order: the rule says nothing about it. Two elements that read the same
+/// are interchangeable, so an element paired with either is a move. An element left unpaired,
+/// paired with one that reads differently, paired outside the partner, or in a multi-map group
+/// breaks the rule. One violation per reordered node, from the before side.
+pub(crate) fn reordered_sequences_are_moves(
+    context: &TreeContext,
+    before: &Code,
+    after: &Code,
+) -> Vec<GroundTruthViolation> {
+    strict_reorderings(context, before, after)
+        .into_iter()
+        .filter(|reordering| reordering.unmoved != [0, 0])
+        .map(|reordering| {
+            let [node, partner] = reordering.nodes;
+            let message = format!(
+                "the `{}` on before row {} and the `{}` on after row {} hold the same {} \
+                 elements, unchanged, in another order, but {} before and {} after element(s) \
+                 are not paired with an element that reads the same - a strict reordering is \
+                 moves, not updates",
+                node.kind(),
+                row_of(&before.contents, node.start_byte()),
+                partner.kind(),
+                row_of(&after.contents, partner.start_byte()),
+                reordering.elements,
+                reordering.unmoved[0],
+                reordering.unmoved[1],
+            );
+            GroundTruthViolation::new(
+                33,
+                None,
+                message,
+                vec![
+                    ViolationSite {
+                        side: 0,
+                        span: span_of_node(node),
+                    },
+                    ViolationSite {
+                        side: 1,
+                        span: span_of_node(partner),
+                    },
+                ],
+            )
+        })
+        .collect()
+}
+
+/// One pair of nodes [`strict_reordering`] accepts, and how many of its elements per side the
+/// mapping does not pair with an element of the partner that reads the same.
+pub(crate) struct StrictReordering<'tree> {
+    pub(crate) nodes: [Node<'tree>; 2],
+    pub(crate) elements: usize,
+    pub(crate) unmoved: [usize; 2],
+}
+
+/// Every strict reordering the mapping pairs, whether or not it maps it as moves: what
+/// [`reordered_sequences_are_moves`] judges, and what its census counts.
+pub(crate) fn strict_reorderings<'tree>(
+    context: &TreeContext<'tree>,
+    before: &'tree Code,
+    after: &'tree Code,
+) -> Vec<StrictReordering<'tree>> {
+    let codes = [before, after];
+    let Some(tree) = before.ast.as_ref() else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    let mut stack = vec![tree.root_node()];
+    while let Some(node) = stack.pop() {
+        let mut cursor = node.walk();
+        stack.extend(node.children(&mut cursor));
+        let Some(partner) = context.partner(node, 0) else {
+            continue;
+        };
+        let Some(elements) = strict_reordering(node, partner, codes) else {
+            continue;
+        };
+        let parents = [node, partner];
+        let mut unmoved = [0usize; 2];
+        for side in 0..2 {
+            for element in &elements[side] {
+                let text = full_text(*element, &codes[side].contents);
+                let moved = !context.in_group(*element, side)
+                    && context.partner(*element, side).is_some_and(|theirs| {
+                        theirs
+                            .parent()
+                            .is_some_and(|parent| parent.id() == parents[1 - side].id())
+                            && full_text(theirs, &codes[1 - side].contents) == text
+                    });
+                if !moved {
+                    unmoved[side] += 1;
+                }
+            }
+        }
+        found.push(StrictReordering {
+            nodes: parents,
+            elements: elements[0].len(),
+            unmoved,
+        });
+    }
+    found
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
 // The assertions the per-fixture tests call
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -6351,6 +6531,111 @@ mod tests {
             .filter(|violation| violation.invariant == invariant)
             .map(|violation| violation.message)
             .collect()
+    }
+
+    // ── Invariant 33 ────────────────────────────────────────────────────────────────────────
+
+    /// [`mapping_by_text`], except that a node whose children are the same texts in another order
+    /// pairs each child with an unused one that reads the same: a reordering mapped as moves.
+    fn mapping_by_text_with_moves(before: &Code, after: &Code) -> HumanMapping {
+        let mut mapping = mapping_by_text(before, after);
+        let (before_root, after_root) = (
+            before.ast.as_ref().unwrap().root_node(),
+            after.ast.as_ref().unwrap().root_node(),
+        );
+        let mut stack = vec![(before_root, after_root)];
+        while let Some((b, a)) = stack.pop() {
+            let text = |node: Node, contents: &str| contents[node.byte_range()].to_string();
+            let mut cursor = b.walk();
+            let before_children: Vec<Node> = b.children(&mut cursor).collect();
+            let mut cursor = a.walk();
+            let after_children: Vec<Node> = a.children(&mut cursor).collect();
+            let mut before_texts: Vec<String> = before_children
+                .iter()
+                .map(|n| text(*n, &before.contents))
+                .collect();
+            let mut after_texts: Vec<String> = after_children
+                .iter()
+                .map(|n| text(*n, &after.contents))
+                .collect();
+            let reordered = before_texts != after_texts && {
+                before_texts.sort();
+                after_texts.sort();
+                before_texts == after_texts
+            };
+            if !reordered {
+                for (b, a) in before_children.iter().zip(&after_children) {
+                    stack.push((*b, *a));
+                }
+                continue;
+            }
+            let under = |path: &[String], parent: Node| {
+                let parent = path_for_node(parent);
+                path.len() > parent.len() && path[..parent.len()] == parent[..]
+            };
+            mapping.entries.retain(|entry| {
+                !entry
+                    .before_path
+                    .as_deref()
+                    .is_some_and(|path| under(path, b))
+                    && !entry
+                        .after_path
+                        .as_deref()
+                        .is_some_and(|path| under(path, a))
+            });
+            let mut used = vec![false; after_children.len()];
+            for child in &before_children {
+                let twin = (0..after_children.len())
+                    .find(|&i| {
+                        !used[i]
+                            && text(after_children[i], &after.contents)
+                                == text(*child, &before.contents)
+                    })
+                    .unwrap();
+                used[twin] = true;
+                mapping.entries.push(HumanMappingEntry {
+                    operation: HumanOperation::Identical,
+                    before_path: Some(path_for_node(*child)),
+                    after_path: Some(path_for_node(after_children[twin])),
+                });
+            }
+        }
+        mapping
+    }
+
+    #[test]
+    fn a_reordering_mapped_by_position_is_reported() {
+        let (before, after) = (rust("f([a, b, c]);\n"), rust("f([c, a, b]);\n"));
+        let found = violations_of(33, &mapping_by_text(&before, &after), &before, &after);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("same 3 elements"), "{found:?}");
+    }
+
+    #[test]
+    fn a_reordering_mapped_as_moves_passes() {
+        let (before, after) = (rust("f([a, b, c]);\n"), rust("f([c, a, b]);\n"));
+        let mapping = mapping_by_text_with_moves(&before, &after);
+        assert!(violations_of(33, &mapping, &before, &after).is_empty());
+    }
+
+    #[test]
+    fn equal_elements_are_interchangeable() {
+        let (before, after) = (rust("f([a, a, b]);\n"), rust("f([a, b, a]);\n"));
+        let mapping = mapping_by_text_with_moves(&before, &after);
+        assert!(violations_of(33, &mapping, &before, &after).is_empty());
+    }
+
+    /// One element edited, or the punctuation changed: not only an order, so not judged.
+    #[test]
+    fn a_reordering_with_another_change_is_not_judged() {
+        for (before, after) in [
+            ("f([a, b, c]);\n", "f([c, a, d]);\n"),
+            ("f([a, b]);\n", "f([b, a,]);\n"),
+        ] {
+            let (before, after) = (rust(before), rust(after));
+            let found = violations_of(33, &mapping_by_text(&before, &after), &before, &after);
+            assert!(found.is_empty(), "{found:?}");
+        }
     }
 
     // ── Invariant 24 ────────────────────────────────────────────────────────────────────────
