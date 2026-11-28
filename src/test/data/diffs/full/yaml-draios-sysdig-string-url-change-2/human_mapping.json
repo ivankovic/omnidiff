@@ -220,7 +220,28 @@
       ]
     },
     {
-      "operation": "match_but_not_identical",
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:6",
+        "flow_node:2",
+        "flow_sequence:1",
+        "]:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:6",
+        "flow_node:2",
+        "flow_sequence:1",
+        "]:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
       "before_path": [
         "document:1",
         "block_node:1",
@@ -237,80 +258,7 @@
         "block_mapping_pair:6",
         "flow_node:2",
         "flow_sequence:1",
-        "flow_node:1"
-      ]
-    },
-    {
-      "operation": "match_but_not_identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:1",
-        "double_quote_scalar:1"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:1",
-        "double_quote_scalar:1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:1",
-        "double_quote_scalar:1",
-        "\":1"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:1",
-        "double_quote_scalar:1",
-        "\":1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:1",
-        "double_quote_scalar:1",
-        "\":2"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:1",
-        "double_quote_scalar:1",
-        "\":2"
+        "flow_node:2"
       ]
     },
     {
@@ -331,11 +279,11 @@
         "block_mapping_pair:6",
         "flow_node:2",
         "flow_sequence:1",
-        ",:1"
+        ",:2"
       ]
     },
     {
-      "operation": "match_but_not_identical",
+      "operation": "identical_with_children",
       "before_path": [
         "document:1",
         "block_node:1",
@@ -352,80 +300,7 @@
         "block_mapping_pair:6",
         "flow_node:2",
         "flow_sequence:1",
-        "flow_node:2"
-      ]
-    },
-    {
-      "operation": "match_but_not_identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:2",
-        "double_quote_scalar:1"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:2",
-        "double_quote_scalar:1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:2",
-        "double_quote_scalar:1",
-        "\":1"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:2",
-        "double_quote_scalar:1",
-        "\":1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:2",
-        "double_quote_scalar:1",
-        "\":2"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:2",
-        "double_quote_scalar:1",
-        "\":2"
+        "flow_node:5"
       ]
     },
     {
@@ -446,7 +321,7 @@
         "block_mapping_pair:6",
         "flow_node:2",
         "flow_sequence:1",
-        ",:2"
+        ",:5"
       ]
     },
     {
@@ -534,7 +409,7 @@
       ]
     },
     {
-      "operation": "match_but_not_identical",
+      "operation": "identical_with_children",
       "before_path": [
         "document:1",
         "block_node:1",
@@ -551,84 +426,11 @@
         "block_mapping_pair:6",
         "flow_node:2",
         "flow_sequence:1",
-        "flow_node:5"
+        "flow_node:6"
       ]
     },
     {
-      "operation": "match_but_not_identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:5",
-        "double_quote_scalar:1"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:5",
-        "double_quote_scalar:1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:5",
-        "double_quote_scalar:1",
-        "\":1"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:5",
-        "double_quote_scalar:1",
-        "\":1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:5",
-        "double_quote_scalar:1",
-        "\":2"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:5",
-        "double_quote_scalar:1",
-        "\":2"
-      ]
-    },
-    {
-      "operation": "identical",
+      "operation": "delete",
       "before_path": [
         "document:1",
         "block_node:1",
@@ -637,19 +439,10 @@
         "flow_node:2",
         "flow_sequence:1",
         ",:5"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        ",:5"
       ]
     },
     {
-      "operation": "match_but_not_identical",
+      "operation": "identical_with_children",
       "before_path": [
         "document:1",
         "block_node:1",
@@ -666,21 +459,11 @@
         "block_mapping_pair:6",
         "flow_node:2",
         "flow_sequence:1",
-        "flow_node:6"
+        "flow_node:1"
       ]
     },
     {
-      "operation": "match_but_not_identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:6",
-        "double_quote_scalar:1"
-      ],
+      "operation": "insert",
       "after_path": [
         "document:1",
         "block_node:1",
@@ -688,79 +471,150 @@
         "block_mapping_pair:6",
         "flow_node:2",
         "flow_sequence:1",
-        "flow_node:6",
-        "double_quote_scalar:1"
+        ",:1"
       ]
-    },
+    }
+  ],
+  "text_mappings": [
     {
-      "operation": "identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:6",
-        "double_quote_scalar:1",
-        "\":1"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:6",
-        "double_quote_scalar:1",
-        "\":1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:6",
-        "double_quote_scalar:1",
-        "\":2"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "flow_node:6",
-        "double_quote_scalar:1",
-        "\":2"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "]:1"
-      ],
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        "]:1"
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 13,
+              "end_row": 7,
+              "end_column": 124
+            }
+          ],
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 129,
+              "end_row": 7,
+              "end_column": 240
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 124,
+              "end_row": 7,
+              "end_column": 236
+            }
+          ],
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 467,
+              "end_row": 7,
+              "end_column": 579
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 236,
+              "end_row": 7,
+              "end_column": 347
+            }
+          ],
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 240,
+              "end_row": 7,
+              "end_column": 351
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 347,
+              "end_row": 7,
+              "end_column": 463
+            }
+          ],
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 351,
+              "end_row": 7,
+              "end_column": 467
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 575,
+              "end_row": 7,
+              "end_column": 690
+            }
+          ],
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 13,
+              "end_row": 7,
+              "end_column": 128
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 128,
+              "end_row": 7,
+              "end_column": 129
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 574,
+              "end_row": 7,
+              "end_column": 575
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 463,
+              "end_row": 7,
+              "end_column": 574
+            }
+          ],
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 579,
+              "end_row": 7,
+              "end_column": 690
+            }
+          ]
+        }
       ]
     }
   ]

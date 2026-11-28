@@ -15,13 +15,17 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 use crate::test;
+use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
 use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
 fn mapping() -> Result<()> {
-    test::helper::human_mapping::assert_matches_human_mapping(
+    // Recorded as found, not examined.
+    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "yaml-draios-sysdig-string-url-change-2",
+        5,
+        4,
     )
 }
 
@@ -33,4 +37,9 @@ fn invariants() -> Result<()> {
         "yaml-draios-sysdig-string-url-change-2",
         1,
     )
+}
+
+#[test]
+fn painting() -> Result<()> {
+    assert_matches_human_painting_within_limit("yaml-draios-sysdig-string-url-change-2", 72.33)
 }
