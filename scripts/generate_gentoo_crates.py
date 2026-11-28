@@ -32,7 +32,7 @@ would any git or path dependency - none exist today, and if one is ever added it
 explicitly in the ebuild rather than silently dropped into ``CRATES``, so this script fails loudly
 instead of skipping it.
 
-Usage:  python3 scripts/generate_gentoo_crates.py [--check] [--manifest]
+Usage:  python3 scripts/generate_gentoo_crates.py [--check] [--manifest] [--tarball FILE]
 
 Rewrites the ``CRATES="..."`` block of every ebuild under packaging/gentoo/ in place. ``--check``
 exits non-zero instead of writing, for CI.
@@ -50,6 +50,11 @@ in the local cargo registry cache, verifying each one's sha256 against Cargo.loc
 it, and downloading whatever the cache is missing. The ``.tar.gz`` line is left alone either way:
 it hashes the GitHub *tag* tarball, which does not exist until a release is tagged, so it is a
 post-release step by construction (see packaging/README.md).
+
+``--tarball FILE`` is that step: it replaces the ``.tar.gz`` line with FILE's digests, under the
+name the ebuild's version gives it (``omnidiff-<version>.tar.gz``). The release workflow runs it
+on the downloaded tag tarball before pushing the recipe to the Gentoo overlay, so the overlay never
+gets the previous release's line, which is what the tag itself carries.
 """
 
 import hashlib
@@ -197,7 +202,33 @@ def _assert_intact(ebuild: Path, updated: str) -> None:
         )
 
 
+def rewrite_tarball_line(tarball: Path) -> None:
+    """Replace the Manifest's ``.tar.gz`` line with ``tarball``'s - see the module doc comment."""
+    ebuilds = sorted(EBUILD_DIR.glob("omnidiff-*.ebuild"))
+    if len(ebuilds) != 1:
+        raise SystemExit(f"error: expected one ebuild under {EBUILD_DIR}, found {len(ebuilds)}")
+    version = ebuilds[0].name.removeprefix("omnidiff-").removesuffix(".ebuild")
+    data = tarball.read_bytes()
+    line = manifest_dist_line("omnidiff", version, data).replace(
+        f"omnidiff-{version}.crate", f"omnidiff-{version}.tar.gz"
+    )
+    kept = [
+        line
+        for line in MANIFEST.read_text().splitlines()
+        if not (line.startswith("DIST ") and line.split()[1].endswith(".tar.gz"))
+    ]
+    MANIFEST.write_text("\n".join(sorted([*kept, line])) + "\n")
+    print(f"updated {MANIFEST.relative_to(REPO_ROOT)}: {line.split()[1]} ({len(data)} bytes)")
+
+
 def main() -> int:
+    args = sys.argv[1:]
+    if "--tarball" in args:
+        index = args.index("--tarball")
+        if index + 1 >= len(args):
+            raise SystemExit("error: --tarball needs the downloaded tag tarball's path")
+        rewrite_tarball_line(Path(args[index + 1]))
+        return 0
     check_only = "--check" in sys.argv[1:]
     lockfile = REPO_ROOT / "Cargo.lock"
     packages = packages_from_lockfile(lockfile)

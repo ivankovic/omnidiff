@@ -108,11 +108,26 @@ nix run github:ivankovic/omnidiff
 If flakes are not enabled in your Nix configuration, add
 `--extra-experimental-features 'nix-command flakes'` after `nix`.
 
-### Arch and Gentoo
+### Gentoo
 
-Recipes for Arch and Gentoo live in [`packaging/`](../packaging/): the PKGBUILD builds locally
-with `makepkg -si`, and the Gentoo ebuild is ready for an overlay. Neither is submitted to its
-distribution: the AUR is closed to new submissions.
+From the [OmniDiff overlay](https://github.com/ivankovic/gentoo-overlay), which builds from the
+release's source:
+
+```
+sudo eselect repository add omnidiff git https://github.com/ivankovic/gentoo-overlay.git
+sudo emaint sync -r omnidiff
+echo 'dev-util/omnidiff ~amd64' | sudo tee /etc/portage/package.accept_keywords/omnidiff
+sudo emerge -av dev-util/omnidiff
+```
+
+On arm64, write `~arm64` in the keywords line. The build takes several minutes, for the same
+reasons as `cargo install` below. The package installs the man page and the bash, zsh and fish
+completions too.
+
+### Arch
+
+The PKGBUILD in [`packaging/aur/`](../packaging/aur/) builds locally with `makepkg -si`. It is not
+on the AUR, which is closed to new submissions.
 
 ### Editor integration
 

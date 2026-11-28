@@ -2,15 +2,15 @@
 
 Recipes for distributing `omnidiff` through package managers, kept in-repo so they version
 alongside the code they build. Their status differs per target (table below): the Debian package
-and the Homebrew tap are published by the release workflow; the Arch, Gentoo and Nix recipes are
-not submitted to their distributions, whose submission targets (the AUR, a Gentoo overlay,
-nixpkgs) live outside this repository; and the VS Code extension is a separate repository rather
-than a recipe here.
+the Homebrew tap and the Gentoo overlay are published by the release workflow; the Arch and Nix
+recipes are not submitted to their distributions, whose submission targets (the AUR, nixpkgs) live
+outside this repository; and the VS Code extension is a separate repository rather than a recipe
+here.
 
 | Target | Files | Status |
 | --- | --- | --- |
 | Arch (AUR) | `aur/PKGBUILD` | the AUR is closed to new submissions; the PKGBUILD builds locally with `makepkg -si` |
-| Gentoo | `gentoo/dev-util/omnidiff/` | ready for an overlay |
+| Gentoo | `gentoo/dev-util/omnidiff/` | **published** — overlay at [`ivankovic/gentoo-overlay`](https://github.com/ivankovic/gentoo-overlay), pushed by the release workflow |
 | Debian/Ubuntu | `[package.metadata.deb]` in `../Cargo.toml` | **published** — signed apt repository at [ivankovic.github.io/omnidiff/apt](https://ivankovic.github.io/omnidiff/apt) |
 | Nix / NixOS | `nix/package.nix`, `../flake.nix`, `../flake.lock` | works today via `nix run`; built by the Nix workflow |
 | Homebrew | `homebrew/omnidiff.rb.in`, rendered by `../scripts/render_homebrew_formula.py` | tap at `ivankovic/homebrew-omnidiff`, pushed by the release workflow |
@@ -63,7 +63,7 @@ tools where you have them:
 
 ```sh
 cd packaging/aur && updpkgsums                      # rewrites sha256sums=() in place
-ebuild gentoo/dev-util/omnidiff/omnidiff-<version>.ebuild manifest
+python3 scripts/generate_gentoo_crates.py --tarball omnidiff-<version>.tar.gz  # or `ebuild ... manifest`
 nix-prefetch-url --unpack https://github.com/ivankovic/omnidiff/archive/refs/tags/v<version>.tar.gz
 ```
 
@@ -101,6 +101,37 @@ what the release workflow's `assets` job does for the prebuilt tarballs).
 release profile sets `lto = "fat"` with `codegen-units = 1`. Minutes, not seconds.
 
 ## Gentoo
+
+Users install from the overlay
+[`ivankovic/gentoo-overlay`](https://github.com/ivankovic/gentoo-overlay) (`repo_name` `omnidiff`;
+[docs/README.md](../docs/README.md#gentoo) has the commands). It is a personal overlay, not GURU:
+GURU, like the main tree, does not accept AI-assisted contributions under Gentoo's AI policy. It
+can still be listed in Gentoo's `repositories.xml`, so that `eselect repository enable omnidiff`
+finds it; it is not listed yet.
+
+The ebuild here is the source of truth. The overlay carries the current release only, and
+release.yml's `gentoo` job puts it there: after the checksums job it downloads the tag tarball,
+writes the Manifest's tarball line from it with `generate_gentoo_crates.py --tarball`, and replaces
+the overlay's `dev-util/omnidiff/` with this directory. The tag itself always carries the previous
+release's tarball line (v0.6.0's named the 0.5.0 tarball), so the overlay is the first place the
+recipe is complete. The overlay runs pkgcheck on every push.
+
+The push needs the `GENTOO_OVERLAY_DEPLOY_KEY` secret of this repository: the private half of an
+SSH deploy key with write access to the overlay alone. Without it the job prints a warning and the
+release proceeds; push by hand then:
+
+```sh
+curl -fsSLO https://github.com/ivankovic/omnidiff/archive/refs/tags/v<version>.tar.gz
+python3 scripts/generate_gentoo_crates.py --tarball v<version>.tar.gz
+rm -rf ../gentoo-overlay/dev-util/omnidiff
+cp -r packaging/gentoo/dev-util/omnidiff ../gentoo-overlay/dev-util/
+# then commit there as "dev-util/omnidiff: add <version>" and push
+```
+
+To test the overlay with a real emerge, without root: a `gentoo/stage3` container with the host's
+`/var/db/repos/gentoo` mounted read-only, the overlay mounted and named in
+`/etc/portage/repos.conf`, `dev-lang/rust-bin` emerged first so the compiler is not built, then
+`emerge dev-util/omnidiff`.
 
 `CRATES=` lists every dependency crate and is **generated, not edited**:
 
@@ -295,10 +326,12 @@ other recipe does; `brew test omnidiff` runs a real headless diff.
 6. `make deploy` — publishes to crates.io, tags, and triggers the release workflow, which creates
    the release as a draft and publishes it once every asset is attached.
 7. Now that the tag tarball exists, regenerate the two tarball hashes with `updpkgsums` and
-   `ebuild ... manifest` (see "The one thing you cannot skip" above). **Not from
+   `generate_gentoo_crates.py --tarball` (see "The one thing you cannot skip" above). **Not from
    `SHA256SUMS.txt`**: that file covers the release assets, and the source tarball is not one.
-8. Push the updated Gentoo recipe to the overlay. The Homebrew tap updates itself from the
-   release workflow (see "Homebrew" above); check that
+8. Check that the release workflow updated the Gentoo overlay and the Homebrew tap (see "Gentoo"
+   and "Homebrew" above): the overlay's
+   [`dev-util/omnidiff/`](https://github.com/ivankovic/gentoo-overlay/tree/main/dev-util/omnidiff)
+   holds the new version's ebuild and its pkgcheck run passed, and
    [`Formula/omnidiff.rb`](https://github.com/ivankovic/homebrew-omnidiff/blob/main/Formula/omnidiff.rb)
    names the new version.
 9. Check that the apt repository picked the release up — `curl -s
