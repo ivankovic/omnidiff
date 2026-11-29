@@ -1399,5 +1399,23 @@
         "block_mapping_pair:3"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Only one solution",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 18,
+              "start_column": 54,
+              "end_row": 18,
+              "end_column": 70
+            }
+          ]
+        }
+      ]
+    }
   ]
 }
