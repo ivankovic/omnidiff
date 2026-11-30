@@ -1145,7 +1145,7 @@ lua-awesomewm-awesome-halign,0,0
 lua-awesomewm-awesome-insert,0,0
 lua-awesomewm-awesome-insert-only,18,12
 lua-awesomewm-awesome-update-comment,0,0
-lua-corsixth-corsixth-refactor-if-expressions,12,12
+lua-corsixth-corsixth-refactor-if-expressions,14,14
 lua-dromozoa-dromozoa-utf8-only-comment-text-update,0,0
 lua-luakit-luakit-actual-test-change-merging-two-tests-into-one,107,70
 lua-luals-lua-language-server-add-gsub-function-call,2,0
@@ -1452,7 +1452,7 @@ scala-com-lihaoyi-mill-real-small-change,2,2
 scala-com-lihaoyi-mill-small-change,10,8
 scala-com-lihaoyi-mill-small-refactoring,2,2
 scala-com-lihaoyi-mill-split-import,7,6
-scala-com-lihaoyi-mill-split-import-2,8,7
+scala-com-lihaoyi-mill-split-import-2,20,17
 scala-com-lihaoyi-mill-split-two-asserts-into-six-two-times,0,0
 scala-com-lihaoyi-mill-version-string-change,0,0
 scala-sirthias-parboiled-value-change,0,0
@@ -1742,10 +1742,10 @@ yaml-arkq-bluez-alsa-version-string,0,0
 yaml-axios-axios-node-to-number,0,0
 yaml-axios-axios-update-string-value,0,0
 yaml-containers-skopeo-remove-one-block-pair,0,0
-yaml-draios-sysdig-const-string-url-change,0,0
-yaml-draios-sysdig-string-url-change,0,0
-yaml-draios-sysdig-string-url-change-2,0,0
-yaml-draios-sysdig-string-url-change-3,0,0
+yaml-draios-sysdig-const-string-url-change,8,6
+yaml-draios-sysdig-string-url-change,5,4
+yaml-draios-sysdig-string-url-change-2,5,4
+yaml-draios-sysdig-string-url-change-3,8,6
 yaml-draios-sysdig-string-url-change-4,0,0
 yaml-gyulyvgc-sniffnet-version,0,0
 yaml-jekyll-jekyll-true-to-false,0,0

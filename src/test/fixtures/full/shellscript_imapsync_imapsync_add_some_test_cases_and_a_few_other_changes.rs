@@ -15,7 +15,8 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 use crate::test;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
@@ -27,7 +28,19 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants(
+    // Invariant 31: in the `$Id:` comment on row 3, `2022/04/06 10:07:32` -> `2022/09/15
+    // 08:43:20`, Extended paints each time `:` as a move, but a time's `:` goes with the number
+    // on its right (an update). 4 violations (both sides, both colons), recorded as found.
+    assert_ground_truth_invariants_with_known_violations(
         "shellscript-imapsync-imapsync-add-some-test-cases-and-a-few-other-changes",
+        4,
+    )
+}
+
+#[test]
+fn painting() -> Result<()> {
+    assert_matches_human_painting_within_limit(
+        "shellscript-imapsync-imapsync-add-some-test-cases-and-a-few-other-changes",
+        0.01,
     )
 }

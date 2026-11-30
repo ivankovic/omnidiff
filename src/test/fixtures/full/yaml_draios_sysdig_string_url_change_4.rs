@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -28,12 +28,9 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 33: the `kernelurls` list on row 8 is its URLs, unchanged, in a new order, but the
-    // mapping pairs the strings by position as updates instead of as moves. Awaiting a remap.
-    assert_ground_truth_invariants_with_known_violations(
-        "yaml-draios-sysdig-string-url-change-4",
-        1,
-    )
+    // The invariant-33 violation on the reordered `kernelurls` list is repaired: the human mapping
+    // now pairs the strings as moves, and so does the diff. Nothing left.
+    assert_ground_truth_invariants("yaml-draios-sysdig-string-url-change-4")
 }
 
 #[test]

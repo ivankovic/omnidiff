@@ -4583,6 +4583,22 @@ fn ends_a_sequence(byte: u8) -> bool {
     b"\"'`()[]{}<>".contains(&byte)
 }
 
+/// Whether the separator piece at `index` is a date's `/` or a time's `:`, between two numbers
+/// (`2022/04/06`, `10:07:32`). It belongs to the number after it.
+fn joins_a_date_or_time(text: &[u8], pieces: &[Piece], index: usize) -> bool {
+    let number = |i: Option<usize>| {
+        i.and_then(|i| pieces.get(i)).is_some_and(|piece| {
+            piece.kind == PieceKind::Part
+                && text[piece.start..piece.end].iter().all(u8::is_ascii_digit)
+        })
+    };
+    let piece = pieces[index];
+    piece.kind == PieceKind::Other
+        && b"/:".contains(&text[piece.start])
+        && number(index.checked_sub(1))
+        && number(Some(index + 1))
+}
+
 /// Whether the part at `offset` is one invariant 31 judges: inside a comment or a string, or a
 /// number. Code identifiers are invariant 16's. Without a grammar everything is text, so it is.
 fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
@@ -4619,6 +4635,9 @@ fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
 ///   bracket) stays unpainted - unless it sits between two changed parts, where it goes with the
 ///   one on its right: `1.0.2` -> `1.1.3` paints `0` and `.2`. A separator painted `Move` beside a
 ///   single change is the move's, not the edit's, and passes.
+/// * **A date's `/` or a time's `:`** between two numbers always goes with the number on its
+///   right: `2022/04/06 10:07:32` -> `2022/09/15 08:43:20` paints `/04`, `/06`, `10`, `:07` and
+///   `:32`, and `10:07` -> `10:08` paints `:07`.
 /// * **A part inserted or deleted inside a sequence** (a stretch without spacing) takes the
 ///   separator on its left - `1.2` -> `1.2.3` inserts `.3` - or, at the very start of the
 ///   sequence, the one on its right: `2.3` -> `1.2.3` inserts `1.`.
@@ -4850,6 +4869,8 @@ fn changed_parts_are_painted_whole(
                         {
                             continue;
                         }
+                        let date_or_time =
+                            joins_a_date_or_time(pair[side].text, &pieces[side], neighbour);
                         let between =
                             neighbour > 0 && changed(neighbour - 1) && changed(neighbour + 1);
                         // Between two changed parts, judged once, from the right-hand one.
@@ -4857,16 +4878,25 @@ fn changed_parts_are_painted_whole(
                             continue;
                         }
                         let got = label_at(side, separator.start);
-                        let wanted = if between {
+                        let goes_with_part = between || (date_or_time && neighbour + 1 == i);
+                        let wanted = if goes_with_part {
                             label_at(side, pieces[side][neighbour + 1].start)
                         } else {
                             None
                         };
-                        if got == wanted || (!between && got == Some(TextLabel::Move)) {
+                        if got == wanted || (!goes_with_part && got == Some(TextLabel::Move)) {
                             continue;
                         }
                         let shown = char::from(pair[side].text[separator.start]);
-                        let message = if between {
+                        let message = if date_or_time && neighbour + 1 == i {
+                            format!(
+                                "paints the `{shown}` before the changed `{}` {}, but a date's \
+                                 `/` or a time's `:` goes with the number on its right ({})",
+                                piece_text(side, i),
+                                label_word(got),
+                                label_word(wanted),
+                            )
+                        } else if between {
                             format!(
                                 "paints the `{shown}` between the changed `{}` and `{}` {}, but a \
                                  separator between two changed parts goes with the one on its \
@@ -8175,6 +8205,25 @@ mod tests {
             matched((7, 8), (7, 8)),
         ]);
         assert_eq!(violations_of(31, &moved_dot, &before, &after).len(), 2);
+    }
+
+    #[test]
+    fn a_date_or_time_separator_goes_with_the_number_on_its_right() {
+        // `/04` is columns 7..10, `:07` 16..19; `2022` and `10` are unchanged.
+        let (before, after) = (rust("// 2022/04/06 10:07\n"), rust("// 2022/09/06 10:08\n"));
+        let attached = extended_only(vec![matched((7, 10), (7, 10)), matched((16, 19), (16, 19))]);
+        assert!(violations_of(31, &attached, &before, &after).is_empty());
+        let bare = extended_only(vec![matched((8, 10), (8, 10)), matched((17, 19), (17, 19))]);
+        let found = violations_of(31, &bare, &before, &after);
+        assert_eq!(found.len(), 4, "{found:?}");
+        assert!(
+            found[0].contains("paints the `/` before the changed `04` unpainted, but a date's"),
+            "{found:?}"
+        );
+        // Not a date: a version's dot still stops beside the change.
+        let (before, after) = (rust("// 2022.04\n"), rust("// 2022.09\n"));
+        let dotted = extended_only(vec![matched((7, 10), (7, 10))]);
+        assert_eq!(violations_of(31, &dotted, &before, &after).len(), 2);
     }
 
     #[test]
