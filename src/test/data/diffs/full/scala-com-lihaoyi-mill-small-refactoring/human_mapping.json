@@ -1943,45 +1943,6 @@
       ]
     },
     {
-      "operation": "identical",
-      "before_path": [
-        "object_definition:1",
-        "template_body:1",
-        "val_definition:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:3",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "lambda_expression:1",
-        "indented_block:1",
-        "val_definition:1",
-        "case_class_pattern:1",
-        "(:1"
-      ],
-      "after_path": [
-        "object_definition:1",
-        "template_body:1",
-        "val_definition:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:3",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "lambda_expression:1",
-        "indented_block:1",
-        "val_definition:1",
-        "tuple_pattern:1",
-        "(:1"
-      ]
-    },
-    {
       "operation": "insert",
       "after_path": [
         "object_definition:1",
@@ -2001,85 +1962,6 @@
         "tuple_pattern:1",
         "typed_pattern:1",
         "::1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "object_definition:1",
-        "template_body:1",
-        "val_definition:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:3",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "lambda_expression:1",
-        "indented_block:1",
-        "val_definition:1",
-        "case_class_pattern:1",
-        "):1"
-      ],
-      "after_path": [
-        "object_definition:1",
-        "template_body:1",
-        "val_definition:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:3",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "lambda_expression:1",
-        "indented_block:1",
-        "val_definition:1",
-        "tuple_pattern:1",
-        "):1"
-      ]
-    },
-    {
-      "operation": "update",
-      "before_path": [
-        "object_definition:1",
-        "template_body:1",
-        "val_definition:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:3",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "lambda_expression:1",
-        "indented_block:1",
-        "val_definition:1",
-        "case_class_pattern:1",
-        "identifier:1"
-      ],
-      "after_path": [
-        "object_definition:1",
-        "template_body:1",
-        "val_definition:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "call_expression:3",
-        "block:1",
-        "call_expression:1",
-        "block:1",
-        "lambda_expression:1",
-        "indented_block:1",
-        "val_definition:1",
-        "tuple_pattern:1",
-        "typed_pattern:1",
-        "identifier:1"
       ]
     },
     {
@@ -2281,6 +2163,133 @@
         "template_body:1",
         "}:1"
       ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "val_definition:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:3",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "lambda_expression:1",
+        "indented_block:1",
+        "val_definition:1",
+        "tuple_pattern:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "val_definition:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:3",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "lambda_expression:1",
+        "indented_block:1",
+        "val_definition:1",
+        "tuple_pattern:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "val_definition:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:3",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "lambda_expression:1",
+        "indented_block:1",
+        "val_definition:1",
+        "case_class_pattern:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "val_definition:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:3",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "lambda_expression:1",
+        "indented_block:1",
+        "val_definition:1",
+        "case_class_pattern:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "val_definition:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:3",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "lambda_expression:1",
+        "indented_block:1",
+        "val_definition:1",
+        "tuple_pattern:1",
+        "typed_pattern:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "val_definition:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "call_expression:3",
+        "block:1",
+        "call_expression:1",
+        "block:1",
+        "lambda_expression:1",
+        "indented_block:1",
+        "val_definition:1",
+        "case_class_pattern:1",
+        "identifier:1"
+      ]
     }
   ],
   "groups": [
@@ -2418,6 +2427,221 @@
       ],
       "operation": "identical",
       "with_children": false
+    }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 54,
+              "start_column": 17,
+              "end_row": 54,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 53,
+              "start_column": 15,
+              "end_row": 53,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 53,
+              "start_column": 29,
+              "end_row": 53,
+              "end_column": 34
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 53,
+              "start_column": 34,
+              "end_row": 53,
+              "end_column": 35
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 53,
+              "start_column": 28,
+              "end_row": 53,
+              "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 53,
+              "start_column": 38,
+              "end_row": 53,
+              "end_column": 39
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 53,
+              "start_column": 14,
+              "end_row": 53,
+              "end_column": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 54,
+              "start_column": 17,
+              "end_row": 54,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 53,
+              "start_column": 15,
+              "end_row": 53,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 53,
+              "start_column": 29,
+              "end_row": 53,
+              "end_column": 34
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 53,
+              "start_column": 38,
+              "end_row": 53,
+              "end_column": 39
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 53,
+              "start_column": 14,
+              "end_row": 53,
+              "end_column": 15
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 53,
+              "start_column": 14,
+              "end_row": 53,
+              "end_column": 28
+            }
+          ],
+          "after": [
+            {
+              "start_row": 53,
+              "start_column": 24,
+              "end_row": 53,
+              "end_column": 38
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 53,
+              "start_column": 28,
+              "end_row": 53,
+              "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 53,
+              "start_column": 34,
+              "end_row": 53,
+              "end_column": 35
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 53,
+              "start_column": 13,
+              "end_row": 53,
+              "end_column": 14
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 53,
+              "start_column": 13,
+              "end_row": 53,
+              "end_column": 14
+            }
+          ],
+          "after": [
+            {
+              "start_row": 53,
+              "start_column": 23,
+              "end_row": 53,
+              "end_column": 24
+            }
+          ]
+        }
+      ]
     }
   ]
 }
