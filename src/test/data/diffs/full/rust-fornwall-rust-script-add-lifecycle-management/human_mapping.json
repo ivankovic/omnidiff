@@ -1196,5 +1196,45 @@
         "function_item:16"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Only one solution",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 519,
+              "start_column": 54,
+              "end_row": 519,
+              "end_column": 58
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 731,
+              "start_column": 59,
+              "end_row": 731,
+              "end_column": 63
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 747,
+              "start_column": 56,
+              "end_row": 747,
+              "end_column": 60
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

@@ -1659,5 +1659,64 @@
         "}:1"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Only one solution",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 0,
+              "end_row": 3,
+              "end_column": 35
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 123,
+              "start_column": 47,
+              "end_row": 123,
+              "end_column": 54
+            }
+          ],
+          "after": [
+            {
+              "start_row": 124,
+              "start_column": 47,
+              "end_row": 124,
+              "end_column": 55
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 127,
+              "start_column": 47,
+              "end_row": 127,
+              "end_column": 56
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 128,
+              "start_column": 47,
+              "end_row": 128,
+              "end_column": 50
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

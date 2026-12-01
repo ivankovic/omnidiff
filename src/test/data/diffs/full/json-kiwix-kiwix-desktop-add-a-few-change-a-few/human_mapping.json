@@ -4207,5 +4207,93 @@
         "}:1"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 194,
+              "start_column": 20,
+              "end_row": 194,
+              "end_column": 21
+            },
+            {
+              "start_row": 195,
+              "start_column": 1,
+              "end_row": 195,
+              "end_column": 53
+            },
+            {
+              "start_row": 196,
+              "start_column": 1,
+              "end_row": 196,
+              "end_column": 52
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 122,
+              "start_column": 52,
+              "end_row": 122,
+              "end_column": 56
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 194,
+              "start_column": 20,
+              "end_row": 194,
+              "end_column": 21
+            },
+            {
+              "start_row": 195,
+              "start_column": 0,
+              "end_row": 195,
+              "end_column": 53
+            },
+            {
+              "start_row": 196,
+              "start_column": 0,
+              "end_row": 196,
+              "end_column": 52
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 122,
+              "start_column": 50,
+              "end_row": 122,
+              "end_column": 53
+            }
+          ],
+          "after": [
+            {
+              "start_row": 122,
+              "start_column": 49,
+              "end_row": 122,
+              "end_column": 56
+            }
+          ]
+        }
+      ]
+    }
   ]
 }
