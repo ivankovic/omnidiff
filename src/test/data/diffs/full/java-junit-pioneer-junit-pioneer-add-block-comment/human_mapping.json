@@ -83,5 +83,111 @@
         "class_declaration:1"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 20,
+              "start_column": 0,
+              "end_row": 20,
+              "end_column": 3
+            },
+            {
+              "start_row": 21,
+              "start_column": 1,
+              "end_row": 21,
+              "end_column": 34
+            },
+            {
+              "start_row": 22,
+              "start_column": 1,
+              "end_row": 22,
+              "end_column": 75
+            },
+            {
+              "start_row": 23,
+              "start_column": 1,
+              "end_row": 23,
+              "end_column": 6
+            },
+            {
+              "start_row": 24,
+              "start_column": 1,
+              "end_row": 24,
+              "end_column": 99
+            },
+            {
+              "start_row": 25,
+              "start_column": 1,
+              "end_row": 25,
+              "end_column": 7
+            },
+            {
+              "start_row": 26,
+              "start_column": 1,
+              "end_row": 26,
+              "end_column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 20,
+              "start_column": 0,
+              "end_row": 20,
+              "end_column": 3
+            },
+            {
+              "start_row": 21,
+              "start_column": 0,
+              "end_row": 21,
+              "end_column": 34
+            },
+            {
+              "start_row": 22,
+              "start_column": 0,
+              "end_row": 22,
+              "end_column": 75
+            },
+            {
+              "start_row": 23,
+              "start_column": 0,
+              "end_row": 23,
+              "end_column": 6
+            },
+            {
+              "start_row": 24,
+              "start_column": 0,
+              "end_row": 24,
+              "end_column": 99
+            },
+            {
+              "start_row": 25,
+              "start_column": 0,
+              "end_row": 25,
+              "end_column": 7
+            },
+            {
+              "start_row": 26,
+              "start_column": 0,
+              "end_row": 26,
+              "end_column": 3
+            }
+          ]
+        }
+      ]
+    }
   ]
 }
