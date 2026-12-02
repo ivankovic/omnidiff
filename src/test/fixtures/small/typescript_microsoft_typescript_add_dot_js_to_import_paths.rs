@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "typescript-microsoft-typescript-add-dot-js-to-import-paths",
-        0.0,
+        0.00,
     )
 }

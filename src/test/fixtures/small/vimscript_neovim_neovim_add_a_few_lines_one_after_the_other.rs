@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "vimscript-neovim-neovim-add-a-few-lines-one-after-the-other",
-        0.0,
+        0.00,
     )
 }

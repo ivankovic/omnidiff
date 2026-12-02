@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "rust-rust-lang-rust-remove-min-version-comment",
-        0.0,
+        0.00,
     )
 }
 

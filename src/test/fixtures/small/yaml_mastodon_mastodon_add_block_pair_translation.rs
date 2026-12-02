@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "yaml-mastodon-mastodon-add-block-pair-translation",
-        0.0,
+        0.00,
     )
 }

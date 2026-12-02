@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "typescript-microsoft-typescript-add-strict-false",
-        0.0,
+        0.00,
     )
 }
 

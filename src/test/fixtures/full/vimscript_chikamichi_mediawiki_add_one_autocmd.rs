@@ -36,6 +36,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "vimscript-chikamichi-mediawiki-add-one-autocmd",
-        0.0,
+        0.00,
     )
 }

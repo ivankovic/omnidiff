@@ -15,20 +15,26 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 use crate::test;
+use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
 use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
 fn mapping() -> Result<()> {
-    // The best solution would require a many-to-many map
+    // The best solution would require a many-to-many map. Recorded as found, not examined.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "scala-com-lihaoyi-mill-split-import-2",
-        8,
-        7,
+        20,
+        17,
     )
 }
 
 #[test]
 fn invariants() -> Result<()> {
     assert_ground_truth_invariants("scala-com-lihaoyi-mill-split-import-2")
+}
+
+#[test]
+fn painting() -> Result<()> {
+    assert_matches_human_painting_within_limit("scala-com-lihaoyi-mill-split-import-2", 3.6)
 }

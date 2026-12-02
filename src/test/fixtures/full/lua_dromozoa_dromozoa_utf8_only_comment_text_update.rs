@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "lua-dromozoa-dromozoa-utf8-only-comment-text-update",
-        0.0,
+        0.00,
     )
 }

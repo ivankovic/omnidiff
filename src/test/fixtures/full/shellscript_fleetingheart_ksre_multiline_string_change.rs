@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "shellscript-fleetingheart-ksre-multiline-string-change",
-        0.0,
+        0.00,
     )
 }

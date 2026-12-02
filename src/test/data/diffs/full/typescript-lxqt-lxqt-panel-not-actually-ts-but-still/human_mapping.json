@@ -4329,5 +4329,131 @@
         "type_parameters:1"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 418,
+              "start_column": 51,
+              "end_row": 418,
+              "end_column": 52
+            }
+          ],
+          "after": [
+            {
+              "start_row": 418,
+              "start_column": 51,
+              "end_row": 418,
+              "end_column": 52
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 423,
+              "start_column": 51,
+              "end_row": 423,
+              "end_column": 52
+            }
+          ],
+          "after": [
+            {
+              "start_row": 423,
+              "start_column": 51,
+              "end_row": 423,
+              "end_column": 52
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 428,
+              "start_column": 50,
+              "end_row": 428,
+              "end_column": 52
+            }
+          ],
+          "after": [
+            {
+              "start_row": 428,
+              "start_column": 50,
+              "end_row": 428,
+              "end_column": 52
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 418,
+              "start_column": 49,
+              "end_row": 418,
+              "end_column": 52
+            }
+          ],
+          "after": [
+            {
+              "start_row": 418,
+              "start_column": 49,
+              "end_row": 418,
+              "end_column": 52
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 423,
+              "start_column": 49,
+              "end_row": 423,
+              "end_column": 52
+            }
+          ],
+          "after": [
+            {
+              "start_row": 423,
+              "start_column": 49,
+              "end_row": 423,
+              "end_column": 52
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 428,
+              "start_column": 49,
+              "end_row": 428,
+              "end_column": 52
+            }
+          ],
+          "after": [
+            {
+              "start_row": 428,
+              "start_column": 49,
+              "end_row": 428,
+              "end_column": 52
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

@@ -44,6 +44,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "tsx-mui-material-ui-move-colour-to-a-new-attribute",
-        1.1,
+        1.10,
     )
 }

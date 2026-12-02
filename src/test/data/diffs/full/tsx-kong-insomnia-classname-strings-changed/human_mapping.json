@@ -1979,5 +1979,50 @@
         ";:1"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Only one solution",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 76,
+              "start_column": 30,
+              "end_row": 76,
+              "end_column": 41
+            }
+          ],
+          "after": [
+            {
+              "start_row": 76,
+              "start_column": 133,
+              "end_row": 76,
+              "end_column": 144
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 85,
+              "start_column": 77,
+              "end_row": 85,
+              "end_column": 94
+            }
+          ],
+          "after": [
+            {
+              "start_row": 85,
+              "start_column": 121,
+              "end_row": 85,
+              "end_column": 138
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

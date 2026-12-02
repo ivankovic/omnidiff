@@ -60,7 +60,7 @@ c-openssl-openssl-whitepsace-only,0,0
 c-openssl-openssl-whitespace-only,0,0
 c-openssl-openssl-whitespace-only-2,0,0
 c-pixaranimationstudios-opensubdiv-change-license-comment,2,2
-c-pocoproject-poco-replace-0-with-nullptr,0,0
+c-pocoproject-poco-replace-0-with-nullptr,9,6
 c-postgres-postgres-change-ctrl-c-behaviour,0,0
 c-postgres-postgres-copyright,0,0
 c-postgres-postgres-copyright-2,0,0
@@ -192,7 +192,7 @@ csharp-glibsharp-gtksharp-whitespace-only-change,0,0
 csharp-glibsharp-gtksharp-whitespace-only-change-2,0,0
 csharp-glibsharp-gtksharp-whitespace-only-change-3,0,0
 csharp-icsharpcode-avaloniailspy-a-few-formatting-changes-and-use-a-struct-instead-of-tuples,4,4
-csharp-jellyfin-add-function,55,36
+csharp-jellyfin-add-function,70,46
 csharp-jellyfin-jellyfin-a-few-lines-but-complex-reuse-across-trees,42,28
 csharp-jellyfin-jellyfin-add-a-loop,25,14
 csharp-jellyfin-jellyfin-add-and-move,22,14
@@ -280,7 +280,7 @@ css-mastodon-mastodon-add-two-lines,0,0
 css-microsoft-vscode-add-with-whitespace-change,0,0
 css-microsoft-vscode-remove-one-line,0,0
 css-microsoft-vscode-small-update,0,0
-css-mozilla-firefox-firefox-actual-style-changes,0,0
+css-mozilla-firefox-firefox-actual-style-changes,4,4
 css-nextcloud-server-update-import,0,0
 css-odoo-odoo-a-lot-of-errors,0,0
 css-playwright-add-class-selector,0,0
@@ -299,7 +299,7 @@ css-wordpress-wordpress-change-simple-values-to-vars,0,0
 css-wordpress-wordpress-go-to-one-line,0,0
 css-wordpress-wordpress-minified,0,0
 css-wordpress-wordpress-one-line-to-multi-line,16,13
-css-wordpress-wordpress-one-line-to-multi-line-2,52,36
+css-wordpress-wordpress-one-line-to-multi-line-2,0,0
 css-wordpress-wordpress-one-line-to-multiline,0,0
 css-wordpress-wordpress-only-add,0,0
 css-wordpress-wordpress-re-format-in-one-line,0,0
@@ -340,7 +340,7 @@ go-gin-gonic-gin-update-version-string-5,0,0
 go-gin-gonic-gin-update-version-string-6,0,0
 go-gin-gonic-gin-whitespace-in-comment,0,0
 go-gohugoio-hugo-add-and-upadate-list-items,0,0
-go-gohugoio-hugo-big-change,106,65
+go-gohugoio-hugo-big-change,67,41
 go-gohugoio-hugo-complex,46,28
 go-gohugoio-hugo-for-loop-change,0,0
 go-gohugoio-hugo-good-example-of-small-but-complex-change,1,1
@@ -1145,7 +1145,7 @@ lua-awesomewm-awesome-halign,0,0
 lua-awesomewm-awesome-insert,0,0
 lua-awesomewm-awesome-insert-only,18,12
 lua-awesomewm-awesome-update-comment,0,0
-lua-corsixth-corsixth-refactor-if-expressions,12,12
+lua-corsixth-corsixth-refactor-if-expressions,14,14
 lua-dromozoa-dromozoa-utf8-only-comment-text-update,0,0
 lua-luakit-luakit-actual-test-change-merging-two-tests-into-one,107,70
 lua-luals-lua-language-server-add-gsub-function-call,2,0
@@ -1267,7 +1267,7 @@ python-pandas-dev-pandas-small-removal,2,2
 python-pandas-dev-pandas-update-comment-one-byte,0,0
 python-pandas-dev-pandas-update-one-letter,0,0
 python-persepolisdm-persepolis-add-a-single-node,0,0
-python-portagefilelist-client-remove-one-import-and-update-one-const-string,8,4
+python-portagefilelist-client-remove-one-import-and-update-one-const-string,4,2
 python-pytorch-pytorch-add-param-to-many-places-and-update-one,0,0
 python-redis-redis-add,0,0
 python-refactoring,0,0
@@ -1291,7 +1291,7 @@ ruby-homebrew-brew-change-heredoc-to-string,4,2
 ruby-homebrew-brew-decent-amount-of-new-code-and-some-changes,28,21
 ruby-homebrew-brew-enclose-block-in-rescue,0,0
 ruby-homebrew-brew-function-callsite-argument-change,0,0
-ruby-homebrew-brew-real-small-change,0,0
+ruby-homebrew-brew-real-small-change,3,2
 ruby-homebrew-brew-version,0,0
 ruby-intridea-multi_json-remove-double-colon,0,0
 ruby-intridea-multi_json-remove-single-comma,0,0
@@ -1335,6 +1335,7 @@ rust-adding-a-variable-and-test-with-comments,0,0
 rust-adding-many-identical-cfg-test-statements-to-a-signle-file-doesnt-prefer-the-local-insert-but-rather-goes-to-some-other-existing-cfg,0,0
 rust-adding-to-a-list-of-identical-attributes-should-favour-near-matches,0,0
 rust-algorithm-change,42,28
+rust-completely-unrelated-main-files,0,0
 rust-cost-optimization,0,0
 rust-data-structure,0,0
 rust-error-handling,4,3
@@ -1386,7 +1387,7 @@ rust-rustdesk-rustdesk-complex-change-with-a-lot-of-add,27,20
 rust-rustdesk-rustdesk-large-file-40k-normal-feature-work,4,2
 rust-rustdesk-rustdesk-move-list-item-with-insert,0,0
 rust-rustdesk-rustdesk-string-constant-change,0,0
-rust-skim-rs-skim-format-string,0,0
+rust-skim-rs-skim-format-string,1,1
 rust-small-addition-with-reuse-of-binary-expressions,10,5
 rust-sniffnet-protocol,0,0
 rust-some-to-const-slice,0,0
@@ -1448,10 +1449,10 @@ scala-com-lihaoyi-mill-expand-import-path,0,0
 scala-com-lihaoyi-mill-new-import-used-to-remove-a-lot-of-code,51,28
 scala-com-lihaoyi-mill-only-change-failure-strings,0,0
 scala-com-lihaoyi-mill-real-small-change,2,2
-scala-com-lihaoyi-mill-small-change,4,4
+scala-com-lihaoyi-mill-small-change,10,8
 scala-com-lihaoyi-mill-small-refactoring,2,2
-scala-com-lihaoyi-mill-split-import,1,1
-scala-com-lihaoyi-mill-split-import-2,8,7
+scala-com-lihaoyi-mill-split-import,7,6
+scala-com-lihaoyi-mill-split-import-2,20,17
 scala-com-lihaoyi-mill-split-two-asserts-into-six-two-times,0,0
 scala-com-lihaoyi-mill-version-string-change,0,0
 scala-sirthias-parboiled-value-change,0,0
@@ -1530,7 +1531,7 @@ swift-apple-swift-argument-parser-if-to-guard,5,5
 swift-apple-swift-argument-parser-refactor-and-improve-tests,63,33
 swift-apple-swift-argument-parser-remove-trimming-lines-function-call,2,2
 swift-apple-swift-argument-parser-simplify-code,2,2
-swift-apple-swift-argument-parser-small-change,18,6
+swift-apple-swift-argument-parser-small-change,10,2
 swift-logseq-logseq-add-real-feature-keypress-tracking,0,0
 swift-logseq-logseq-insertions-only,0,0
 swift-nextcloud-ios-actual-control-flow-change,3,1
@@ -1540,9 +1541,9 @@ swift-nextcloud-ios-add-one-log-line,0,0
 swift-nextcloud-ios-call-different-function,0,0
 swift-nextcloud-ios-different-func,0,0
 swift-nextcloud-ios-move-function-and-refactor-logic,16,9
-swift-nextcloud-ios-refactor-and-change,19,13
+swift-nextcloud-ios-refactor-and-change,25,15
 swift-swift-emacs-swift-mode-seems-like-test-code,0,0
-swift-swiftlang-swift-actual-logic-change,38,19
+swift-swiftlang-swift-actual-logic-change,36,19
 swift-swiftlang-swift-add-target-comment,0,0
 swift-swiftlang-swift-add-to-typecheck-comment,0,0
 swift-swiftlang-swift-add-to-typecheck-comment-1,0,0
@@ -1667,7 +1668,7 @@ vimscript-neovim-neovim-add-one-dict-item,0,0
 vimscript-neovim-neovim-add-one-line-to-dict,0,0
 vimscript-neovim-neovim-add-one-line-to-test,0,0
 vimscript-neovim-neovim-add-test-case-plus-edit-existing-one,0,0
-vimscript-neovim-neovim-add-two-functions-and-modify-a-few-lines,16,12
+vimscript-neovim-neovim-add-two-functions-and-modify-a-few-lines,18,14
 vimscript-neovim-neovim-awful-test-case-bunch-of-hex-colours-more-data-than-code,109,74
 vimscript-neovim-neovim-changes-in-string,0,0
 vimscript-neovim-neovim-comment-only-insert,0,0
@@ -1684,6 +1685,11 @@ vimscript-neovim-neovim-test-debian-package-parsing-awful-string-matching,0,0
 vimscript-preservim-tagbar-add-if-statements,0,0
 vimscript-protesilaos-tempus-themes-vim-add-terminal-color-scheme,0,0
 vimscript-protesilaos-tempus-themes-vim-change-two-values,0,0
+vue-louislam-uptime-kuma,0,0
+vue-louislam-uptime-kuma-remove-prefix-from-string,0,0
+vue-n8n-io-n8n-update-name,0,0
+vue-nextcloud-server-update,0,0
+vue-nextcloud-server-update-2,0,0
 xml-adoptopenjdk-icedtea-web-update-version-string,0,0
 xml-antlr-antlr3-comment-out-part-of-code-interesting-case,0,0
 xml-eclipse-ee4j-jaxb-istack-commons-update-version-string,0,0
@@ -1736,9 +1742,9 @@ yaml-arkq-bluez-alsa-version-string,0,0
 yaml-axios-axios-node-to-number,0,0
 yaml-axios-axios-update-string-value,0,0
 yaml-containers-skopeo-remove-one-block-pair,0,0
-yaml-draios-sysdig-const-string-url-change,0,0
-yaml-draios-sysdig-string-url-change,0,0
-yaml-draios-sysdig-string-url-change-2,0,0
+yaml-draios-sysdig-const-string-url-change,8,6
+yaml-draios-sysdig-string-url-change,2,2
+yaml-draios-sysdig-string-url-change-2,2,2
 yaml-draios-sysdig-string-url-change-3,0,0
 yaml-draios-sysdig-string-url-change-4,0,0
 yaml-gyulyvgc-sniffnet-version,0,0

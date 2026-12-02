@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "c-ladybirdbrowser-ladybird-change-to-a-different-class",
-        0.0,
+        0.00,
     )
 }
 

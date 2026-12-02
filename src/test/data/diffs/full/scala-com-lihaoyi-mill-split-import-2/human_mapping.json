@@ -76,70 +76,6 @@
       ]
     },
     {
-      "operation": "match_but_not_identical",
-      "before_path": [
-        "import_declaration:1"
-      ],
-      "after_path": [
-        "import_declaration:1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "import_declaration:1",
-        "import:1"
-      ],
-      "after_path": [
-        "import_declaration:1",
-        "import:1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "import_declaration:1",
-        "identifier:1"
-      ],
-      "after_path": [
-        "import_declaration:1",
-        "identifier:1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "import_declaration:1",
-        ".:1"
-      ],
-      "after_path": [
-        "import_declaration:1",
-        ".:1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "import_declaration:1",
-        "identifier:2"
-      ],
-      "after_path": [
-        "import_declaration:1",
-        "identifier:2"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "import_declaration:1",
-        ".:2"
-      ],
-      "after_path": [
-        "import_declaration:1",
-        ".:2"
-      ]
-    },
-    {
       "operation": "delete",
       "before_path": [
         "import_declaration:1",
@@ -152,18 +88,6 @@
         "import_declaration:1",
         "namespace_selectors:1",
         "{:1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "import_declaration:1",
-        "namespace_selectors:1",
-        "identifier:1"
-      ],
-      "after_path": [
-        "import_declaration:1",
-        "identifier:3"
       ]
     },
     {
@@ -180,54 +104,6 @@
         "import_declaration:1",
         "namespace_selectors:1",
         "}:1"
-      ]
-    },
-    {
-      "operation": "insert",
-      "after_path": [
-        "import_declaration:2"
-      ]
-    },
-    {
-      "operation": "insert",
-      "after_path": [
-        "import_declaration:2",
-        "import:1"
-      ]
-    },
-    {
-      "operation": "insert",
-      "after_path": [
-        "import_declaration:2",
-        "identifier:1"
-      ]
-    },
-    {
-      "operation": "insert",
-      "after_path": [
-        "import_declaration:2",
-        ".:1"
-      ]
-    },
-    {
-      "operation": "insert",
-      "after_path": [
-        "import_declaration:2",
-        "identifier:2"
-      ]
-    },
-    {
-      "operation": "insert",
-      "after_path": [
-        "import_declaration:2",
-        ".:2"
-      ]
-    },
-    {
-      "operation": "insert",
-      "after_path": [
-        "import_declaration:2",
-        ".:3"
       ]
     },
     {
@@ -256,29 +132,308 @@
       "after_path": [
         "object_definition:1"
       ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "import_declaration:1",
+        "namespace_selectors:1",
+        "identifier:2"
+      ],
+      "after_path": [
+        "import_declaration:2",
+        "identifier:4"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "import_declaration:1",
+        "namespace_selectors:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "import_declaration:1",
+        "identifier:3"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "import_declaration:2",
+        ".:2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "import_declaration:2",
+        "identifier:3"
+      ]
     }
   ],
   "groups": [
     {
       "before_paths": [
         [
+          "import_declaration:1"
+        ]
+      ],
+      "after_paths": [
+        [
+          "import_declaration:1"
+        ],
+        [
+          "import_declaration:2"
+        ]
+      ],
+      "operation": "match_but_not_identical",
+      "with_children": false,
+      "pairing": "all_to_all"
+    },
+    {
+      "before_paths": [
+        [
           "import_declaration:1",
-          "namespace_selectors:1",
+          "import:1"
+        ]
+      ],
+      "after_paths": [
+        [
+          "import_declaration:1",
+          "import:1"
+        ],
+        [
+          "import_declaration:2",
+          "import:1"
+        ]
+      ],
+      "operation": "identical",
+      "with_children": false,
+      "pairing": "all_to_all"
+    },
+    {
+      "before_paths": [
+        [
+          "import_declaration:1",
+          "identifier:1"
+        ]
+      ],
+      "after_paths": [
+        [
+          "import_declaration:1",
+          "identifier:1"
+        ],
+        [
+          "import_declaration:2",
+          "identifier:1"
+        ]
+      ],
+      "operation": "identical",
+      "with_children": false,
+      "pairing": "all_to_all"
+    },
+    {
+      "before_paths": [
+        [
+          "import_declaration:1",
+          ".:1"
+        ]
+      ],
+      "after_paths": [
+        [
+          "import_declaration:1",
+          ".:1"
+        ],
+        [
+          "import_declaration:2",
+          ".:1"
+        ]
+      ],
+      "operation": "identical",
+      "with_children": false,
+      "pairing": "all_to_all"
+    },
+    {
+      "before_paths": [
+        [
+          "import_declaration:1",
           "identifier:2"
         ]
       ],
       "after_paths": [
         [
-          "import_declaration:2",
-          "identifier:3"
+          "import_declaration:1",
+          "identifier:2"
         ],
         [
           "import_declaration:2",
-          "identifier:4"
+          "identifier:2"
         ]
       ],
       "operation": "identical",
-      "with_children": false
+      "with_children": false,
+      "pairing": "all_to_all"
+    },
+    {
+      "before_paths": [
+        [
+          "import_declaration:1",
+          ".:2"
+        ]
+      ],
+      "after_paths": [
+        [
+          "import_declaration:1",
+          ".:2"
+        ],
+        [
+          "import_declaration:2",
+          ".:3"
+        ]
+      ],
+      "operation": "identical",
+      "with_children": false,
+      "pairing": "all_to_all"
+    }
+  ],
+  "text_mappings": [
+    {
+      "name": "Only one solution",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 0,
+              "end_row": 2,
+              "end_column": 21
+            }
+          ],
+          "after": [
+            {
+              "start_row": 2,
+              "start_column": 0,
+              "end_row": 2,
+              "end_column": 21
+            },
+            {
+              "start_row": 3,
+              "start_column": 0,
+              "end_row": 3,
+              "end_column": 21
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 22,
+              "end_row": 2,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 40,
+              "end_row": 2,
+              "end_column": 41
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 21,
+              "end_row": 3,
+              "end_column": 30
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 21,
+              "end_row": 2,
+              "end_column": 22
+            }
+          ],
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 30,
+              "end_row": 3,
+              "end_column": 31
+            },
+            {
+              "start_row": 2,
+              "start_column": 21,
+              "end_row": 2,
+              "end_column": 22
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 23,
+              "end_row": 2,
+              "end_column": 30
+            }
+          ],
+          "after": [
+            {
+              "start_row": 2,
+              "start_column": 22,
+              "end_row": 2,
+              "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 32,
+              "end_row": 2,
+              "end_column": 40
+            }
+          ],
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 31,
+              "end_row": 3,
+              "end_column": 39
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 30,
+              "end_row": 2,
+              "end_column": 32
+            }
+          ]
+        }
+      ]
     }
   ]
 }

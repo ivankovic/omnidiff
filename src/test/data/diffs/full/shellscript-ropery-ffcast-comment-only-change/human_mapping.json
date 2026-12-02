@@ -833,5 +833,77 @@
         "comment:21"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 0,
+              "start_column": 1,
+              "end_row": 0,
+              "end_column": 11
+            }
+          ],
+          "after": [
+            {
+              "start_row": 0,
+              "start_column": 2,
+              "end_row": 0,
+              "end_column": 52
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 195,
+              "start_column": 5,
+              "end_row": 195,
+              "end_column": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 195,
+              "start_column": 5,
+              "end_row": 195,
+              "end_column": 10
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 0,
+              "start_column": 1,
+              "end_row": 0,
+              "end_column": 11
+            }
+          ],
+          "after": [
+            {
+              "start_row": 0,
+              "start_column": 1,
+              "end_row": 0,
+              "end_column": 52
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

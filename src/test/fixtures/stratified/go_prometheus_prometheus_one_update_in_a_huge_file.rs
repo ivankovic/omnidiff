@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "go-prometheus-prometheus-one-update-in-a-huge-file",
-        0.0,
+        0.00,
     )
 }
 

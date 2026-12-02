@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "go-jesseduffield-lazygit-remove-if-that-is-a-version-guard",
-        0.1,
+        0.10,
     )
 }
 

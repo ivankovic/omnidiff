@@ -945,7 +945,7 @@ pub enum ASTMappingReason {
     /// A re-tag of an `Identical` node that a new wrapper (`try`, `if`, ...) now surrounds.
     /// Unlike `HeritageClauseGrowth`, painting is gated by
     /// [`crate::diff::text::RenderOptions::paint_reindent_only_moves`]: `rust-add-if`'s ground
-    /// truth paints it `Move` under `Maximal` only. See `solve_wrap_growth`.
+    /// truth paints it `Move` under `Extended` only. See `solve_wrap_growth`.
     WrapGrowth,
     /// A deleted and an inserted leaf with the same text under a matched parent pair, re-paired.
     /// See `solve_orphaned_leaves`.
@@ -970,6 +970,10 @@ pub enum ASTMappingReason {
     /// A renamed leaf re-paired with the sibling-side leaf that reads the same: it changed
     /// places, not text. See `solve_permuted_leaves`.
     PermutedLeaf,
+    /// An element of a sequence whose elements are all unchanged, only in another order, paired
+    /// with the one on the other side that reads the same; and the sequence's separators and
+    /// brackets, re-paired to follow them. See `solve_permuted_leaves`.
+    ReorderedSequence,
     /// A value that kept its text in the same slot while the expression around it was rewritten.
     /// See `solve_surviving_values`.
     SurvivingValue,
@@ -1007,6 +1011,7 @@ impl ASTMappingReason {
             ASTMappingReason::WrappedBlock => "WrappedBlock",
             ASTMappingReason::SiblingTerminator => "SiblingTerminator",
             ASTMappingReason::PermutedLeaf => "PermutedLeaf",
+            ASTMappingReason::ReorderedSequence => "Reordered",
             ASTMappingReason::SurvivingValue => "SurvivingValue",
         }
     }

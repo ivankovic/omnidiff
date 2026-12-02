@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "swift-swiftlang-swift-add-to-typecheck-comment-7",
-        0.0,
+        0.00,
     )
 }
 

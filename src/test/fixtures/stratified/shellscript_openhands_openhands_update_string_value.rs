@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "shellscript-openhands-openhands-update-string-value",
-        0.0,
+        0.00,
     )
 }
 

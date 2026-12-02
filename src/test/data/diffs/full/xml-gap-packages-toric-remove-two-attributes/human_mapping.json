@@ -2500,5 +2500,61 @@
         "ETag:1"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 382,
+              "start_column": 12,
+              "end_row": 382,
+              "end_column": 30
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 425,
+              "start_column": 12,
+              "end_row": 425,
+              "end_column": 30
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 382,
+              "start_column": 11,
+              "end_row": 382,
+              "end_column": 30
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 425,
+              "start_column": 11,
+              "end_row": 425,
+              "end_column": 30
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

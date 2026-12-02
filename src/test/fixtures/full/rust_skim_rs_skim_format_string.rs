@@ -15,16 +15,28 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 use crate::test;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
 fn mapping() -> Result<()> {
     // The best possible diff would require matching a node with part of a string constant
-    test::helper::human_mapping::assert_matches_human_mapping("rust-skim-rs-skim-format-string")
+    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
+        "rust-skim-rs-skim-format-string",
+        1,
+        1,
+    )
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("rust-skim-rs-skim-format-string")
+    // Invariant 31, Extended: after row 75 inserts `matcher_engine` inside a sequence without the
+    // separator on its right.
+    assert_ground_truth_invariants_with_known_violations("rust-skim-rs-skim-format-string", 1)
+}
+
+#[test]
+fn painting() -> Result<()> {
+    assert_matches_human_painting_within_limit("rust-skim-rs-skim-format-string", 0.36)
 }

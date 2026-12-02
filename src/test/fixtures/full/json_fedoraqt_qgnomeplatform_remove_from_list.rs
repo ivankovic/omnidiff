@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "json-fedoraqt-qgnomeplatform-remove-from-list",
-        33.0,
+        33.00,
     )
 }

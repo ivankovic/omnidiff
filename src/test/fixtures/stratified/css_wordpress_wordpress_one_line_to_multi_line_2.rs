@@ -25,8 +25,8 @@ fn mapping() -> Result<()> {
     // Recorded as found, not examined.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "css-wordpress-wordpress-one-line-to-multi-line-2",
-        52,
-        36,
+        0,
+        0,
     )
 }
 
@@ -34,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "css-wordpress-wordpress-one-line-to-multi-line-2",
-        25.7,
+        21.51,
     )
 }
 

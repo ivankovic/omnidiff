@@ -5,5 +5,38 @@
       "before_path": [],
       "after_path": []
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": []
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 818,
+              "start_column": 0,
+              "end_row": 818,
+              "end_column": 16
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 819,
+              "start_column": 0,
+              "end_row": 819,
+              "end_column": 12
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

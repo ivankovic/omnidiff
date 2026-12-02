@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -44,5 +44,5 @@ fn painting() -> Result<()> {
 fn invariants() -> Result<()> {
     // None: the human mapping updates `int` to `T` (invariant 18's reading); omnidiff's delete and
     // insert of it are counted as mapping mismatches above.
-    assert_ground_truth_invariants_with_known_violations("cpp-add-templates", 0)
+    assert_ground_truth_invariants("cpp-add-templates")
 }

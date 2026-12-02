@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "java-defects4j-compress-4-ziparchiveoutputstream",
-        0.0,
+        0.00,
     )
 }
 

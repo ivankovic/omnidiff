@@ -24,13 +24,13 @@
 //! 1. [`minimal_never_paints_trailing_whitespace`] - a painting `Minimal` answers to paints no byte
 //!    of a row's trailing whitespace; any other painting ([`rows_end_on_visible_characters`]) may
 //!    paint trailing whitespace only as a run of nothing else.
-//! 2. [`maximal_painting_covers_minimal`] - every byte painted under `Minimal` is painted under
-//!    `Maximal`.
+//! 2. [`extended_painting_covers_minimal`] - every byte painted under `Minimal` is painted under
+//!    `Extended`.
 //! 3. [`delimiter_pairs_agree`] - a bracket and its partner carry one verdict in the tree mapping.
-//! 4. [`maximal_paints_a_wholly_changed_line_whole`] - a `Maximal` line whose every visible
+//! 4. [`extended_paints_a_wholly_changed_line_whole`] - an `Extended` line whose every visible
 //!    character is inserted, or every one deleted, has no unpainted byte before its last visible
 //!    character.
-//! 5. [`no_unpainted_whitespace_between_painted_regions`] - a `Maximal` painting never breaks one
+//! 5. [`no_unpainted_whitespace_between_painted_regions`] - an `Extended` painting never breaks one
 //!    highlight in two over whitespace.
 //! 6. [`minimal_never_paints_leading_whitespace`] - a `Minimal` painting never claims a line's
 //!    indentation (the mirror of 5).
@@ -52,7 +52,7 @@
 //! 15. [`match_but_not_identical_entries_differ`] - a `MatchButNotIdentical` entry's two subtrees
 //!     do not read byte-identically with every descendant paired inside.
 //! 16. [`identifier_updates_are_painted_by_preset`] - a renamed identifier is painted at its own
-//!     preset's granularity: `Minimal` marks the differing words or characters, `Maximal` marks it
+//!     preset's granularity: `Minimal` marks the differing words or characters, `Extended` marks it
 //!     entire.
 //! 17. [`boolean_flips_are_one_edit`] - a boolean the mapping pairs is not painted `Delete` on one
 //!     side and `Insert` on the other.
@@ -86,20 +86,26 @@
 //! 28. [`removed_nodes_are_not_made_of_kept_ones`] - a node the mapping deletes or inserts is not
 //!     made of exactly the children of one node of its own kind on the other side.
 //! 29. [`whitespace_only_changes_split_by_preset`] - when the two files differ only in whitespace,
-//!     `Minimal` paints nothing and `Maximal` paints the whitespace that changed.
-//! 30. [`spaces_before_edits_follow_their_count`] - in a `Maximal` painting, the space before an
+//!     `Minimal` paints nothing and `Extended` paints the whitespace that changed.
+//! 30. [`spaces_before_edits_follow_their_count`] - in an `Extended` painting, the space before an
 //!     edit inside a line goes with the edit exactly when the edit changed how many spaces are
 //!     there; at a line's start, a change of indentation is painted from column 0.
-//! 31. [`changed_parts_are_painted_whole`] - in a `Maximal` painting, a number, version part or
+//! 31. [`changed_parts_are_painted_whole`] - in an `Extended` painting, a number, version part or
 //!     word of a comment or string that changed is painted whole and no further: a separator beside
 //!     it stays unpainted, except between two changed parts, where it goes with the right-hand one;
 //!     an inserted or deleted part takes the separator on its left (on its right at a sequence's
 //!     start).
-//! 32. [`reindented_lines_paint_their_indentation_change`] - in a `Maximal` painting, a line kept
+//! 32. [`reindented_lines_paint_their_indentation_change`] - in an `Extended` painting, a line kept
 //!     on both sides whose indentation changed paints the change from column 0: the indentation
 //!     it gained `Insert`, the indentation it lost `Delete`.
+//! 33. [`reordered_sequences_are_moves`] - when the mapping pairs two nodes whose elements are the
+//!     same elements, unchanged, in another order, every element is paired with one that reads
+//!     the same: a strict reordering is moves, never updates.
+//! 34. [`reordered_separators_follow_their_elements`] - in a strict reordering mapped as moves, an
+//!     element that has a separator after it on both sides takes it along, the separators left
+//!     over pair in order, and no painting marks a separator or bracket of it inserted or deleted.
 //!
-//! 4 and 5 read only the paintings `MAXIMAL` answers to (see [`paintings_with_labels`]); `MINIMAL`
+//! 4 and 5 read only the paintings `EXTENDED` answers to (see [`paintings_with_labels`]); `MINIMAL`
 //! is free to leave whitespace alone. 9 is the only rule comparing the two ground truths'
 //! rendered labels: they may chunk an edit differently, but cannot disagree about what survives.
 //! 10 to 15 read the tree mapping through [`Caches`], so they can ask about pairs and do not
@@ -157,7 +163,7 @@ pub struct GroundTruthViolation {
 }
 
 impl std::fmt::Display for GroundTruthViolation {
-    /// `[9] painting 'Maximal' before paints ...` - the rule's number, then its sentence. Not part
+    /// `[9] painting 'Extended' before paints ...` - the rule's number, then its sentence. Not part
     /// of
     /// `message` because `human_solver`'s popup shows the number in its own column.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -242,13 +248,13 @@ fn sites_from_offsets(side: usize, contents: &str, offsets: &[usize]) -> Vec<Vio
     sites
 }
 
-/// What invariants 2 and 8 carry while scoring one `Minimal` alternative against every `Maximal`
+/// What invariants 2 and 8 carry while scoring one `Minimal` alternative against every `Extended`
 /// one: both report only the closest counterpart, since the alternatives are a disjunction (see
-/// [`maximal_painting_covers_minimal`]).
-struct ClosestMaximal<'a> {
+/// [`extended_painting_covers_minimal`]).
+struct ClosestExtended<'a> {
     /// Bytes the two disagree about - the number being minimised.
     count: usize,
-    /// The `Maximal` alternative's own name (invariant 2's message).
+    /// The `Extended` alternative's own name (invariant 2's message).
     name: &'a str,
     /// 1-based rows, per side, for the message's row list.
     rows: [Vec<usize>; 2],
@@ -295,7 +301,7 @@ pub fn ground_truth_invariant_violations_for(
     }
 
     // Invariant 1 in its strict form for every painting `Minimal` answers to, a lone one
-    // included, and in its loose form for a painting only `Maximal` reads.
+    // included, and in its loose form for a painting only `Extended` reads.
     let answers_to_minimal: Vec<&str> = paintings_answering(mapping, RenderOptions::MINIMAL)
         .into_iter()
         .map(|named| named.name.as_str())
@@ -313,7 +319,7 @@ pub fn ground_truth_invariant_violations_for(
     for named in &mapping.text_mappings {
         violations.extend(painted_ranges_do_not_overlap(named, before, after));
     }
-    violations.extend(maximal_painting_covers_minimal(mapping, before, after)?);
+    violations.extend(extended_painting_covers_minimal(mapping, before, after)?);
     violations.extend(presets_agree_on_what_survives(mapping, before, after)?);
     // Built once: resolving the mapping's paths into `Caches` is most of what a tree-reading rule
     // costs on a large fixture, and 3 and 9 read the same caches the context holds.
@@ -400,9 +406,9 @@ pub fn ground_truth_invariant_violations_for(
         violations.extend(single_valued_fields_hold_a_pair(context, before, after));
         violations.extend(wrapped_tokens_are_paired(context, before, after));
     }
-    // Invariants 4 and 5 read only the paintings `MAXIMAL` answers to.
+    // Invariants 4 and 5 read only the paintings `EXTENDED` answers to.
     let (leading, interior, minimal_indentation) =
-        maximal_painting_whitespace_violations(mapping, before, after)?;
+        extended_painting_whitespace_violations(mapping, before, after)?;
     violations.extend(leading);
     violations.extend(interior);
     violations.extend(minimal_indentation);
@@ -416,6 +422,12 @@ pub fn ground_truth_invariant_violations_for(
     violations.extend(reindented_lines_paint_their_indentation_change(
         mapping, before, after,
     )?);
+    if let Some(context) = &context {
+        violations.extend(reordered_sequences_are_moves(context, before, after));
+        violations.extend(reordered_separators_follow_their_elements(
+            &paintings, context, before, after,
+        ));
+    }
 
     // An embedded layer is a file of its own: every rule reads it against its decoded pair. Its
     // sites are in the decoded text, which the host's rows do not show, so they are dropped here;
@@ -494,15 +506,16 @@ pub(crate) fn painted_labels(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
-// Invariant 1: trailing whitespace is never painted by Minimal, and by Maximal only when it changed
+// Invariant 1: trailing whitespace is never painted by Minimal, and by Extended only when it
+// changed
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
-/// **Invariant 1**, the `Maximal` half: no painted run may end in a row's **trailing**
+/// **Invariant 1**, the `Extended` half: no painted run may end in a row's **trailing**
 /// whitespace, a stripe of colour hanging off the end of a line, pointing at nothing.
 ///
 /// A run ending on a space mid-row is the ordinary shape of an edit (deleting `foo ` from
 /// `foo bar`), and a run that is *entirely* whitespace has no visible character to end on; both
-/// pass. The second is how `Maximal` paints trailing whitespace that changed, the change
+/// pass. The second is how `Extended` paints trailing whitespace that changed, the change
 /// `RenderOptions::changed_trailing_whitespace` paints: the run is the whitespace alone, never
 /// glued to the code before it. A row with nothing visible is skipped for the same reason.
 ///
@@ -622,31 +635,31 @@ pub(crate) fn minimal_never_paints_trailing_whitespace(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
-// Invariant 2: Maximal paints everything Minimal paints
+// Invariant 2: Extended paints everything Minimal paints
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
-/// Whatever `Minimal` paints, `Maximal` paints too.
+/// Whatever `Minimal` paints, `Extended` paints too.
 ///
 /// The presets differ in *how much* of an edit to highlight, not in *what* the edit is. Only
-/// painted-or-not is compared, since `Maximal` routinely widens a `Move` into the enclosing
+/// painted-or-not is compared, since `Extended` routinely widens a `Move` into the enclosing
 /// `Update`. A lone painting answers for both presets, so nothing is compared. With several
-/// alternatives per preset, each `Minimal` need only be covered by *some* `Maximal`: holding one
-/// arm of a disjunction to another's `Maximal` asserts a pairing the painter never claimed.
-fn maximal_painting_covers_minimal(
+/// alternatives per preset, each `Minimal` need only be covered by *some* `Extended`: holding one
+/// arm of a disjunction to another's `Extended` asserts a pairing the painter never claimed.
+fn extended_painting_covers_minimal(
     mapping: &super::HumanMapping,
     before: &Code,
     after: &Code,
 ) -> Result<Vec<GroundTruthViolation>> {
-    let (Ok(minimal), Ok(maximal)) = (
+    let (Ok(minimal), Ok(extended)) = (
         paintings_for_mode(mapping, RenderOptions::MINIMAL),
-        paintings_for_mode(mapping, RenderOptions::MAXIMAL),
+        paintings_for_mode(mapping, RenderOptions::EXTENDED),
     ) else {
         return Ok(Vec::new());
     };
     // A single painting is trivially its own superset.
     if minimal
         .iter()
-        .all(|m| maximal.iter().any(|f| std::ptr::eq(*m, *f)))
+        .all(|m| extended.iter().any(|f| std::ptr::eq(*m, *f)))
     {
         return Ok(Vec::new());
     }
@@ -654,19 +667,19 @@ fn maximal_painting_covers_minimal(
     let mut violations = Vec::new();
     for minimal in &minimal {
         let minimal_labels = painted_labels(minimal, before, after)?;
-        let mut closest: Option<ClosestMaximal> = None;
-        for maximal in &maximal {
-            let maximal_labels = painted_labels(maximal, before, after)?;
+        let mut closest: Option<ClosestExtended> = None;
+        for extended in &extended {
+            let extended_labels = painted_labels(extended, before, after)?;
             let mut missing = 0usize;
             let mut rows: [Vec<usize>; 2] = [Vec::new(), Vec::new()];
             let mut offsets: [Vec<usize>; 2] = [Vec::new(), Vec::new()];
             for (side, contents) in [(0usize, &before.contents), (1usize, &after.contents)] {
-                for (offset, (minimal, maximal)) in minimal_labels[side]
+                for (offset, (minimal, extended)) in minimal_labels[side]
                     .iter()
-                    .zip(maximal_labels[side].iter())
+                    .zip(extended_labels[side].iter())
                     .enumerate()
                 {
-                    if minimal.is_some() && maximal.is_none() {
+                    if minimal.is_some() && extended.is_none() {
                         missing += 1;
                         rows[side].push(row_of(contents, offset));
                         offsets[side].push(offset);
@@ -674,18 +687,18 @@ fn maximal_painting_covers_minimal(
                 }
             }
             if closest.as_ref().is_none_or(|best| missing < best.count) {
-                closest = Some(ClosestMaximal {
+                closest = Some(ClosestExtended {
                     count: missing,
-                    name: maximal.name.as_str(),
+                    name: extended.name.as_str(),
                     rows,
                     offsets,
                     detail: String::new(),
                 });
             }
         }
-        if let Some(ClosestMaximal {
+        if let Some(ClosestExtended {
             count: missing,
-            name: maximal,
+            name: extended,
             rows,
             offsets,
             ..
@@ -696,8 +709,9 @@ fn maximal_painting_covers_minimal(
                 2,
                 Some(&minimal.name),
                 format!(
-                    "painting '{}' paints {missing} byte(s) that '{maximal}' leaves unpainted, on \
-                     {} - a Maximal painting must cover everything its Minimal counterpart covers",
+                    "painting '{}' paints {missing} byte(s) that '{extended}' leaves unpainted, on \
+                     {} - an Extended painting must cover everything its Minimal counterpart \
+                     covers",
                     minimal.name,
                     site_rows(&rows),
                 ),
@@ -748,7 +762,7 @@ fn paintings_answering(
         .into_iter()
         .filter(|named| {
             several
-                || !(designates_minimal(&named.name) || designates_maximal(&named.name))
+                || !(designates_minimal(&named.name) || designates_extended(&named.name))
                 || designates_minimal(&named.name) == wanted_minimal
         })
         .collect()
@@ -761,10 +775,10 @@ pub fn designates_minimal(name: &str) -> bool {
     super::designates_preset(name, "Minimal")
 }
 
-/// Whether a painting's name declares it the `Maximal` reading. `pub` for `human_solver`, which
+/// Whether a painting's name declares it the `Extended` reading. `pub` for `human_solver`, which
 /// keeps invariant 4 for the painter when branching a painting.
-pub fn designates_maximal(name: &str) -> bool {
-    super::designates_preset(name, "Maximal")
+pub fn designates_extended(name: &str) -> bool {
+    super::designates_preset(name, "Extended")
 }
 
 /// Rows of `contents` as `(row index, byte offset of the row, the row itself)`.
@@ -777,8 +791,8 @@ fn rows_of(contents: &str) -> impl Iterator<Item = (usize, usize, &str)> {
     })
 }
 
-/// **Invariant 4.** If a `Maximal` painting calls *every* visible character on a line inserted, or
-/// every one deleted, the whole line up to its last visible character - whitespace included - is
+/// **Invariant 4.** If an `Extended` painting calls *every* visible character on a line inserted,
+/// or every one deleted, the whole line up to its last visible character - whitespace included - is
 /// accounted for. A line entering or leaving the file does so whole; unpainted whitespace in it
 /// reads as several edits to a surviving line. The data-side counterpart of
 /// `RenderOptions::leading_whitespace`.
@@ -788,7 +802,7 @@ fn rows_of(contents: &str) -> impl Iterator<Item = (usize, usize, &str)> {
 /// genuinely be unchanged. Any verdict on the whitespace passes, only **unpainted** bytes are
 /// reported: pairing shared indentation in a `Match` is a stronger claim, not a weaker one
 /// (`go-lazygit-switch-to-strings` row 22). A line with nothing visible is skipped.
-pub(crate) fn maximal_paints_a_wholly_changed_line_whole(
+pub(crate) fn extended_paints_a_wholly_changed_line_whole(
     painting: &str,
     labels: &PaintedLabels,
     before: &Code,
@@ -849,7 +863,7 @@ pub(crate) fn maximal_paints_a_wholly_changed_line_whole(
     violations
 }
 
-/// **Invariant 5.** A `Maximal` painting never leaves an all-whitespace run unpainted between two
+/// **Invariant 5.** An `Extended` painting never leaves an all-whitespace run unpainted between two
 /// painted regions on the same row: that breaks one highlight into two edits. A gap holding any
 /// visible character is a real gap between two edits and passes.
 pub(crate) fn no_unpainted_whitespace_between_painted_regions(
@@ -942,7 +956,7 @@ pub(crate) fn minimal_never_paints_leading_whitespace(
 
 /// The three preset-scoped whitespace rules, as `(invariant 4, invariant 5, invariant 6)`, kept
 /// apart so a corpus sweep can say which one a fixture fails.
-pub fn maximal_painting_whitespace_violations(
+pub fn extended_painting_whitespace_violations(
     mapping: &super::HumanMapping,
     before: &Code,
     after: &Code,
@@ -954,15 +968,16 @@ pub fn maximal_painting_whitespace_violations(
     let mut leading = Vec::new();
     let mut interior = Vec::new();
     let mut minimal_indentation = Vec::new();
-    // A lone painting asserts its rendering is unambiguous, not that it follows `Maximal`'s
-    // conventions, so invariant 5 applies only to a painting actually named for `Maximal`.
-    let named_for_maximal = mapping.text_mappings.len() > 1;
-    for (painting, labels) in paintings_with_labels(mapping, before, after, RenderOptions::MAXIMAL)?
+    // A lone painting asserts its rendering is unambiguous, not that it follows `Extended`'s
+    // conventions, so invariant 5 applies only to a painting actually named for `Extended`.
+    let named_for_extended = mapping.text_mappings.len() > 1;
+    for (painting, labels) in
+        paintings_with_labels(mapping, before, after, RenderOptions::EXTENDED)?
     {
-        leading.extend(maximal_paints_a_wholly_changed_line_whole(
+        leading.extend(extended_paints_a_wholly_changed_line_whole(
             painting, &labels, before, after,
         ));
-        if named_for_maximal {
+        if named_for_extended {
             interior.extend(no_unpainted_whitespace_between_painted_regions(
                 painting, &labels, before, after,
             ));
@@ -985,22 +1000,23 @@ pub fn maximal_painting_whitespace_violations(
 /// other. `Move` says the bytes *survive*; two renderings of one edit cannot disagree about that.
 ///
 /// `Move` against `Update` is the ordinary widening between presets (see
-/// [`maximal_painting_covers_minimal`]) and is not reported. Alternatives are a disjunction, as in
-/// invariant 2: each `Minimal` is scored against its closest `Maximal`. A lone painting is skipped.
+/// [`extended_painting_covers_minimal`]) and is not reported. Alternatives are a disjunction, as in
+/// invariant 2: each `Minimal` is scored against its closest `Extended`. A lone painting is
+/// skipped.
 fn presets_agree_on_what_survives(
     mapping: &super::HumanMapping,
     before: &Code,
     after: &Code,
 ) -> Result<Vec<GroundTruthViolation>> {
-    let (Ok(minimal), Ok(maximal)) = (
+    let (Ok(minimal), Ok(extended)) = (
         paintings_for_mode(mapping, RenderOptions::MINIMAL),
-        paintings_for_mode(mapping, RenderOptions::MAXIMAL),
+        paintings_for_mode(mapping, RenderOptions::EXTENDED),
     ) else {
         return Ok(Vec::new());
     };
     if minimal
         .iter()
-        .all(|m| maximal.iter().any(|f| std::ptr::eq(*m, *f)))
+        .all(|m| extended.iter().any(|f| std::ptr::eq(*m, *f)))
     {
         return Ok(Vec::new());
     }
@@ -1017,9 +1033,9 @@ fn presets_agree_on_what_survives(
     let mut violations = Vec::new();
     for minimal in &minimal {
         let minimal_labels = painted_labels(minimal, before, after)?;
-        let mut closest: Option<ClosestMaximal> = None;
-        for maximal in &maximal {
-            let maximal_labels = painted_labels(maximal, before, after)?;
+        let mut closest: Option<ClosestExtended> = None;
+        for extended in &extended {
+            let extended_labels = painted_labels(extended, before, after)?;
             let mut count = 0usize;
             let mut first = String::new();
             let mut rows: [Vec<usize>; 2] = [Vec::new(), Vec::new()];
@@ -1027,7 +1043,7 @@ fn presets_agree_on_what_survives(
             for (side, contents) in [(0usize, &before.contents), (1usize, &after.contents)] {
                 for (offset, (left, right)) in minimal_labels[side]
                     .iter()
-                    .zip(maximal_labels[side].iter())
+                    .zip(extended_labels[side].iter())
                     .enumerate()
                 {
                     let (Some(left), Some(right)) = (left, right) else {
@@ -1039,7 +1055,7 @@ fn presets_agree_on_what_survives(
                     if count == 0 {
                         first = format!(
                             "the first reads {left:?} under '{}' and {right:?} under '{}'",
-                            minimal.name, maximal.name,
+                            minimal.name, extended.name,
                         );
                     }
                     rows[side].push(row_of(contents, offset));
@@ -1048,16 +1064,16 @@ fn presets_agree_on_what_survives(
                 }
             }
             if closest.as_ref().is_none_or(|best| count < best.count) {
-                closest = Some(ClosestMaximal {
+                closest = Some(ClosestExtended {
                     count,
-                    name: maximal.name.as_str(),
+                    name: extended.name.as_str(),
                     rows,
                     offsets,
                     detail: first,
                 });
             }
         }
-        if let Some(ClosestMaximal {
+        if let Some(ClosestExtended {
             count,
             rows,
             offsets,
@@ -1309,7 +1325,7 @@ fn move_against_unmatched(
                 || !unmatched[side].get(offset).copied().unwrap_or(false)
                 // Whitespace lives between tokens, where the tree has no node, so neither ground
                 // truth really describes it: `unmatched_bytes` gives it the enclosing verdict while
-                // a `Maximal` painting takes indentation with its construct.
+                // an `Extended` painting takes indentation with its construct.
                 || contents.as_bytes()[offset].is_ascii_whitespace()
             {
                 continue;
@@ -2711,7 +2727,7 @@ pub(crate) fn identical_pairs_are_not_painted_removed(
 ///
 /// Overlap, not containment: Minimal paints part of a token (`Linked` inserted and `HashMap`
 /// matched in `HashMap` -> `LinkedHashMap`). Named leaves only, as for 22; it also keeps out the
-/// alternative paintings of an ambiguous parenthesis ("Maximal (outer)", "Maximal (inner)"), of
+/// alternative paintings of an ambiguous parenthesis ("Extended (outer)", "Extended (inner)"), of
 /// which the mapping can agree with one.
 fn painted_matches_hold_the_mapping_partner(
     named: &NamedTextMapping,
@@ -2854,7 +2870,7 @@ fn match_but_not_identical_entries_differ(
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // Invariant 16: an identifier the mapping calls edited is painted narrow by Minimal, whole by
-// Maximal
+// Extended
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /// Byte offsets inside an identifier at which a word may be cut: 0, both ends of any run of `_`,
@@ -3052,7 +3068,7 @@ fn is_identifier_leaf(leaf: Node, contents: &str) -> bool {
 }
 
 /// **Invariant 16.** When the tree mapping pairs two identifiers that differ, `Minimal` paints
-/// only the differing words or characters and `Maximal` paints the whole identifier on both sides.
+/// only the differing words or characters and `Extended` paints the whole identifier on both sides.
 ///
 /// The presets are two conventions (`text_painting_findings.md`, rule 1), and a rename is the edit
 /// where they must differ. Only paintings named for a preset are checked: a lone painting is held
@@ -3065,8 +3081,8 @@ pub(crate) fn identifier_updates_are_painted_by_preset(
     after: &Code,
 ) -> Vec<GroundTruthViolation> {
     let minimal = super::designates_preset(painting, "Minimal");
-    let maximal = super::designates_preset(painting, "Maximal");
-    if !minimal && !maximal {
+    let extended = super::designates_preset(painting, "Extended");
+    if !minimal && !extended {
         return Vec::new();
     }
     let mut violations = Vec::new();
@@ -3098,7 +3114,7 @@ pub(crate) fn identifier_updates_are_painted_by_preset(
                 &after.contents
             };
             let labels = &painted[side];
-            if maximal {
+            if extended {
                 if whole_leaf_label(labels, node).is_some_and(|label| label.is_some()) {
                     continue;
                 }
@@ -3107,7 +3123,7 @@ pub(crate) fn identifier_updates_are_painted_by_preset(
                     Some(painting),
                     format!(
                         "painting {painting:?} {} row {} does not paint the whole of {text:?}, \
-                         which the mapping pairs with {other:?} - a Maximal painting marks a \
+                         which the mapping pairs with {other:?} - an Extended painting marks a \
                          renamed identifier entire on both sides",
                         side_name(side),
                         row_of(contents, node.start_byte()),
@@ -3849,7 +3865,7 @@ fn removed_nodes_are_not_made_of_kept_ones(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
-// Invariant 29: a whitespace-only change is empty under Minimal and painted under Maximal
+// Invariant 29: a whitespace-only change is empty under Minimal and painted under Extended
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /// Whether the two files differ only in whitespace: the same visible characters, split into the
@@ -3921,9 +3937,9 @@ fn unshared_paintable_bytes(run: &str, other: &str) -> usize {
         .count()
 }
 
-/// For one painting `Maximal` answers to, every changed whitespace run it under-paints: `(side,
+/// For one painting `Extended` answers to, every changed whitespace run it under-paints: `(side,
 /// run, painted, needed)`.
-fn maximal_whitespace_shortfalls(
+fn extended_whitespace_shortfalls(
     labels: &PaintedLabels,
     contents: [&str; 2],
     runs: &[Vec<std::ops::Range<usize>>; 2],
@@ -3959,18 +3975,18 @@ fn maximal_whitespace_shortfalls(
 
 /// **Invariant 29.** When the two files differ only in whitespace (see
 /// [`is_whitespace_only_change`]), the presets split: `Minimal` paints nothing, which
-/// `human_solver`'s `Z` records, and `Maximal` paints the whitespace that changed.
+/// `human_solver`'s `Z` records, and `Extended` paints the whitespace that changed.
 ///
 /// "Paints the whitespace" is counted, not placed: in each run of whitespace that changed,
-/// `Maximal` paints at least as many bytes as the run has that its counterpart lacks. Removing 22
+/// `Extended` paints at least as many bytes as the run has that its counterpart lacks. Removing 22
 /// of 34 spaces of indentation paints 22 of the 34, whichever 22 the painter picked, with any
 /// label. Line breaks are never painted, so a change made only of them (a blank line added, `\r\n`
 /// ->
-/// `\n`) asks nothing of `Maximal`.
+/// `\n`) asks nothing of `Extended`.
 ///
 /// A lone painting answers for both presets and cannot be empty and painted at once, so it is one
-/// violation: the fixture needs a `Minimal` and a `Maximal` painting. Unless nothing changed that a
-/// painting could show, in which case an empty lone painting passes.
+/// violation: the fixture needs a `Minimal` and an `Extended` painting. Unless nothing changed that
+/// a painting could show, in which case an empty lone painting passes.
 fn whitespace_only_changes_split_by_preset(
     mapping: &super::HumanMapping,
     before: &Code,
@@ -4023,7 +4039,7 @@ fn whitespace_only_changes_split_by_preset(
         let labels = painted_labels(lone, before, after)?;
         let name = lone.name.as_str();
         let painted = painted_offsets(&labels, 0).len() + painted_offsets(&labels, 1).len();
-        let shortfalls = maximal_whitespace_shortfalls(&labels, contents, &runs);
+        let shortfalls = extended_whitespace_shortfalls(&labels, contents, &runs);
         if painted > 0 {
             violations.push(GroundTruthViolation::new(
                 29,
@@ -4031,7 +4047,7 @@ fn whitespace_only_changes_split_by_preset(
                 format!(
                     "the files differ only in whitespace, and lone painting '{name}' paints \
                      {painted} byte(s) - it answers for Minimal too, which paints nothing here: \
-                     keep it as 'Maximal' and add an empty 'Minimal' (Z)"
+                     keep it as 'Extended' and add an empty 'Minimal' (Z)"
                 ),
                 painted_sites(&labels),
             ));
@@ -4041,8 +4057,8 @@ fn whitespace_only_changes_split_by_preset(
                 Some(name),
                 format!(
                     "the files differ only in whitespace, and lone painting '{name}' is empty - it \
-                     answers for Maximal too, which paints the whitespace that changed: {}; add a \
-                     'Maximal' painting",
+                     answers for Extended too, which paints the whitespace that changed: {}; \
+                     add an 'Extended' painting",
                     shortfall_summary(&shortfalls)
                 ),
                 shortfall_sites(&shortfalls),
@@ -4066,14 +4082,14 @@ fn whitespace_only_changes_split_by_preset(
             ));
         }
     }
-    for (name, labels) in paintings_with_labels(mapping, before, after, RenderOptions::MAXIMAL)? {
-        let shortfalls = maximal_whitespace_shortfalls(&labels, contents, &runs);
+    for (name, labels) in paintings_with_labels(mapping, before, after, RenderOptions::EXTENDED)? {
+        let shortfalls = extended_whitespace_shortfalls(&labels, contents, &runs);
         if !shortfalls.is_empty() {
             violations.push(GroundTruthViolation::new(
                 29,
                 Some(name),
                 format!(
-                    "the files differ only in whitespace, and Maximal painting '{name}' leaves \
+                    "the files differ only in whitespace, and Extended painting '{name}' leaves \
                      some of it unpainted: {}",
                     shortfall_summary(&shortfalls)
                 ),
@@ -4180,7 +4196,7 @@ fn rows_lined_up_by<'a>(
     paired
 }
 
-/// **Invariant 30.** In a painting named for `Maximal`, the spacing right before an edit inside a
+/// **Invariant 30.** In a painting named for `Extended`, the spacing right before an edit inside a
 /// line goes with the edit exactly when the edit changed how much spacing is there.
 ///
 /// The rows are lined up by what survives on them (see [`rows_lined_up_by_survivors`]), and each
@@ -4199,7 +4215,9 @@ fn rows_lined_up_by<'a>(
 ///
 /// A change of `n` spaces paints the `n` next to the edit, with the edit's own label; the rest of
 /// the spacing stays unpainted. A moved token may take its space along whether or not the spacing
-/// changed: the space can travel with it.
+/// changed: the space can travel with it, painted `Move` when it is byte-identical and `Update`
+/// when only its kind changed (tabs to spaces - a `Match` between unlike whitespace is always an
+/// `Update`, never a `Move`, so both labels mean "the move carries its space").
 ///
 /// Spacing on the other side that a `Match` ties to another place on this row is not counted
 /// there: it is that place's spacing, not this point's. `{ |d| f(d) }` -> `{ f(it) }`, with ` f(`
@@ -4207,8 +4225,8 @@ fn rows_lined_up_by<'a>(
 /// goes with the deletion. A space a match takes to another row still counts: the row's own
 /// spacing is what is compared, and a token moved off it leaves its place behind.
 ///
-/// Only paintings named for `Maximal`: a lone painting asserts its rendering is unambiguous, not
-/// that it follows `Maximal`'s conventions (as for invariant 5).
+/// Only paintings named for `Extended`: a lone painting asserts its rendering is unambiguous, not
+/// that it follows `Extended`'s conventions (as for invariant 5).
 fn spaces_before_edits_follow_their_count(
     mapping: &super::HumanMapping,
     before: &Code,
@@ -4217,7 +4235,7 @@ fn spaces_before_edits_follow_their_count(
     if mapping.text_mappings.len() < 2 {
         return Ok(Vec::new());
     }
-    let paintings = paintings_with_labels(mapping, before, after, RenderOptions::MAXIMAL)?;
+    let paintings = paintings_with_labels(mapping, before, after, RenderOptions::EXTENDED)?;
     let partners: Vec<SpacingPartners> = paintings
         .iter()
         .map(|(name, _)| {
@@ -4391,12 +4409,24 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                             .filter(|&c| ours_counts(c))
                             .filter(|&c| {
                                 let painted = labels[side][row.start + c];
+                                // A moved token takes its space along however that space is
+                                // painted: `Move` when it is byte-identical, `Update` when only
+                                // its kind changed (tabs to spaces) - a `Match` between unlike
+                                // whitespace can never resolve to `Move`, so without this the
+                                // exception is unsatisfiable exactly when the indent changed
+                                // kind (gohugoio-hugo-enclose-table-with-div-and-add-thead-tbody).
+                                if label == TextLabel::Move
+                                    && matches!(
+                                        painted,
+                                        Some(TextLabel::Move) | Some(TextLabel::Update)
+                                    )
+                                {
+                                    return false;
+                                }
                                 if wanted.contains(&c) {
                                     painted != Some(wanted_label)
                                 } else {
                                     painted.is_some()
-                                        && !(label == TextLabel::Move
-                                            && painted == Some(TextLabel::Move))
                                 }
                             })
                             .collect();
@@ -4567,6 +4597,22 @@ fn ends_a_sequence(byte: u8) -> bool {
     b"\"'`()[]{}<>".contains(&byte)
 }
 
+/// Whether the separator piece at `index` is a date's `/` or a time's `:`, between two numbers
+/// (`2022/04/06`, `10:07:32`). It belongs to the number after it.
+fn joins_a_date_or_time(text: &[u8], pieces: &[Piece], index: usize) -> bool {
+    let number = |i: Option<usize>| {
+        i.and_then(|i| pieces.get(i)).is_some_and(|piece| {
+            piece.kind == PieceKind::Part
+                && text[piece.start..piece.end].iter().all(u8::is_ascii_digit)
+        })
+    };
+    let piece = pieces[index];
+    piece.kind == PieceKind::Other
+        && b"/:".contains(&text[piece.start])
+        && number(index.checked_sub(1))
+        && number(Some(index + 1))
+}
+
 /// Whether the part at `offset` is one invariant 31 judges: inside a comment or a string, or a
 /// number. Code identifiers are invariant 16's. Without a grammar everything is text, so it is.
 fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
@@ -4594,7 +4640,7 @@ fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
     false
 }
 
-/// **Invariant 31.** In a painting named for `Maximal`, a number, a version part, or a word of a
+/// **Invariant 31.** In a painting named for `Extended`, a number, a version part, or a word of a
 /// comment or string that changed is painted whole, and no further than the separator beside it:
 /// `7.0-alpha-61516` -> `…61517` paints `61516`, not `6`, and not `-61516`.
 ///
@@ -4603,6 +4649,9 @@ fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
 ///   bracket) stays unpainted - unless it sits between two changed parts, where it goes with the
 ///   one on its right: `1.0.2` -> `1.1.3` paints `0` and `.2`. A separator painted `Move` beside a
 ///   single change is the move's, not the edit's, and passes.
+/// * **A date's `/` or a time's `:`** between two numbers always goes with the number on its
+///   right: `2022/04/06 10:07:32` -> `2022/09/15 08:43:20` paints `/04`, `/06`, `10`, `:07` and
+///   `:32`, and `10:07` -> `10:08` paints `:07`.
 /// * **A part inserted or deleted inside a sequence** (a stretch without spacing) takes the
 ///   separator on its left - `1.2` -> `1.2.3` inserts `.3` - or, at the very start of the
 ///   sequence, the one on its right: `2.3` -> `1.2.3` inserts `1.`.
@@ -4611,7 +4660,7 @@ fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
 /// invariant 30 ([`rows_lined_up_by_survivors`]); a painted stretch is widened to whole parts, and
 /// within it the two sides are compared piece by piece once their common start and end are set
 /// aside. Stretches that do not compare that simply (a rewrite) are not judged. Only paintings
-/// named for `Maximal`, as for invariant 30.
+/// named for `Extended`, as for invariant 30.
 fn changed_parts_are_painted_whole(
     mapping: &super::HumanMapping,
     before: &Code,
@@ -4620,7 +4669,7 @@ fn changed_parts_are_painted_whole(
     if mapping.text_mappings.len() < 2 {
         return Ok(Vec::new());
     }
-    let paintings = paintings_with_labels(mapping, before, after, RenderOptions::MAXIMAL)?;
+    let paintings = paintings_with_labels(mapping, before, after, RenderOptions::EXTENDED)?;
     if paintings.is_empty() {
         return Ok(Vec::new());
     }
@@ -4817,7 +4866,7 @@ fn changed_parts_are_painted_whole(
                             piece.end,
                             format!(
                                 "leaves {unpainted} of the {} byte(s) of `{}` unpainted, which \
-                                 becomes `{}` - Maximal paints a changed part whole",
+                                 becomes `{}` - Extended paints a changed part whole",
                                 piece.end - piece.start,
                                 piece_text(side, i),
                                 piece_text(1 - side, replaced[1 - side][index]),
@@ -4834,6 +4883,8 @@ fn changed_parts_are_painted_whole(
                         {
                             continue;
                         }
+                        let date_or_time =
+                            joins_a_date_or_time(pair[side].text, &pieces[side], neighbour);
                         let between =
                             neighbour > 0 && changed(neighbour - 1) && changed(neighbour + 1);
                         // Between two changed parts, judged once, from the right-hand one.
@@ -4841,16 +4892,25 @@ fn changed_parts_are_painted_whole(
                             continue;
                         }
                         let got = label_at(side, separator.start);
-                        let wanted = if between {
+                        let goes_with_part = between || (date_or_time && neighbour + 1 == i);
+                        let wanted = if goes_with_part {
                             label_at(side, pieces[side][neighbour + 1].start)
                         } else {
                             None
                         };
-                        if got == wanted || (!between && got == Some(TextLabel::Move)) {
+                        if got == wanted || (!goes_with_part && got == Some(TextLabel::Move)) {
                             continue;
                         }
                         let shown = char::from(pair[side].text[separator.start]);
-                        let message = if between {
+                        let message = if date_or_time && neighbour + 1 == i {
+                            format!(
+                                "paints the `{shown}` before the changed `{}` {}, but a date's \
+                                 `/` or a time's `:` goes with the number on its right ({})",
+                                piece_text(side, i),
+                                label_word(got),
+                                label_word(wanted),
+                            )
+                        } else if between {
                             format!(
                                 "paints the `{shown}` between the changed `{}` and `{}` {}, but a \
                                  separator between two changed parts goes with the one on its \
@@ -4863,7 +4923,7 @@ fn changed_parts_are_painted_whole(
                         } else {
                             format!(
                                 "paints the unchanged `{shown}` beside the changed `{}` {} - \
-                                 Maximal stops at the separator",
+                                 Extended stops at the separator",
                                 piece_text(side, i),
                                 label_word(got),
                             )
@@ -5070,7 +5130,7 @@ fn rows_lined_up_by_trimmed_text(rows: &[Vec<Row<'_>>; 2]) -> Option<Vec<(usize,
     Some(pairs)
 }
 
-/// **Invariant 32.** In a painting named for `Maximal`, a line kept on both sides whose
+/// **Invariant 32.** In a painting named for `Extended`, a line kept on both sides whose
 /// indentation changed paints that change from column 0: the bytes it gained `Insert` on the
 /// after side, the bytes it lost `Delete` on the before side (see [`indentation_change`] for
 /// which bytes). The rest of the indentation and the line's code are free: the paintings paint
@@ -5092,7 +5152,7 @@ fn reindented_lines_paint_their_indentation_change(
     if mapping.text_mappings.len() < 2 {
         return Ok(Vec::new());
     }
-    let paintings = paintings_with_labels(mapping, before, after, RenderOptions::MAXIMAL)?;
+    let paintings = paintings_with_labels(mapping, before, after, RenderOptions::EXTENDED)?;
     if paintings.is_empty() {
         return Ok(Vec::new());
     }
@@ -5190,6 +5250,358 @@ fn reindented_lines_paint_their_indentation_change(
         }
     }
     Ok(violations)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// Invariant 33: a strict reordering is mapped as moves
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// A node's whole text; [`leaf_text`] is cut short for messages.
+fn full_text<'a>(node: Node, contents: &'a str) -> &'a str {
+    contents.get(node.byte_range()).unwrap_or("")
+}
+
+/// A node's elements - its named children - and the text of everything else in it, in order.
+/// The second is what must stay put for a reordering to be strict: `[a, b]` -> `[b, a]` keeps its
+/// brackets and commas, `[a, b]` -> `{b, a}` does not.
+fn elements_and_punctuation<'tree>(
+    node: Node<'tree>,
+    contents: &'tree str,
+) -> (Vec<Node<'tree>>, Vec<&'tree str>) {
+    let mut cursor = node.walk();
+    let (mut elements, mut punctuation) = (Vec::new(), Vec::new());
+    for child in node.children(&mut cursor) {
+        if child.is_named() {
+            elements.push(child);
+        } else {
+            punctuation.push(contents.get(child.byte_range()).unwrap_or(""));
+        }
+    }
+    (elements, punctuation)
+}
+
+/// The two element lists, when `node` and `partner` are a strict reordering of each other: at
+/// least two elements, the same texts as a multiset, in a different order, and the same
+/// punctuation in the same order.
+fn strict_reordering<'tree>(
+    node: Node<'tree>,
+    partner: Node<'tree>,
+    codes: [&'tree Code; 2],
+) -> Option<[Vec<Node<'tree>>; 2]> {
+    let (before_elements, before_punctuation) = elements_and_punctuation(node, &codes[0].contents);
+    let (after_elements, after_punctuation) = elements_and_punctuation(partner, &codes[1].contents);
+    if before_elements.len() < 2
+        || before_elements.len() != after_elements.len()
+        || before_punctuation != after_punctuation
+    {
+        return None;
+    }
+    let texts = |elements: &[Node], contents: &'tree str| -> Vec<&'tree str> {
+        elements
+            .iter()
+            .map(|element| full_text(*element, contents))
+            .collect()
+    };
+    let (before_texts, after_texts) = (
+        texts(&before_elements, &codes[0].contents),
+        texts(&after_elements, &codes[1].contents),
+    );
+    if before_texts == after_texts {
+        return None;
+    }
+    let (mut before_sorted, mut after_sorted) = (before_texts, after_texts);
+    before_sorted.sort();
+    after_sorted.sort();
+    (before_sorted == after_sorted).then_some([before_elements, after_elements])
+}
+
+/// **Invariant 33.** When the tree mapping pairs two nodes that hold the same elements, every one
+/// unchanged, only in another order, it pairs every element with an element of the partner that
+/// reads the same. Six URLs in a list put in a new order are six URLs that moved (some of them
+/// perhaps staying in place), not six URLs whose text changed into each other's
+/// (`yaml-draios-sysdig-string-url-change`).
+///
+/// Strict on purpose: the elements are a node's named children, compared byte for byte as a
+/// multiset, and the unnamed tokens between them (brackets, separators) must read the same in the
+/// same order. One element edited, one added or removed, or a separator changed, and the change
+/// is no longer only an order: the rule says nothing about it. Two elements that read the same
+/// are interchangeable, so an element paired with either is a move. An element left unpaired,
+/// paired with one that reads differently, paired outside the partner, or in a multi-map group
+/// breaks the rule. One violation per reordered node, from the before side.
+pub(crate) fn reordered_sequences_are_moves(
+    context: &TreeContext,
+    before: &Code,
+    after: &Code,
+) -> Vec<GroundTruthViolation> {
+    strict_reorderings(context, before, after)
+        .into_iter()
+        .filter(|reordering| reordering.unmoved != [0, 0])
+        .map(|reordering| {
+            let [node, partner] = reordering.nodes;
+            let message = format!(
+                "the `{}` on before row {} and the `{}` on after row {} hold the same {} \
+                 elements, unchanged, in another order, but {} before and {} after element(s) \
+                 are not paired with an element that reads the same - a strict reordering is \
+                 moves, not updates",
+                node.kind(),
+                row_of(&before.contents, node.start_byte()),
+                partner.kind(),
+                row_of(&after.contents, partner.start_byte()),
+                reordering.elements,
+                reordering.unmoved[0],
+                reordering.unmoved[1],
+            );
+            GroundTruthViolation::new(
+                33,
+                None,
+                message,
+                vec![
+                    ViolationSite {
+                        side: 0,
+                        span: span_of_node(node),
+                    },
+                    ViolationSite {
+                        side: 1,
+                        span: span_of_node(partner),
+                    },
+                ],
+            )
+        })
+        .collect()
+}
+
+/// One pair of nodes [`strict_reordering`] accepts, and how many of its elements per side the
+/// mapping does not pair with an element of the partner that reads the same.
+pub(crate) struct StrictReordering<'tree> {
+    pub(crate) nodes: [Node<'tree>; 2],
+    pub(crate) elements: usize,
+    pub(crate) unmoved: [usize; 2],
+}
+
+/// Every strict reordering the mapping pairs, whether or not it maps it as moves: what
+/// [`reordered_sequences_are_moves`] judges, and what its census counts.
+pub(crate) fn strict_reorderings<'tree>(
+    context: &TreeContext<'tree>,
+    before: &'tree Code,
+    after: &'tree Code,
+) -> Vec<StrictReordering<'tree>> {
+    let codes = [before, after];
+    let Some(tree) = before.ast.as_ref() else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    let mut stack = vec![tree.root_node()];
+    while let Some(node) = stack.pop() {
+        let mut cursor = node.walk();
+        stack.extend(node.children(&mut cursor));
+        let Some(partner) = context.partner(node, 0) else {
+            continue;
+        };
+        let Some(elements) = strict_reordering(node, partner, codes) else {
+            continue;
+        };
+        let parents = [node, partner];
+        let mut unmoved = [0usize; 2];
+        for side in 0..2 {
+            for element in &elements[side] {
+                let text = full_text(*element, &codes[side].contents);
+                let moved = !context.in_group(*element, side)
+                    && context.partner(*element, side).is_some_and(|theirs| {
+                        theirs
+                            .parent()
+                            .is_some_and(|parent| parent.id() == parents[1 - side].id())
+                            && full_text(theirs, &codes[1 - side].contents) == text
+                    });
+                if !moved {
+                    unmoved[side] += 1;
+                }
+            }
+        }
+        found.push(StrictReordering {
+            nodes: parents,
+            elements: elements[0].len(),
+            unmoved,
+        });
+    }
+    found
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// Invariant 34: a strict reordering's separators follow their elements
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// A node's punctuation split for invariant 34: its brackets - the first and the last child, when
+/// both are unnamed - and its separators, every other unnamed child.
+fn brackets_and_separators(node: Node) -> (Vec<Node>, Vec<Node>) {
+    let mut cursor = node.walk();
+    let children: Vec<Node> = node.children(&mut cursor).collect();
+    let bracketed =
+        children.len() >= 2 && !children[0].is_named() && !children[children.len() - 1].is_named();
+    let (mut brackets, mut separators) = (Vec::new(), Vec::new());
+    for (index, child) in children.iter().enumerate() {
+        if child.is_named() {
+            continue;
+        }
+        if bracketed && (index == 0 || index == children.len() - 1) {
+            brackets.push(*child);
+        } else {
+            separators.push(*child);
+        }
+    }
+    (brackets, separators)
+}
+
+/// The separator right after `element`, if its next sibling is one of `separators`.
+fn separator_after<'tree>(element: Node<'tree>, separators: &[Node<'tree>]) -> Option<Node<'tree>> {
+    let next = element.next_sibling()?;
+    separators
+        .iter()
+        .any(|separator| separator.id() == next.id())
+        .then_some(next)
+}
+
+/// Every punctuation pairing rule (c) asks for in one strict reordering, `(before, after)`: the
+/// brackets by position; a separator that follows an element on both sides with that element; the
+/// separators left over in order. `None` when an element is not paired with a twin, which is
+/// invariant 33's to report.
+fn expected_punctuation_pairs<'tree>(
+    nodes: [Node<'tree>; 2],
+    context: &TreeContext<'tree>,
+) -> Option<Vec<(Node<'tree>, Node<'tree>)>> {
+    let (before_brackets, before_separators) = brackets_and_separators(nodes[0]);
+    let (after_brackets, after_separators) = brackets_and_separators(nodes[1]);
+    let mut pairs: Vec<(Node, Node)> = before_brackets
+        .iter()
+        .copied()
+        .zip(after_brackets.iter().copied())
+        .collect();
+    let mut cursor = nodes[0].walk();
+    let elements: Vec<Node> = nodes[0].named_children(&mut cursor).collect();
+    let (mut claimed_before, mut claimed_after) = (Vec::new(), Vec::new());
+    for element in elements {
+        let partner = context.partner(element, 0)?;
+        if let (Some(mine), Some(theirs)) = (
+            separator_after(element, &before_separators),
+            separator_after(partner, &after_separators),
+        ) {
+            pairs.push((mine, theirs));
+            claimed_before.push(mine.id());
+            claimed_after.push(theirs.id());
+        }
+    }
+    let rest_before = before_separators
+        .iter()
+        .filter(|separator| !claimed_before.contains(&separator.id()));
+    let rest_after = after_separators
+        .iter()
+        .filter(|separator| !claimed_after.contains(&separator.id()));
+    pairs.extend(rest_before.copied().zip(rest_after.copied()));
+    Some(pairs)
+}
+
+/// **Invariant 34.** In a strict reordering ([`reordered_sequences_are_moves`]) mapped as moves,
+/// the separators go by rule (c): an element with a separator right after it on both sides takes
+/// that separator along; the separators left over - the last element's missing one is what
+/// leaves them - pair with each other in order; the brackets pair by position. A strict
+/// reordering keeps its punctuation, so the leftovers always come out even, and nothing in it is
+/// inserted or deleted: no painting marks a byte of its separators or brackets `Insert` or
+/// `Delete`. `[A, B, C]` -> `[C, A, B]`: `A,` keeps its comma; `B`'s old comma pairs with `C`'s
+/// new one.
+///
+/// Rule (c) sits between the two readings a reordered list allows. A separator is a child of the
+/// list, not of the element, so pairing every separator by position (as
+/// `rust-next-font-imports-generator`'s mapping does) has the tree on its side; a separator
+/// travelling with the element before it reads better on a list of lines, where `foo,` moves as
+/// one. But taken whole, the second makes the element that becomes last lose a comma and the one
+/// that was last gain one: an insert and a delete nobody made. (c) takes the second wherever it
+/// costs nothing and the first everywhere else.
+///
+/// The mapping part is one violation per reordering; the painting part one per painting and
+/// reordering. A reordering whose elements are not all paired as moves is invariant 33's alone.
+pub(crate) fn reordered_separators_follow_their_elements(
+    paintings: &[(&str, PaintedLabels)],
+    context: &TreeContext,
+    before: &Code,
+    after: &Code,
+) -> Vec<GroundTruthViolation> {
+    let mut violations = Vec::new();
+    for reordering in strict_reorderings(context, before, after) {
+        if reordering.unmoved != [0, 0] {
+            continue;
+        }
+        let [node, partner] = reordering.nodes;
+        let Some(expected) = expected_punctuation_pairs(reordering.nodes, context) else {
+            continue;
+        };
+        let place = format!(
+            "the `{}` on before row {} / after row {}",
+            node.kind(),
+            row_of(&before.contents, node.start_byte()),
+            row_of(&after.contents, partner.start_byte()),
+        );
+        let sites = |nodes: &[(Node, Node)]| -> Vec<ViolationSite> {
+            nodes
+                .iter()
+                .flat_map(|(b, a)| {
+                    [
+                        ViolationSite {
+                            side: 0,
+                            span: span_of_node(*b),
+                        },
+                        ViolationSite {
+                            side: 1,
+                            span: span_of_node(*a),
+                        },
+                    ]
+                })
+                .collect()
+        };
+        let mispaired: Vec<(Node, Node)> = expected
+            .iter()
+            .copied()
+            .filter(|&(b, a)| context.partner(b, 0).map(|p| p.id()) != Some(a.id()))
+            .collect();
+        if !mispaired.is_empty() {
+            violations.push(GroundTruthViolation::new(
+                34,
+                None,
+                format!(
+                    "{place} is a strict reordering, but {} of its {} separators and brackets are \
+                     not paired as they go: an element with a separator after it on both sides \
+                     takes it along, the rest pair in order",
+                    mispaired.len(),
+                    expected.len(),
+                ),
+                sites(&mispaired),
+            ));
+        }
+        for (name, labels) in paintings {
+            let removed: Vec<(Node, Node)> = expected
+                .iter()
+                .copied()
+                .filter(|&(b, a)| {
+                    [(0, b), (1, a)].iter().any(|&(side, punctuation)| {
+                        labels[side][punctuation.byte_range()].iter().any(|label| {
+                            matches!(label, Some(TextLabel::Insert) | Some(TextLabel::Delete))
+                        })
+                    })
+                })
+                .collect();
+            if !removed.is_empty() {
+                violations.push(GroundTruthViolation::new(
+                    34,
+                    Some(name),
+                    format!(
+                        "painting '{name}' marks {} separator(s) or bracket(s) of {place} inserted \
+                         or deleted, but a strict reordering adds and removes none",
+                        removed.len(),
+                    ),
+                    sites(&removed),
+                ));
+            }
+        }
+    }
+    violations
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -5414,7 +5826,7 @@ mod tests {
         let source = rust("let value = 1;\n");
         let mapping = painted(vec![
             ("Minimal", vec![moved(4, 5)]),
-            ("Maximal", vec![deleted(4, 5)]),
+            ("Extended", vec![deleted(4, 5)]),
         ]);
 
         let reported = survival_violations(&mapping, &source, &source);
@@ -5422,7 +5834,7 @@ mod tests {
         assert!(reported[0].contains("5 byte(s)"), "got {reported:?}");
     }
 
-    /// The pair the presets are *expected* to differ on: `Maximal` widening a `Move` into the
+    /// The pair the presets are *expected* to differ on: `Extended` widening a `Move` into the
     /// `Update` that contains it. Both readings agree the code survived, so there is nothing to
     /// report.
     #[test]
@@ -5436,7 +5848,7 @@ mod tests {
         };
         let mapping = painted(vec![
             ("Minimal", vec![moved(4, 5)]),
-            ("Maximal", vec![updated]),
+            ("Extended", vec![updated]),
         ]);
 
         assert!(
@@ -5445,20 +5857,20 @@ mod tests {
         );
     }
 
-    /// Alternatives are a disjunction: one `Maximal` reading contradicting a `Minimal` says nothing
-    /// while another agrees with it.
+    /// Alternatives are a disjunction: one `Extended` reading contradicting a `Minimal` says
+    /// nothing while another agrees with it.
     #[test]
     fn a_minimal_consistent_with_some_full_alternative_is_not_reported() {
         let source = rust("let value = 1;\n");
         let mapping = painted(vec![
             ("Minimal", vec![moved(4, 5)]),
-            ("Maximal (left)", vec![deleted(4, 5)]),
-            ("Maximal (right)", vec![moved(4, 5)]),
+            ("Extended (left)", vec![deleted(4, 5)]),
+            ("Extended (right)", vec![moved(4, 5)]),
         ]);
 
         assert!(
             survival_violations(&mapping, &source, &source).is_empty(),
-            "'Maximal (right)' agrees, which is all a disjunction needs"
+            "'Extended (right)' agrees, which is all a disjunction needs"
         );
     }
 
@@ -5536,7 +5948,7 @@ mod tests {
         let before = rust("let value = 1;\n");
         let mapping = painted(vec![
             ("Minimal", vec![deleted(4, 5)]),
-            ("Maximal", vec![deleted(0, 9)]),
+            ("Extended", vec![deleted(0, 9)]),
         ]);
 
         assert!(
@@ -5554,7 +5966,7 @@ mod tests {
         let before = rust("let x = 1;  \n");
         let after = rust("\n");
         // `1;  ` - one column past the semicolon, into the trailing spaces.
-        let mapping = painted(vec![("Minimal", vec![]), ("Maximal", vec![deleted(8, 4)])]);
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", vec![deleted(8, 4)])]);
 
         let found = violations_of(1, &mapping, &before, &after);
         assert_eq!(found.len(), 1, "got {found:#?}");
@@ -5586,14 +5998,17 @@ mod tests {
         );
     }
 
-    /// Under `Maximal` a run with no visible character is exempt, as a blank row is: it is how
+    /// Under `Extended` a run with no visible character is exempt, as a blank row is: it is how
     /// that preset paints a commit stripping trailing spaces.
     #[test]
-    fn a_maximal_run_that_is_entirely_whitespace_is_exempt() {
+    fn a_extended_run_that_is_entirely_whitespace_is_exempt() {
         let before = rust("let x = 1;  \n");
         let after = rust("let x = 1;\n");
         // Just the two trailing spaces: trailing, but with nothing visible inside the run.
-        let mapping = painted(vec![("Minimal", vec![]), ("Maximal", vec![deleted(10, 2)])]);
+        let mapping = painted(vec![
+            ("Minimal", vec![]),
+            ("Extended", vec![deleted(10, 2)]),
+        ]);
 
         assert!(
             violations_of(1, &mapping, &before, &after).is_empty(),
@@ -5602,14 +6017,14 @@ mod tests {
     }
 
     #[test]
-    fn a_maximal_row_with_nothing_visible_on_it_is_exempt() {
+    fn a_extended_row_with_nothing_visible_on_it_is_exempt() {
         // The painted row is all whitespace, so nothing on it could legally end a run.
         let before = rust("fn f() {\n    \n}\n");
         let after = rust("fn f() {\n}\n");
         let mapping = painted(vec![
             ("Minimal", vec![]),
             (
-                "Maximal",
+                "Extended",
                 vec![HumanTextEntry {
                     operation: HumanTextOperation::Delete,
                     before: vec![span(1, 0, 1, 4)],
@@ -5626,7 +6041,10 @@ mod tests {
     fn a_minimal_painting_of_changed_trailing_whitespace_is_reported() {
         let before = rust("let x = 1;  \n");
         let after = rust("let x = 1;\n");
-        let mapping = painted(vec![("Minimal", vec![deleted(10, 2)]), ("Maximal", vec![])]);
+        let mapping = painted(vec![
+            ("Minimal", vec![deleted(10, 2)]),
+            ("Extended", vec![]),
+        ]);
 
         let found = violations_of(1, &mapping, &before, &after);
         assert_eq!(found.len(), 1, "got {found:#?}");
@@ -5671,7 +6089,7 @@ mod tests {
                     after: Vec::new(),
                 }],
             ),
-            ("Maximal", vec![]),
+            ("Extended", vec![]),
         ]);
 
         assert!(violations_of(1, &mapping, &before, &after).is_empty());
@@ -5690,7 +6108,7 @@ mod tests {
         };
         let mapping = painted(vec![
             ("Minimal", vec![update(4, 9)]),
-            ("Maximal", vec![update(8, 9)]),
+            ("Extended", vec![update(8, 9)]),
         ]);
 
         let found = violations(&mapping, &before, &after);
@@ -5709,7 +6127,7 @@ mod tests {
         };
         let mapping = painted(vec![
             ("Minimal", vec![update(8, 9)]),
-            ("Maximal", vec![update(4, 9)]),
+            ("Extended", vec![update(4, 9)]),
         ]);
 
         assert!(violations(&mapping, &before, &after).is_empty());
@@ -5820,7 +6238,7 @@ mod tests {
 
         let unmatched = all_unmatched(source.contents.len(), source.contents.len());
         let reported =
-            move_against_unmatched("Maximal", &painted, &tree, &unmatched, &source, &source);
+            move_against_unmatched("Extended", &painted, &tree, &unmatched, &source, &source);
         assert_eq!(reported.len(), 1, "got {reported:#?}");
         assert!(reported[0].message.contains("after"), "got {reported:#?}");
         assert_eq!(reported[0].sites, vec![site_on_row(1, 0, 4, 5)]);
@@ -6343,6 +6761,177 @@ mod tests {
             .collect()
     }
 
+    // ── Invariant 33 ────────────────────────────────────────────────────────────────────────
+
+    /// [`mapping_by_text`], except that a node whose children are the same texts in another order
+    /// pairs each child with an unused one that reads the same: a reordering mapped as moves.
+    fn mapping_by_text_with_moves(before: &Code, after: &Code) -> HumanMapping {
+        let mut mapping = mapping_by_text(before, after);
+        let (before_root, after_root) = (
+            before.ast.as_ref().unwrap().root_node(),
+            after.ast.as_ref().unwrap().root_node(),
+        );
+        let mut stack = vec![(before_root, after_root)];
+        while let Some((b, a)) = stack.pop() {
+            let text = |node: Node, contents: &str| contents[node.byte_range()].to_string();
+            let mut cursor = b.walk();
+            let before_children: Vec<Node> = b.children(&mut cursor).collect();
+            let mut cursor = a.walk();
+            let after_children: Vec<Node> = a.children(&mut cursor).collect();
+            let mut before_texts: Vec<String> = before_children
+                .iter()
+                .map(|n| text(*n, &before.contents))
+                .collect();
+            let mut after_texts: Vec<String> = after_children
+                .iter()
+                .map(|n| text(*n, &after.contents))
+                .collect();
+            let reordered = before_texts != after_texts && {
+                before_texts.sort();
+                after_texts.sort();
+                before_texts == after_texts
+            };
+            if !reordered {
+                for (b, a) in before_children.iter().zip(&after_children) {
+                    stack.push((*b, *a));
+                }
+                continue;
+            }
+            let under = |path: &[String], parent: Node| {
+                let parent = path_for_node(parent);
+                path.len() > parent.len() && path[..parent.len()] == parent[..]
+            };
+            mapping.entries.retain(|entry| {
+                !entry
+                    .before_path
+                    .as_deref()
+                    .is_some_and(|path| under(path, b))
+                    && !entry
+                        .after_path
+                        .as_deref()
+                        .is_some_and(|path| under(path, a))
+            });
+            let mut used = vec![false; after_children.len()];
+            for child in &before_children {
+                let twin = (0..after_children.len())
+                    .find(|&i| {
+                        !used[i]
+                            && text(after_children[i], &after.contents)
+                                == text(*child, &before.contents)
+                    })
+                    .unwrap();
+                used[twin] = true;
+                mapping.entries.push(HumanMappingEntry {
+                    operation: HumanOperation::Identical,
+                    before_path: Some(path_for_node(*child)),
+                    after_path: Some(path_for_node(after_children[twin])),
+                });
+            }
+        }
+        mapping
+    }
+
+    #[test]
+    fn a_reordering_mapped_by_position_is_reported() {
+        let (before, after) = (rust("f([a, b, c]);\n"), rust("f([c, a, b]);\n"));
+        let found = violations_of(33, &mapping_by_text(&before, &after), &before, &after);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("same 3 elements"), "{found:?}");
+    }
+
+    #[test]
+    fn a_reordering_mapped_as_moves_passes() {
+        let (before, after) = (rust("f([a, b, c]);\n"), rust("f([c, a, b]);\n"));
+        let mapping = mapping_by_text_with_moves(&before, &after);
+        assert!(violations_of(33, &mapping, &before, &after).is_empty());
+    }
+
+    #[test]
+    fn equal_elements_are_interchangeable() {
+        let (before, after) = (rust("f([a, a, b]);\n"), rust("f([a, b, a]);\n"));
+        let mapping = mapping_by_text_with_moves(&before, &after);
+        assert!(violations_of(33, &mapping, &before, &after).is_empty());
+    }
+
+    /// One element edited, or the punctuation changed: not only an order, so not judged.
+    #[test]
+    fn a_reordering_with_another_change_is_not_judged() {
+        for (before, after) in [
+            ("f([a, b, c]);\n", "f([c, a, d]);\n"),
+            ("f([a, b]);\n", "f([b, a,]);\n"),
+        ] {
+            let (before, after) = (rust(before), rust(after));
+            let found = violations_of(33, &mapping_by_text(&before, &after), &before, &after);
+            assert!(found.is_empty(), "{found:?}");
+        }
+    }
+
+    // ── Invariant 34 ────────────────────────────────────────────────────────────────────────
+
+    /// `mapping` with the after partners of the entries ending in `,:first` and `,:second`
+    /// swapped: the commas re-paired by hand.
+    fn with_commas_swapped(mut mapping: HumanMapping, first: usize, second: usize) -> HumanMapping {
+        let ends_in = |path: &Option<Vec<String>>, index: usize| {
+            path.as_ref()
+                .and_then(|path| path.last())
+                .is_some_and(|last| *last == format!(",:{index}"))
+        };
+        let a = mapping
+            .entries
+            .iter()
+            .position(|entry| ends_in(&entry.after_path, first))
+            .unwrap();
+        let b = mapping
+            .entries
+            .iter()
+            .position(|entry| ends_in(&entry.after_path, second))
+            .unwrap();
+        let (left, right) = (
+            mapping.entries[a].after_path.clone(),
+            mapping.entries[b].after_path.clone(),
+        );
+        mapping.entries[a].after_path = right;
+        mapping.entries[b].after_path = left;
+        mapping
+    }
+
+    /// `[a, b]` -> `[b, a]`: neither element has a comma on both sides, so the one comma pairs
+    /// with the one comma, which is also its position.
+    #[test]
+    fn a_swap_keeps_its_one_comma() {
+        let (before, after) = (rust("f([a, b]);\n"), rust("f([b, a]);\n"));
+        let mapping = mapping_by_text_with_moves(&before, &after);
+        assert!(violations_of(34, &mapping, &before, &after).is_empty());
+    }
+
+    /// `[a, b, c]` -> `[c, a, b]`: `a` has a comma on both sides and takes it along, so pairing
+    /// the commas by position is wrong.
+    #[test]
+    fn a_comma_left_behind_by_its_element_is_reported() {
+        let (before, after) = (rust("f([a, b, c]);\n"), rust("f([c, a, b]);\n"));
+        let positional = mapping_by_text_with_moves(&before, &after);
+        let found = violations_of(34, &positional, &before, &after);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("2 of its 4"), "{found:?}");
+        // `a`'s comma is the first before and the second after; `b`'s old one takes `c`'s new one.
+        let by_rule = with_commas_swapped(positional, 1, 2);
+        assert!(violations_of(34, &by_rule, &before, &after).is_empty());
+    }
+
+    /// A comma painted inserted in a strict reordering is reported against that painting.
+    #[test]
+    fn a_comma_painted_inserted_in_a_reordering_is_reported() {
+        let (before, after) = (rust("f([a, b]);\n"), rust("f([b, a]);\n"));
+        let mapping = with_painting(
+            mapping_by_text_with_moves(&before, &after),
+            "Minimal",
+            vec![inserted(4, 1)],
+        );
+        let found = violations_of(34, &mapping, &before, &after);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("painting 'Minimal'"), "{found:?}");
+    }
+
     // ── Invariant 24 ────────────────────────────────────────────────────────────────────────
 
     #[test]
@@ -6350,7 +6939,7 @@ mod tests {
         let (before, after) = (rust("a.b();\n"), rust("a.b().c();\n"));
         let mapping = with_painting(
             mapping_by_text(&before, &after),
-            "Maximal",
+            "Extended",
             vec![inserted(5, 4)],
         );
         assert!(violations_of(24, &mapping, &before, &after).is_empty());
@@ -6361,7 +6950,7 @@ mod tests {
         let (before, after) = (rust("a.b();\n"), rust("a.b().c();\n"));
         let mapping = with_painting(
             mapping_by_text(&before, &after),
-            "Maximal",
+            "Extended",
             vec![inserted(6, 3)],
         );
         let found = violations_of(24, &mapping, &before, &after);
@@ -6377,7 +6966,7 @@ mod tests {
         let (before, after) = (rust("a.b();\n"), rust("a.c();\n"));
         let mapping = with_painting(
             mapping_by_text(&before, &after),
-            "Maximal",
+            "Extended",
             vec![matched((2, 3), (2, 3))],
         );
         assert!(violations_of(24, &mapping, &before, &after).is_empty());
@@ -6393,13 +6982,13 @@ mod tests {
         };
         let member_only = with_painting(
             mapping_by_text(&before, &after),
-            "Maximal",
+            "Extended",
             vec![insert(vec![span(1, 0, 1, 3)])],
         );
         assert!(violations_of(24, &member_only, &before, &after).is_empty());
         let with_dot = with_painting(
             mapping_by_text(&before, &after),
-            "Maximal",
+            "Extended",
             vec![insert(vec![span(0, 5, 0, 6), span(1, 0, 1, 3)])],
         );
         let found = violations_of(24, &with_dot, &before, &after);
@@ -6420,10 +7009,17 @@ mod tests {
             before: Vec::new(),
             after: vec![span(1, 0, 1, end_column)],
         };
-        let whole = with_painting(mapping_by_text(&before, &after), "Maximal", vec![insert(4)]);
+        let whole = with_painting(
+            mapping_by_text(&before, &after),
+            "Extended",
+            vec![insert(4)],
+        );
         assert!(violations_of(25, &whole, &before, &after).is_empty());
-        let without_semicolon =
-            with_painting(mapping_by_text(&before, &after), "Maximal", vec![insert(3)]);
+        let without_semicolon = with_painting(
+            mapping_by_text(&before, &after),
+            "Extended",
+            vec![insert(3)],
+        );
         let found = violations_of(25, &without_semicolon, &before, &after);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
@@ -6521,7 +7117,7 @@ mod tests {
         }
         // Only `Object y = ` is painted: the call and the `;` read as they did.
         let at = after.contents.find("Object").expect("present");
-        let mapping = with_painting(mapping, "Maximal", vec![inserted(at, "Object y = ".len())]);
+        let mapping = with_painting(mapping, "Extended", vec![inserted(at, "Object y = ".len())]);
         (before, after, mapping)
     }
 
@@ -6659,7 +7255,7 @@ mod tests {
         let (before, after) = (rust("x = 1;\n"), rust("y = 1;\n"));
         let mapping = with_painting(
             mapping_by_text(&before, &after),
-            "Maximal",
+            "Extended",
             vec![deleted(0, 1), inserted(0, 1)],
         );
         assert!(violations_of(25, &mapping, &before, &after).is_empty());
@@ -6670,7 +7266,7 @@ mod tests {
         let (before, after) = (rust("let x = 1;\n"), rust("let x = 1;\n"));
         let mapping = with_painting(
             mapping_by_text(&before, &after),
-            "Maximal",
+            "Extended",
             vec![deleted(4, 1), inserted(4, 1)],
         );
         let found = violations_mentioning(
@@ -6691,7 +7287,7 @@ mod tests {
         let (before, after) = (rust("let x = 1;\n"), rust("let y = 1;\n"));
         let split = with_painting(
             mapping_by_text(&before, &after),
-            "Maximal",
+            "Extended",
             vec![deleted(4, 1), inserted(4, 1)],
         );
         let found = violations_of(27, &split, &before, &after);
@@ -6707,7 +7303,7 @@ mod tests {
 
         let one_edit = with_painting(
             mapping_by_text(&before, &after),
-            "Maximal",
+            "Extended",
             vec![matched((4, 5), (4, 5))],
         );
         assert!(violations_of(27, &one_edit, &before, &after).is_empty());
@@ -6718,7 +7314,7 @@ mod tests {
         let (before, after) = (rust("let x = 1;\n"), rust("let x = 1;\n"));
         let mapping = with_painting(
             mapping_by_text(&before, &after),
-            "Maximal",
+            "Extended",
             vec![deleted(4, 1)],
         );
         assert!(violations_mentioning(&mapping, &before, &after, "gone on one side").is_empty());
@@ -6727,7 +7323,7 @@ mod tests {
     #[test]
     fn a_removed_named_leaf_nobody_painted_is_reported_and_punctuation_is_not() {
         let (before, after) = (rust("f(x, y);\n"), rust("f(x);\n"));
-        let mapping = with_painting(mapping_by_text(&before, &after), "Maximal", Vec::new());
+        let mapping = with_painting(mapping_by_text(&before, &after), "Extended", Vec::new());
         let found =
             violations_mentioning(&mapping, &before, &after, "removed leaf/leaves unpainted");
         assert_eq!(found.len(), 1, "{found:?}");
@@ -6744,7 +7340,7 @@ mod tests {
         let (before, after) = (rust("f(x, y);\n"), rust("f(x);\n"));
         let mapping = with_painting(
             mapping_by_text(&before, &after),
-            "Maximal",
+            "Extended",
             vec![deleted(3, 3)],
         );
         assert!(
@@ -7332,14 +7928,17 @@ mod tests {
     }
 
     #[test]
-    fn a_whitespace_only_change_painted_empty_and_maximal_passes() {
+    fn a_whitespace_only_change_painted_empty_and_extended_passes() {
         let (before, after) = widened_space();
-        let mapping = painted(vec![("Minimal", vec![]), ("Maximal", vec![inserted(8, 1)])]);
+        let mapping = painted(vec![
+            ("Minimal", vec![]),
+            ("Extended", vec![inserted(8, 1)]),
+        ]);
         assert!(violations_of(29, &mapping, &before, &after).is_empty());
         // Any placement and any label: the added space painted as part of a `Move` of both.
         let moved_pair = painted(vec![
             ("Minimal", vec![]),
-            ("Maximal", vec![matched((7, 8), (7, 9))]),
+            ("Extended", vec![matched((7, 8), (7, 9))]),
         ]);
         assert!(violations_of(29, &moved_pair, &before, &after).is_empty());
     }
@@ -7349,7 +7948,7 @@ mod tests {
         let (before, after) = widened_space();
         let mapping = painted(vec![
             ("Minimal", vec![inserted(8, 1)]),
-            ("Maximal", vec![inserted(8, 1)]),
+            ("Extended", vec![inserted(8, 1)]),
         ]);
         assert_eq!(
             violations_of(29, &mapping, &before, &after),
@@ -7363,11 +7962,11 @@ mod tests {
     #[test]
     fn a_full_painting_leaving_changed_whitespace_unpainted_is_reported() {
         let (before, after) = widened_space();
-        let mapping = painted(vec![("Minimal", vec![]), ("Maximal", vec![])]);
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", vec![])]);
         assert_eq!(
             violations_of(29, &mapping, &before, &after),
             [
-                "the files differ only in whitespace, and Maximal painting 'Maximal' leaves some \
+                "the files differ only in whitespace, and Extended painting 'Extended' leaves some \
                  of it unpainted: 1 changed whitespace run(s) under-painted, the first on after \
                  row 1 (0 of the 1 byte(s) it changed painted)"
             ]
@@ -7399,10 +7998,10 @@ mod tests {
         };
         let both = painted(vec![
             ("Minimal", vec![]),
-            ("Maximal", vec![row_one(0, 4), row_one(1, 1)]),
+            ("Extended", vec![row_one(0, 4), row_one(1, 1)]),
         ]);
         assert!(violations_of(29, &both, &before, &after).is_empty());
-        let only_the_spaces = painted(vec![("Minimal", vec![]), ("Maximal", vec![row_one(0, 4)])]);
+        let only_the_spaces = painted(vec![("Minimal", vec![]), ("Extended", vec![row_one(0, 4)])]);
         assert_eq!(
             violations_of(29, &only_the_spaces, &before, &after).len(),
             1
@@ -7420,7 +8019,7 @@ mod tests {
         let empty_lone = painted(vec![("Only one solution", vec![])]);
         let found = violations_of(29, &empty_lone, &before, &after);
         assert_eq!(found.len(), 1, "{found:?}");
-        assert!(found[0].contains("add a 'Maximal' painting"), "{found:?}");
+        assert!(found[0].contains("add an 'Extended' painting"), "{found:?}");
     }
 
     /// A blank line added changes only line breaks, which no painting can colour.
@@ -7436,34 +8035,36 @@ mod tests {
         let (before, after) = (rust("let v = a;\n"), rust("let v = b;\n"));
         let mapping = painted(vec![
             ("Minimal", vec![matched((8, 9), (8, 9))]),
-            ("Maximal", vec![]),
+            ("Extended", vec![]),
         ]);
         assert!(violations_of(29, &mapping, &before, &after).is_empty());
     }
 
     // ── Invariant 30 ────────────────────────────────────────────────────────────────────────
 
-    /// A `Maximal` painting beside an empty `Minimal`: rule 30 judges only paintings named
-    /// `Maximal`.
-    fn maximal_only(entries: Vec<HumanTextEntry>) -> HumanMapping {
-        painted(vec![("Minimal", vec![]), ("Maximal", entries)])
+    /// An `Extended` painting beside an empty `Minimal`: rule 30 judges only paintings named
+    /// `Extended`.
+    fn extended_only(entries: Vec<HumanTextEntry>) -> HumanMapping {
+        painted(vec![("Minimal", vec![]), ("Extended", entries)])
     }
 
     #[test]
     fn an_inserted_word_between_two_takes_the_space_before_it() {
         let (before, after) = (rust("pub fn f() {}\n"), rust("pub async fn f() {}\n"));
         // ` async`: the space before it, not the one after.
-        assert!(violations_of(30, &maximal_only(vec![inserted(3, 6)]), &before, &after).is_empty());
+        assert!(
+            violations_of(30, &extended_only(vec![inserted(3, 6)]), &before, &after).is_empty()
+        );
         assert_eq!(
-            violations_of(30, &maximal_only(vec![inserted(4, 5)]), &before, &after),
+            violations_of(30, &extended_only(vec![inserted(4, 5)]), &before, &after),
             [
-                "painting 'Maximal' after row 1 holds the insert `async`, and the spacing at that \
+                "painting 'Extended' after row 1 holds the insert `async`, and the spacing at that \
                  point went from 1 to 2, so the 1 byte(s) of spacing next to it are painted \
                  insert - 1 byte(s) of it are not"
             ]
         );
         assert_eq!(
-            violations_of(30, &maximal_only(vec![inserted(4, 6)]), &before, &after).len(),
+            violations_of(30, &extended_only(vec![inserted(4, 6)]), &before, &after).len(),
             1,
             "`async ` takes the space after it, not the one before"
         );
@@ -7472,9 +8073,9 @@ mod tests {
     #[test]
     fn a_deleted_tail_takes_the_space_before_it() {
         let (before, after) = (rust("if (a && b) {}\n"), rust("if (a) {}\n"));
-        assert!(violations_of(30, &maximal_only(vec![deleted(5, 5)]), &before, &after).is_empty());
+        assert!(violations_of(30, &extended_only(vec![deleted(5, 5)]), &before, &after).is_empty());
         assert_eq!(
-            violations_of(30, &maximal_only(vec![deleted(6, 4)]), &before, &after).len(),
+            violations_of(30, &extended_only(vec![deleted(6, 4)]), &before, &after).len(),
             1
         );
     }
@@ -7484,8 +8085,8 @@ mod tests {
         let (before, after) = (rust("let v = a;\n"), rust("let v = b;\n"));
         let replaced =
             |from: usize, count: usize| vec![deleted(from, count), inserted(from, count)];
-        assert!(violations_of(30, &maximal_only(replaced(8, 1)), &before, &after).is_empty());
-        let found = violations_of(30, &maximal_only(replaced(7, 2)), &before, &after);
+        assert!(violations_of(30, &extended_only(replaced(8, 1)), &before, &after).is_empty());
+        let found = violations_of(30, &extended_only(replaced(7, 2)), &before, &after);
         assert_eq!(found.len(), 2, "one per side: {found:?}");
         assert!(
             found[0].contains("so its spacing stays unpainted"),
@@ -7498,12 +8099,12 @@ mod tests {
         let (before, after) = (rust("let v = a + b;\n"), rust("let v = b + a;\n"));
         let moved_pair = |from: (usize, usize), to: (usize, usize)| matched(from, to);
         // `a` and `b` trade places; with or without the space before each, both pass.
-        let bare = maximal_only(vec![
+        let bare = extended_only(vec![
             moved_pair((8, 9), (12, 13)),
             moved_pair((12, 13), (8, 9)),
         ]);
         assert!(violations_of(30, &bare, &before, &after).is_empty());
-        let with_spaces = maximal_only(vec![
+        let with_spaces = extended_only(vec![
             moved_pair((7, 9), (11, 13)),
             moved_pair((11, 13), (7, 9)),
         ]);
@@ -7511,11 +8112,35 @@ mod tests {
     }
 
     #[test]
+    fn a_moved_token_may_take_its_space_along_even_when_the_whitespace_changes_kind() {
+        // Tab-indented before, space-indented after (as in
+        // gohugoio-hugo-enclose-table-with-div-and-add-thead-tbody): the indentation match is
+        // tabs vs spaces, which resolves to `Update` and can never be `Move` - and the move
+        // still carries its space.
+        let (before, after) = (rust("\t\tfoo(); // keep\n"), rust("    foo(); // keep\n"));
+        let moved = extended_only(vec![matched((0, 2), (0, 4)), matched((2, 8), (4, 10))]);
+        assert!(
+            violations_of(30, &moved, &before, &after).is_empty(),
+            "{:?}",
+            violations_of(30, &moved, &before, &after)
+        );
+        // Control: the same kind-changed indentation before a deleted token is still flagged.
+        let (before2, after2) = (rust("\t\tfoo(); // keep\n"), rust("    bar(); // keep\n"));
+        let replaced = extended_only(vec![matched((0, 2), (0, 4)), deleted(2, 6), inserted(4, 6)]);
+        assert_eq!(
+            violations_of(30, &replaced, &before2, &after2).len(),
+            2,
+            "one per side: {:?}",
+            violations_of(30, &replaced, &before2, &after2)
+        );
+    }
+
+    #[test]
     fn a_space_a_match_takes_elsewhere_on_the_row_is_not_counted_there() {
         // Ruby's `{ |d| f(d) }` -> `{ f(it) }`: ` f(` is matched to the space after `|d|`, so the
         // one after `{` is taken, and the space before `|d|` goes with the deletion.
         let (before, after) = (rust("m { |d| f(d) }\n"), rust("m { f(it) }\n"));
-        let mapping = maximal_only(vec![
+        let mapping = extended_only(vec![
             deleted(3, 4),
             matched((7, 10), (3, 6)),
             matched((10, 11), (6, 8)),
@@ -7531,11 +8156,13 @@ mod tests {
     #[test]
     fn unchanged_indentation_before_a_new_first_token_stays_unpainted() {
         let (before, after) = (rust("    f();\n"), rust("    await f();\n"));
-        assert!(violations_of(30, &maximal_only(vec![inserted(4, 6)]), &before, &after).is_empty());
+        assert!(
+            violations_of(30, &extended_only(vec![inserted(4, 6)]), &before, &after).is_empty()
+        );
         assert_eq!(
-            violations_of(30, &maximal_only(vec![inserted(0, 10)]), &before, &after),
+            violations_of(30, &extended_only(vec![inserted(0, 10)]), &before, &after),
             [
-                "painting 'Maximal' after row 1 starts with the insert `await`, and the \
+                "painting 'Extended' after row 1 starts with the insert `await`, and the \
                  indentation went from 4 to 4, so its spacing stays unpainted - 4 byte(s) of it are not"
             ]
         );
@@ -7544,9 +8171,9 @@ mod tests {
     #[test]
     fn grown_indentation_is_painted_from_the_start_of_the_row() {
         let (before, after) = (rust("  f();\n"), rust("    await f();\n"));
-        let at_the_start = maximal_only(vec![inserted(0, 2), inserted(4, 6)]);
+        let at_the_start = extended_only(vec![inserted(0, 2), inserted(4, 6)]);
         assert!(violations_of(30, &at_the_start, &before, &after).is_empty());
-        let next_to_the_token = maximal_only(vec![inserted(2, 8)]);
+        let next_to_the_token = extended_only(vec![inserted(2, 8)]);
         assert_eq!(
             violations_of(30, &next_to_the_token, &before, &after).len(),
             1
@@ -7566,25 +8193,25 @@ mod tests {
     fn a_changed_version_part_is_painted_whole_and_no_further() {
         // `61516` is columns 13..18 on both sides.
         let (before, after) = (rust("// 7.0-alpha-61516\n"), rust("// 7.0-alpha-61517\n"));
-        let whole = maximal_only(vec![matched((13, 18), (13, 18))]);
+        let whole = extended_only(vec![matched((13, 18), (13, 18))]);
         assert!(violations_of(31, &whole, &before, &after).is_empty());
         assert_eq!(
             violations_of(
                 31,
-                &maximal_only(vec![matched((17, 18), (17, 18))]),
+                &extended_only(vec![matched((17, 18), (17, 18))]),
                 &before,
                 &after
             ),
             [
-                "painting 'Maximal' before row 1 leaves 4 of the 5 byte(s) of `61516` unpainted, \
-                 which becomes `61517` - Maximal paints a changed part whole",
-                "painting 'Maximal' after row 1 leaves 4 of the 5 byte(s) of `61517` unpainted, \
-                 which becomes `61516` - Maximal paints a changed part whole",
+                "painting 'Extended' before row 1 leaves 4 of the 5 byte(s) of `61516` unpainted, \
+                 which becomes `61517` - Extended paints a changed part whole",
+                "painting 'Extended' after row 1 leaves 4 of the 5 byte(s) of `61517` unpainted, \
+                 which becomes `61516` - Extended paints a changed part whole",
             ]
         );
         let found = violations_of(
             31,
-            &maximal_only(vec![matched((12, 18), (12, 18))]),
+            &extended_only(vec![matched((12, 18), (12, 18))]),
             &before,
             &after,
         );
@@ -7599,18 +8226,18 @@ mod tests {
     fn a_separator_between_two_changed_parts_goes_with_the_right_hand_one() {
         // `1.0.2` -> `1.1.3`: `0` at 5, the dot at 6, `2` at 7.
         let (before, after) = (rust("// 1.0.2\n"), rust("// 1.1.3\n"));
-        let right = maximal_only(vec![matched((5, 6), (5, 6)), matched((6, 8), (6, 8))]);
+        let right = extended_only(vec![matched((5, 6), (5, 6)), matched((6, 8), (6, 8))]);
         assert!(violations_of(31, &right, &before, &after).is_empty());
-        let one_update = maximal_only(vec![matched((5, 8), (5, 8))]);
+        let one_update = extended_only(vec![matched((5, 8), (5, 8))]);
         assert!(violations_of(31, &one_update, &before, &after).is_empty());
-        let unpainted = maximal_only(vec![matched((5, 6), (5, 6)), matched((7, 8), (7, 8))]);
+        let unpainted = extended_only(vec![matched((5, 6), (5, 6)), matched((7, 8), (7, 8))]);
         let found = violations_of(31, &unpainted, &before, &after);
         assert_eq!(found.len(), 2, "{found:?}");
         assert!(
             found[0].contains("between the changed `0` and `2` unpainted"),
             "{found:?}"
         );
-        let moved_dot = maximal_only(vec![
+        let moved_dot = extended_only(vec![
             matched((5, 6), (5, 6)),
             matched((6, 7), (6, 7)),
             matched((7, 8), (7, 8)),
@@ -7619,10 +8246,31 @@ mod tests {
     }
 
     #[test]
+    fn a_date_or_time_separator_goes_with_the_number_on_its_right() {
+        // `/04` is columns 7..10, `:07` 16..19; `2022` and `10` are unchanged.
+        let (before, after) = (rust("// 2022/04/06 10:07\n"), rust("// 2022/09/06 10:08\n"));
+        let attached = extended_only(vec![matched((7, 10), (7, 10)), matched((16, 19), (16, 19))]);
+        assert!(violations_of(31, &attached, &before, &after).is_empty());
+        let bare = extended_only(vec![matched((8, 10), (8, 10)), matched((17, 19), (17, 19))]);
+        let found = violations_of(31, &bare, &before, &after);
+        assert_eq!(found.len(), 4, "{found:?}");
+        assert!(
+            found[0].contains("paints the `/` before the changed `04` unpainted, but a date's"),
+            "{found:?}"
+        );
+        // Not a date: a version's dot still stops beside the change.
+        let (before, after) = (rust("// 2022.04\n"), rust("// 2022.09\n"));
+        let dotted = extended_only(vec![matched((7, 10), (7, 10))]);
+        assert_eq!(violations_of(31, &dotted, &before, &after).len(), 2);
+    }
+
+    #[test]
     fn an_inserted_part_takes_the_separator_on_its_left() {
         let (before, after) = (rust("// 1.2\n"), rust("// 1.2.3\n"));
-        assert!(violations_of(31, &maximal_only(vec![inserted(6, 2)]), &before, &after).is_empty());
-        let found = violations_of(31, &maximal_only(vec![inserted(7, 1)]), &before, &after);
+        assert!(
+            violations_of(31, &extended_only(vec![inserted(6, 2)]), &before, &after).is_empty()
+        );
+        let found = violations_of(31, &extended_only(vec![inserted(7, 1)]), &before, &after);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
             found[0].contains("takes the separator on its left"),
@@ -7633,8 +8281,10 @@ mod tests {
     #[test]
     fn a_part_inserted_at_the_start_takes_the_separator_on_its_right() {
         let (before, after) = (rust("// 2.3\n"), rust("// 1.2.3\n"));
-        assert!(violations_of(31, &maximal_only(vec![inserted(3, 2)]), &before, &after).is_empty());
-        let found = violations_of(31, &maximal_only(vec![inserted(3, 1)]), &before, &after);
+        assert!(
+            violations_of(31, &extended_only(vec![inserted(3, 2)]), &before, &after).is_empty()
+        );
+        let found = violations_of(31, &extended_only(vec![inserted(3, 1)]), &before, &after);
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
             found[0].contains("takes the separator on its right"),
@@ -7646,16 +8296,16 @@ mod tests {
     fn an_escape_sequence_is_part_of_its_word() {
         // `\\0` is columns 9..12, `\\000` 9..14.
         let (before, after) = (rust("let s = \"\\\\0\";\n"), rust("let s = \"\\\\000\";\n"));
-        let whole = maximal_only(vec![matched((9, 12), (9, 14))]);
+        let whole = extended_only(vec![matched((9, 12), (9, 14))]);
         assert!(violations_of(31, &whole, &before, &after).is_empty());
-        let digits_only = maximal_only(vec![matched((11, 12), (11, 14))]);
+        let digits_only = extended_only(vec![matched((11, 12), (11, 14))]);
         assert_eq!(violations_of(31, &digits_only, &before, &after).len(), 2);
     }
 
     #[test]
     fn a_code_identifier_is_left_to_invariant_16() {
         let (before, after) = (rust("let v = alpha;\n"), rust("let v = alphb;\n"));
-        let one_letter = maximal_only(vec![matched((12, 13), (12, 13))]);
+        let one_letter = extended_only(vec![matched((12, 13), (12, 13))]);
         assert!(violations_of(31, &one_letter, &before, &after).is_empty());
     }
 
@@ -7716,7 +8366,7 @@ mod tests {
                 vec![span(a, 4, a, 12)],
             ));
         }
-        let mapping = painted(vec![("Minimal", vec![]), ("Maximal", entries)]);
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", entries)]);
         assert!(violations_of(32, &mapping, &before, &after).is_empty());
     }
 
@@ -7733,7 +8383,7 @@ mod tests {
                 vec![span(a, 0, a, 12)],
             ));
         }
-        let mapping = painted(vec![("Minimal", vec![]), ("Maximal", entries)]);
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", entries)]);
         let found = violations_of(32, &mapping, &before, &after);
         assert_eq!(found.len(), 1, "{found:#?}");
         assert!(found[0].contains("keeps 2 line(s)"), "{found:?}");
@@ -7745,7 +8395,7 @@ mod tests {
     #[test]
     fn a_reindented_line_left_unpainted_is_reported() {
         let (before, after) = wrapped();
-        let mapping = painted(vec![("Minimal", vec![]), ("Maximal", wrapper())]);
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", wrapper())]);
         assert_eq!(violations_of(32, &mapping, &before, &after).len(), 1);
     }
 
@@ -7764,10 +8414,10 @@ mod tests {
                 vec![],
             ));
         }
-        let mapping = painted(vec![("Minimal", vec![]), ("Maximal", entries)]);
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", entries)]);
         assert!(violations_of(32, &mapping, &before, &after).is_empty());
 
-        let mapping = painted(vec![("Minimal", vec![]), ("Maximal", unwrapper)]);
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", unwrapper)]);
         let found = violations_of(32, &mapping, &before, &after);
         assert_eq!(found.len(), 1, "{found:#?}");
         assert!(found[0].contains("loses 4 byte(s)"), "{found:?}");
@@ -7799,7 +8449,7 @@ mod tests {
             vec![],
             vec![span(0, 4, 0, 8)],
         )];
-        let mapping = painted(vec![("Minimal", vec![]), ("Maximal", insert)]);
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", insert)]);
         assert!(violations_of(32, &mapping, &before, &after).is_empty());
     }
 
@@ -7822,7 +8472,7 @@ mod tests {
             ),
             reindent_entry(HumanTextOperation::Insert, vec![], vec![span(4, 0, 4, 9)]),
         ];
-        let mapping = painted(vec![("Minimal", vec![]), ("Maximal", entries)]);
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", entries)]);
         let found = violations_of(32, &mapping, &before, &after);
         assert!(found.is_empty(), "{found:#?}");
     }

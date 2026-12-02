@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "rust-rustdesk-rustdesk-add-two-values-to-slice",
-        0.0,
+        0.00,
     )
 }

@@ -809,5 +809,84 @@
         "function_declaration:14"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 147,
+              "start_column": 8,
+              "end_row": 147,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 150,
+              "start_column": 31,
+              "end_row": 150,
+              "end_column": 32
+            },
+            {
+              "start_row": 151,
+              "start_column": 8,
+              "end_row": 151,
+              "end_column": 31
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 147,
+              "start_column": 0,
+              "end_row": 147,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 150,
+              "start_column": 31,
+              "end_row": 150,
+              "end_column": 32
+            },
+            {
+              "start_row": 151,
+              "start_column": 0,
+              "end_row": 151,
+              "end_column": 31
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 147,
+              "start_column": 32,
+              "end_row": 147,
+              "end_column": 33
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

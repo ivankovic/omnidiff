@@ -35,7 +35,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "cpp-protocolbuffers-protobuf-add-preprocessor-commands",
-        0.0,
+        0.00,
     )
 }
 

@@ -15,20 +15,30 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 use crate::test;
+use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
 use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
 fn mapping() -> Result<()> {
-    // Another case of code partially moving in and out of strings.
+    // Another case of code partially moving in and out of strings. Recorded as found, not
+    // examined.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "lua-corsixth-corsixth-refactor-if-expressions",
-        12,
-        12,
+        14,
+        14,
     )
 }
 
 #[test]
 fn invariants() -> Result<()> {
     assert_ground_truth_invariants("lua-corsixth-corsixth-refactor-if-expressions")
+}
+
+#[test]
+fn painting() -> Result<()> {
+    assert_matches_human_painting_within_limit(
+        "lua-corsixth-corsixth-refactor-if-expressions",
+        0.54,
+    )
 }

@@ -40,6 +40,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "swift-nextcloud-ios-actual-control-flow-change",
-        0.1,
+        0.10,
     )
 }

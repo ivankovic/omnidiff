@@ -50,5 +50,38 @@
         "text_interpolation:1"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": []
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 11,
+              "start_column": 2,
+              "end_row": 11,
+              "end_column": 3
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 13,
+              "start_column": 2,
+              "end_row": 13,
+              "end_column": 3
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

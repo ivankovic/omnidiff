@@ -2397,5 +2397,34 @@
         "}:1"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Only one solution",
+      "entries": [
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 467,
+              "start_column": 81,
+              "end_row": 467,
+              "end_column": 108
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 474,
+              "start_column": 106,
+              "end_row": 474,
+              "end_column": 133
+            }
+          ]
+        }
+      ]
+    }
   ]
 }
