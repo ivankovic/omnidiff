@@ -13271,5 +13271,174 @@
         "comment:27"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 5,
+              "start_column": 18,
+              "end_row": 5,
+              "end_column": 19
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 18,
+              "end_row": 5,
+              "end_column": 19
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 5,
+              "start_column": 21,
+              "end_row": 5,
+              "end_column": 23
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 21,
+              "end_row": 5,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 5,
+              "start_column": 24,
+              "end_row": 5,
+              "end_column": 26
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 24,
+              "end_row": 5,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 36,
+              "start_column": 47,
+              "end_row": 36,
+              "end_column": 54
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 76,
+              "start_column": 0,
+              "end_row": 76,
+              "end_column": 16
+            },
+            {
+              "start_row": 77,
+              "start_column": 0,
+              "end_row": 77,
+              "end_column": 66
+            },
+            {
+              "start_row": 78,
+              "start_column": 0,
+              "end_row": 78,
+              "end_column": 46
+            },
+            {
+              "start_row": 79,
+              "start_column": 0,
+              "end_row": 79,
+              "end_column": 124
+            },
+            {
+              "start_row": 81,
+              "start_column": 0,
+              "end_row": 81,
+              "end_column": 55
+            },
+            {
+              "start_row": 82,
+              "start_column": 0,
+              "end_row": 82,
+              "end_column": 60
+            },
+            {
+              "start_row": 83,
+              "start_column": 6,
+              "end_row": 83,
+              "end_column": 13
+            },
+            {
+              "start_row": 84,
+              "start_column": 6,
+              "end_row": 84,
+              "end_column": 51
+            },
+            {
+              "start_row": 85,
+              "start_column": 6,
+              "end_row": 85,
+              "end_column": 13
+            },
+            {
+              "start_row": 86,
+              "start_column": 6,
+              "end_row": 86,
+              "end_column": 43
+            },
+            {
+              "start_row": 87,
+              "start_column": 0,
+              "end_row": 87,
+              "end_column": 117
+            },
+            {
+              "start_row": 88,
+              "start_column": 0,
+              "end_row": 88,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 133,
+              "start_column": 0,
+              "end_row": 133,
+              "end_column": 46
+            },
+            {
+              "start_row": 134,
+              "start_column": 0,
+              "end_row": 134,
+              "end_column": 46
+            }
+          ]
+        }
+      ]
+    }
   ]
 }
