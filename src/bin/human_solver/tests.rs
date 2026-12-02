@@ -8465,6 +8465,32 @@ fn display_safe_str_replaces_every_tab_and_leaves_everything_else() {
     assert_eq!(display_safe_str("no tabs here"), "no tabs here");
 }
 
+/// A tab is drawn as one underlined cell, so it reads as a tab rather than a space while still
+/// occupying exactly one screen column (paint cursors are byte offsets).
+#[test]
+fn text_view_underlines_tabs_but_not_spaces() {
+    let source = "\t x\n";
+    let state = TextPaintState::default();
+    let lines = render_paint_side(source, &[], &state, 0, 100, 10_000);
+
+    // The first span is the line-number gutter.
+    let spans = &lines[0].spans[1..];
+    let tab = &spans[0];
+    assert_eq!(tab.content.as_ref(), " ");
+    assert!(
+        tab.style.add_modifier.contains(Modifier::UNDERLINED),
+        "a tab should be underlined: {tab:?}"
+    );
+    let rest: String = spans[1..].iter().map(|s| s.content.as_ref()).collect();
+    assert_eq!(rest, " x");
+    assert!(
+        spans[1..]
+            .iter()
+            .all(|s| !s.style.add_modifier.contains(Modifier::UNDERLINED)),
+        "a plain space must not be underlined: {spans:?}"
+    );
+}
+
 /// A `\r` returns the terminal cursor to column 0, overwriting the row. `split('\n')` keeps a CRLF
 /// file's `\r`, so the renderer must catch it.
 #[test]

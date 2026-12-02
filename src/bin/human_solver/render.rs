@@ -955,21 +955,33 @@ pub(crate) fn render_paint_side(
         let line = *line;
         let mut spans_out: Vec<Span<'static>> = Vec::new();
 
+        // A run is a stretch of one paint class; a tab never shares a run with a space, so it can
+        // carry its own underline and still occupy exactly one cell (see `display_safe_char`).
         let mut run = String::new();
-        let mut run_class: Option<PaintClass> = None;
+        let mut run_class: Option<(PaintClass, bool)> = None;
         let push_run =
-            |run: &mut String, class: Option<PaintClass>, out: &mut Vec<Span<'static>>| {
+            |run: &mut String, class: Option<(PaintClass, bool)>, out: &mut Vec<Span<'static>>| {
                 if run.is_empty() {
                     return;
                 }
-                out.push(Span::styled(
-                    std::mem::take(run),
-                    class.map(paint_class_style).unwrap_or_default(),
-                ));
+                let style = match class {
+                    None => Style::default(),
+                    Some((class, is_tab)) => {
+                        let style = paint_class_style(class);
+                        // Underlined, not a `→` or a wider glyph: a tab is one byte and must stay one
+                        // screen column, but the underline says it is a tab, not a space.
+                        if is_tab {
+                            style.add_modifier(Modifier::UNDERLINED)
+                        } else {
+                            style
+                        }
+                    }
+                };
+                out.push(Span::styled(std::mem::take(run), style));
             };
 
         for (offset, ch) in line.char_indices() {
-            let class = class_at(row, offset, line);
+            let class = (class_at(row, offset, line), ch == '\t');
             if run_class != Some(class) {
                 push_run(&mut run, run_class, &mut spans_out);
                 run_class = Some(class);

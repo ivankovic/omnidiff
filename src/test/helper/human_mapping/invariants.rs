@@ -4215,7 +4215,9 @@ fn rows_lined_up_by<'a>(
 ///
 /// A change of `n` spaces paints the `n` next to the edit, with the edit's own label; the rest of
 /// the spacing stays unpainted. A moved token may take its space along whether or not the spacing
-/// changed: the space can travel with it.
+/// changed: the space can travel with it, painted `Move` when it is byte-identical and `Update`
+/// when only its kind changed (tabs to spaces - a `Match` between unlike whitespace is always an
+/// `Update`, never a `Move`, so both labels mean "the move carries its space").
 ///
 /// Spacing on the other side that a `Match` ties to another place on this row is not counted
 /// there: it is that place's spacing, not this point's. `{ |d| f(d) }` -> `{ f(it) }`, with ` f(`
@@ -4407,12 +4409,24 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                             .filter(|&c| ours_counts(c))
                             .filter(|&c| {
                                 let painted = labels[side][row.start + c];
+                                // A moved token takes its space along however that space is
+                                // painted: `Move` when it is byte-identical, `Update` when only
+                                // its kind changed (tabs to spaces) - a `Match` between unlike
+                                // whitespace can never resolve to `Move`, so without this the
+                                // exception is unsatisfiable exactly when the indent changed
+                                // kind (gohugoio-hugo-enclose-table-with-div-and-add-thead-tbody).
+                                if label == TextLabel::Move
+                                    && matches!(
+                                        painted,
+                                        Some(TextLabel::Move) | Some(TextLabel::Update)
+                                    )
+                                {
+                                    return false;
+                                }
                                 if wanted.contains(&c) {
                                     painted != Some(wanted_label)
                                 } else {
                                     painted.is_some()
-                                        && !(label == TextLabel::Move
-                                            && painted == Some(TextLabel::Move))
                                 }
                             })
                             .collect();
@@ -8095,6 +8109,30 @@ mod tests {
             moved_pair((11, 13), (7, 9)),
         ]);
         assert!(violations_of(30, &with_spaces, &before, &after).is_empty());
+    }
+
+    #[test]
+    fn a_moved_token_may_take_its_space_along_even_when_the_whitespace_changes_kind() {
+        // Tab-indented before, space-indented after (as in
+        // gohugoio-hugo-enclose-table-with-div-and-add-thead-tbody): the indentation match is
+        // tabs vs spaces, which resolves to `Update` and can never be `Move` - and the move
+        // still carries its space.
+        let (before, after) = (rust("\t\tfoo(); // keep\n"), rust("    foo(); // keep\n"));
+        let moved = extended_only(vec![matched((0, 2), (0, 4)), matched((2, 8), (4, 10))]);
+        assert!(
+            violations_of(30, &moved, &before, &after).is_empty(),
+            "{:?}",
+            violations_of(30, &moved, &before, &after)
+        );
+        // Control: the same kind-changed indentation before a deleted token is still flagged.
+        let (before2, after2) = (rust("\t\tfoo(); // keep\n"), rust("    bar(); // keep\n"));
+        let replaced = extended_only(vec![matched((0, 2), (0, 4)), deleted(2, 6), inserted(4, 6)]);
+        assert_eq!(
+            violations_of(30, &replaced, &before2, &after2).len(),
+            2,
+            "one per side: {:?}",
+            violations_of(30, &replaced, &before2, &after2)
+        );
     }
 
     #[test]
