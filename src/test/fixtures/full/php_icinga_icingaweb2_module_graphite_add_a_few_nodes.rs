@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "php-icinga-icingaweb2-module-graphite-add-a-few-nodes",
-        0.0,
+        0.00,
     )
 }

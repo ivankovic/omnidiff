@@ -40,6 +40,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "javascript-jquery-ui-rails-jquery-ui-rails-add-strict-and-move-function-call-parenthesis",
-        0.2,
+        0.20,
     )
 }

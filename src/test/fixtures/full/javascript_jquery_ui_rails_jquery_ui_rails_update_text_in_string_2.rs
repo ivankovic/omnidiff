@@ -37,6 +37,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "javascript-jquery-ui-rails-jquery-ui-rails-update-text-in-string-2",
-        0.0,
+        0.00,
     )
 }

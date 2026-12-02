@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "lua-return-to-the-roots-s25client-add-two-items-to-list",
-        0.0,
+        0.00,
     )
 }

@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "xml-eclipse-ee4j-jaxb-istack-commons-update-version-string",
-        0.0,
+        0.00,
     )
 }

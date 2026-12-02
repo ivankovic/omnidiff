@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "swift-zeroc-ice-ice-add-an-if-block-and-variable",
-        0.0,
+        0.00,
     )
 }

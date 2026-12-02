@@ -38,6 +38,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "lua-teeworlds-teeworlds-add-or-expression-to-existing-if",
-        0.0,
+        0.00,
     )
 }

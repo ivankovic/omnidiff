@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "typescript-microsoft-typescript-extend-target-comment",
-        0.0,
+        0.00,
     )
 }
 

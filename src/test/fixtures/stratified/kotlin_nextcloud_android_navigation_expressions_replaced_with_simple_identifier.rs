@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "kotlin-nextcloud-android-navigation-expressions-replaced-with-simple-identifier",
-        0.0,
+        0.00,
     )
 }
 

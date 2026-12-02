@@ -39,6 +39,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "javascript-microsoft-typescript-test-data-pretending-to-be-code-maybe-broken-parsing",
-        8.3,
+        8.30,
     )
 }

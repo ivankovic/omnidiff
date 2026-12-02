@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "java-junit-pioneer-junit-pioneer-add-block-comment",
-        0.0,
+        0.00,
     )
 }

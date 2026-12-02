@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "vimscript-m-pilia-vim-mediawiki-add-a-new-functon",
-        0.0,
+        0.00,
     )
 }

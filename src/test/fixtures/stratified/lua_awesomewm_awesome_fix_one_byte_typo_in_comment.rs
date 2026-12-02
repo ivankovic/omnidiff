@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "lua-awesomewm-awesome-fix-one-byte-typo-in-comment",
-        0.0,
+        0.00,
     )
 }
 

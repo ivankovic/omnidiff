@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "rust-protocolbuffers-protobuf-add-enum-variant",
-        0.0,
+        0.00,
     )
 }
 

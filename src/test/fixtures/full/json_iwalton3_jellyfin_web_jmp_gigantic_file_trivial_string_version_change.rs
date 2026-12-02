@@ -37,6 +37,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "json-iwalton3-jellyfin-web-jmp-gigantic-file-trivial-string-version-change",
-        0.0,
+        0.00,
     )
 }

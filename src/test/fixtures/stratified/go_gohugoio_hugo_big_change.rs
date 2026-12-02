@@ -25,14 +25,14 @@ fn mapping() -> Result<()> {
     // Recorded as found, not examined.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "go-gohugoio-hugo-big-change",
-        106,
-        65,
+        67,
+        41,
     )
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("go-gohugoio-hugo-big-change", 6.08)
+    assert_matches_human_painting_within_limit("go-gohugoio-hugo-big-change", 5.91)
 }
 
 #[test]

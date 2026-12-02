@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "xml-antlr-antlr3-comment-out-part-of-code-interesting-case",
-        0.0,
+        0.00,
     )
 }

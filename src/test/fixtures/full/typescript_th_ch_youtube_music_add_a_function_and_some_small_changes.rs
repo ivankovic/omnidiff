@@ -37,6 +37,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "typescript-th-ch-youtube-music-add-a-function-and-some-small-changes",
-        0.0,
+        0.00,
     )
 }

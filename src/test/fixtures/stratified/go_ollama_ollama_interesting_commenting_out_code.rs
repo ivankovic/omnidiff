@@ -34,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "go-ollama-ollama-interesting-commenting-out-code",
-        0.3,
+        0.30,
     )
 }
 

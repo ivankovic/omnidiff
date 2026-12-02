@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "css-heroic-games-launcher-heroicgameslauncher-add-6-lines",
-        0.0,
+        0.00,
     )
 }

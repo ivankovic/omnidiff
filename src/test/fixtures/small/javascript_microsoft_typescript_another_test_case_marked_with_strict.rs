@@ -37,6 +37,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "javascript-microsoft-typescript-another-test-case-marked-with-strict",
-        0.0,
+        0.00,
     )
 }

@@ -34,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "go-kubernetes-kubernetes-small-but-interesting-change-with-condition-moves",
-        1.5,
+        1.50,
     )
 }
 

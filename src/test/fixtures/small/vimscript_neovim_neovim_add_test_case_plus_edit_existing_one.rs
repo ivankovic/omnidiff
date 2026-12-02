@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "vimscript-neovim-neovim-add-test-case-plus-edit-existing-one",
-        0.0,
+        0.00,
     )
 }

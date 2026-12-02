@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "php-wordpress-wordpress-whitespace-only-change",
-        0.01,
+        0.00,
     )
 }

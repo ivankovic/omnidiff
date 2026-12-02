@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "rust-tauri-apps-tauri-fix-typo-in-string-constant",
-        0.0,
+        0.00,
     )
 }
 

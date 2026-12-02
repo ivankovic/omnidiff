@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "kotlin-yairm210-unciv-move-from-vec2-to-hexexpression",
-        0.0,
+        0.00,
     )
 }

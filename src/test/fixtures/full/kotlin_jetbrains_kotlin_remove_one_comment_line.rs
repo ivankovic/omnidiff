@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "kotlin-jetbrains-kotlin-remove-one-comment-line",
-        0.0,
+        0.00,
     )
 }

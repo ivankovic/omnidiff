@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "php-nextcloud-server-add-one-element-to-array-init",
-        0.0,
+        0.00,
     )
 }
 

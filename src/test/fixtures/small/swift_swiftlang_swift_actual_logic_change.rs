@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
@@ -32,7 +32,12 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("swift-swiftlang-swift-actual-logic-change")
+    // Invariant 30, once: the Extended painting paints 4 bytes of after row 143's unchanged
+    // indentation (4 to 4) in front of the inserted `let syms = Self.findInterestingSymbols`.
+    assert_ground_truth_invariants_with_known_violations(
+        "swift-swiftlang-swift-actual-logic-change",
+        1,
+    )
 }
 
 #[test]

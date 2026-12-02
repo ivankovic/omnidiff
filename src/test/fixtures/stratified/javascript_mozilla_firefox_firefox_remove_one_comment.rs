@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "javascript-mozilla-firefox-firefox-remove-one-comment",
-        0.0,
+        0.00,
     )
 }
 

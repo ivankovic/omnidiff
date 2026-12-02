@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "html-gohugoio-hugo-change-template-variable-path",
-        0.0,
+        0.00,
     )
 }
 
