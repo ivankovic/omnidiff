@@ -89,7 +89,8 @@
 //!     `Minimal` paints nothing and `Extended` paints the whitespace that changed.
 //! 30. [`spaces_before_edits_follow_their_count`] - in an `Extended` painting, the space before an
 //!     edit inside a line goes with the edit exactly when the edit changed how many spaces are
-//!     there; at a line's start, a change of indentation is painted from column 0.
+//!     there; at a line's start, a change of indentation is painted from column 0. A space that
+//!     follows a token the other side of the pair moved is painted with that side's label too.
 //! 31. [`changed_parts_are_painted_whole`] - in an `Extended` painting, a number, version part or
 //!     word of a comment or string that changed is painted whole and no further: a separator beside
 //!     it stays unpainted, except between two changed parts, where it goes with the right-hand one;
@@ -4217,7 +4218,12 @@ fn rows_lined_up_by<'a>(
 /// the spacing stays unpainted. A moved token may take its space along whether or not the spacing
 /// changed: the space can travel with it, painted `Move` when it is byte-identical and `Update`
 /// when only its kind changed (tabs to spaces - a `Match` between unlike whitespace is always an
-/// `Update`, never a `Move`, so both labels mean "the move carries its space").
+/// `Update`, never a `Move`, so both labels mean "the move carries its space"). The space also
+/// follows the token on the *other* side of a move: where the paired row's edit is a `Move`, the
+/// spacing here painted with this side's own label - the move's `Delete` shadow on the before side,
+/// its `Insert` shadow on the after side - is right however the two counts compare, because the
+/// move paints the space over there (`if !is_conn_not_default` deleted on the before row where
+/// `self.handler` moved in on the after row).
 ///
 /// Spacing on the other side that a `Match` ties to another place on this row is not counted
 /// there: it is that place's spacing, not this point's. `{ |d| f(d) }` -> `{ f(it) }`, with ` f(`
@@ -4352,6 +4358,7 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                         |row: Row| row.text.iter().take_while(|&&b| is_spacing(b)).count();
                     let at_row_start = index == 0;
                     let other_edit = (other_start..other_end).find(|&c| !is_spacing(other.text[c]));
+                    let other_label = other_edit.and_then(|c| labels[1 - side][other.start + c]);
                     // A spacing byte a match ties to another place on its own pair of rows: that
                     // place's spacing, not this point's (see the doc comment).
                     let elsewhere = |side_of: usize, at: usize, here: std::ops::Range<usize>| {
@@ -4421,6 +4428,15 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                                         Some(TextLabel::Move) | Some(TextLabel::Update)
                                     )
                                 {
+                                    return false;
+                                }
+                                // The edit across from this one is a move, and the space follows
+                                // the token after it: painted with this side's own label - the
+                                // move's `Delete` shadow before, its `Insert` shadow after - it
+                                // goes with that token however the counts compare
+                                // (rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file:
+                                // ` !is_conn_not_default` deleted where `self.handler` moved in).
+                                if other_label == Some(TextLabel::Move) && painted == Some(label) {
                                     return false;
                                 }
                                 if wanted.contains(&c) {
@@ -8132,6 +8148,49 @@ mod tests {
             2,
             "one per side: {:?}",
             violations_of(30, &replaced, &before2, &after2)
+        );
+    }
+
+    #[test]
+    fn a_space_following_a_token_moved_in_on_the_other_side_is_painted_with_this_sides_label() {
+        // `if !x {` loses `!x` while `y` moves up from the row below into the paired after row
+        // `if y {`: the space follows the token after it - `Delete` on the before side, `Move` on
+        // the after side - and the counts are 1 to 1, so only the move's shadow excuses the paint
+        // (rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file).
+        let (before, after) = (rust("if !x {\nlet y = 1;\n"), rust("if y {\nlet y = 1;\n"));
+        let with_after_row = |entry: HumanTextEntry| {
+            extended_only(vec![
+                HumanTextEntry {
+                    operation: HumanTextOperation::Delete,
+                    before: vec![span(0, 2, 0, 5)],
+                    after: Vec::new(),
+                },
+                entry,
+            ])
+        };
+        // ` y` moves from the second before row to the first after row: byte-identical, `Move`.
+        let moved = with_after_row(HumanTextEntry {
+            operation: HumanTextOperation::Match,
+            before: vec![span(1, 3, 1, 5)],
+            after: vec![span(0, 2, 0, 4)],
+        });
+        assert!(
+            violations_of(30, &moved, &before, &after).is_empty(),
+            "{:?}",
+            violations_of(30, &moved, &before, &after)
+        );
+        // Control: the same shape with a plain insert instead of a move on the after side is
+        // still flagged, on both sides.
+        let inserted = with_after_row(HumanTextEntry {
+            operation: HumanTextOperation::Insert,
+            before: Vec::new(),
+            after: vec![span(0, 2, 0, 4)],
+        });
+        assert_eq!(
+            violations_of(30, &inserted, &before, &after).len(),
+            2,
+            "one per side: {:?}",
+            violations_of(30, &inserted, &before, &after)
         );
     }
 
