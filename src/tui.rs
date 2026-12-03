@@ -23,6 +23,7 @@ pub mod display_columns;
 pub mod embed;
 pub mod events;
 pub mod headless;
+pub mod input;
 pub mod json_output;
 pub mod osc1717;
 pub mod panic_guard;
