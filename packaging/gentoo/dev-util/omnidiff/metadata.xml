@@ -20,6 +20,5 @@
 	<upstream>
 		<bugs-to>https://github.com/ivankovic/omnidiff/issues</bugs-to>
 		<remote-id type="github">ivankovic/omnidiff</remote-id>
-		<remote-id type="cratesio">omnidiff</remote-id>
 	</upstream>
 </pkgmetadata>

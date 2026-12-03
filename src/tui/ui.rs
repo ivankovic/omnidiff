@@ -15,9 +15,10 @@
  *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 use std::{
+    collections::VecDeque,
     io::{Stdout, stdout},
     ops::{Deref, DerefMut},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use anyhow::Result;
@@ -34,7 +35,7 @@ use futures::StreamExt;
 use ratatui::{Frame, backend::CrosstermBackend as Backend, layout::Rect};
 use tokio::time::{Interval, interval};
 
-use crate::tui::{color_depth::ColorDepth, events::Event, theme::OverlayPalette};
+use crate::tui::{color_depth::ColorDepth, events::Event, input::Rejoin, theme::OverlayPalette};
 
 /// Owns the terminal and its raw-mode/alternate-screen lifecycle, plus the merged input/tick/
 /// render event source. Input is an async, epoll-driven `EventStream`: polling crossterm with a
@@ -52,6 +53,11 @@ pub struct UI {
     tick_interval: Interval,
     render_interval: Interval,
     crossterm_events: EventStream,
+    /// Rejoins escape sequences the terminal link split across reads (issue #130), holding a
+    /// bare Esc for a short window before emitting it.
+    rejoin: Rejoin,
+    /// Events the rejoin layer produced ahead of the input stream, to emit before reading more.
+    outbox: VecDeque<Event>,
 }
 
 impl UI {
@@ -71,6 +77,8 @@ impl UI {
             tick_interval: interval(Duration::from_secs_f64(1.0 / tick_rate)),
             render_interval: interval(Duration::from_secs_f64(1.0 / frame_rate)),
             crossterm_events: EventStream::new(),
+            rejoin: Rejoin::new(),
+            outbox: VecDeque::new(),
         })
     }
 
@@ -116,17 +124,41 @@ impl UI {
     /// The next tick, render or input event. `None` only once the input stream has closed.
     pub async fn next_event(&mut self) -> Option<Event> {
         loop {
-            let event = tokio::select! {
-                _ = self.tick_interval.tick() => Some(Event::Tick),
-                _ = self.render_interval.tick() => Some(Event::Render),
+            if let Some(event) = self.outbox.pop_front() {
+                return Some(event);
+            }
+            let hold_deadline = self.rejoin.deadline();
+            enum Step {
+                Event(Event),
+                HoldLapsed,
+            }
+            let step = tokio::select! {
+                _ = self.tick_interval.tick() => Step::Event(Event::Tick),
+                _ = self.render_interval.tick() => Step::Event(Event::Render),
+                // Releases a held Esc whose window passed with nothing following it.
+                _ = hold_sleep(hold_deadline) => Step::HoldLapsed,
                 maybe_event = self.crossterm_events.next() => match maybe_event {
-                    Some(Ok(event)) => map_crossterm_event(event),
-                    Some(Err(_)) => None,
+                    Some(Ok(event)) => {
+                        for event in self.rejoin.feed(event, Instant::now()) {
+                            if let Some(mapped) = map_crossterm_event(event) {
+                                self.outbox.push_back(mapped);
+                            }
+                        }
+                        continue;
+                    }
+                    Some(Err(_)) => continue,
                     None => return None,
                 },
             };
-            if let Some(event) = event {
-                return Some(event);
+            match step {
+                Step::Event(event) => return Some(event),
+                Step::HoldLapsed => {
+                    for event in self.rejoin.release() {
+                        if let Some(mapped) = map_crossterm_event(event) {
+                            self.outbox.push_back(mapped);
+                        }
+                    }
+                }
             }
         }
     }
@@ -222,6 +254,14 @@ pub fn install_panic_hook() {
 /// Drops the event kinds the app has no use for: focus, bracketed paste, and key releases -
 /// Windows reports a release for every press (and a repeat while held), which would run every
 /// keybinding twice; the app acts on presses and repeats only.
+/// Sleeps until the rejoin layer's hold deadline, or forever when nothing is held.
+async fn hold_sleep(deadline: Option<Instant>) {
+    match deadline {
+        Some(deadline) => tokio::time::sleep_until(tokio::time::Instant::from_std(deadline)).await,
+        None => std::future::pending().await,
+    }
+}
+
 fn map_crossterm_event(event: CrosstermEvent) -> Option<Event> {
     match event {
         CrosstermEvent::Key(key) if key.kind == KeyEventKind::Release => None,
