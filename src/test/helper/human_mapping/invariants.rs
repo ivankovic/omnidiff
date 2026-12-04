@@ -92,8 +92,10 @@
 //!     `Minimal` paints nothing and `Extended` paints the whitespace that changed.
 //! 30. [`spaces_before_edits_follow_their_count`] - in an `Extended` painting, the space before an
 //!     edit inside a line goes with the edit exactly when the edit changed how many spaces are
-//!     there; at a line's start, a change of indentation is painted from column 0. A space that
-//!     follows a token the other side of the pair moved is painted with that side's label too.
+//!     there - with the edit's own label, or as the addition/removal the space itself is
+//!     (`Insert` after, `Delete` before); at a line's start, a change of indentation is painted
+//!     from column 0. A space that follows a token the other side of the pair moved is painted
+//!     with that side's label too.
 //! 31. [`changed_parts_are_painted_whole`] - in an `Extended` painting, a number, version part or
 //!     word of a comment or string that changed is painted whole and no further: a separator beside
 //!     it stays unpainted, except between two changed parts, where it goes with the right-hand one;
@@ -4381,8 +4383,11 @@ fn rows_lined_up_by<'a>(
 ///   0 (`Delete` before, `Insert` after) rather than next to the token. Unchanged indentation stays
 ///   unpainted, however the row's first token changed.
 ///
-/// A change of `n` spaces paints the `n` next to the edit, with the edit's own label; the rest of
-/// the spacing stays unpainted. A moved token may take its space along whether or not the spacing
+/// A change of `n` spaces paints the `n` next to the edit, with the edit's own label - or with the
+/// addition/removal the space itself is on that side (`Insert` after, `Delete` before), when the
+/// edit is a move and the space did not travel with it (css-wordpress-reformat: the space before a
+/// moved `{` goes 0 -> 1 and is painted `Insert`). The rest of the spacing stays unpainted. A
+/// moved token may take its space along whether or not the spacing
 /// changed: the space can travel with it, painted `Move` when it is byte-identical and `Update`
 /// when only its kind changed (tabs to spaces - a `Match` between unlike whitespace is always an
 /// `Update`, never a `Move`, so both labels mean "the move carries its space"). The space also
@@ -4542,6 +4547,16 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                     let other_here =
                         other.start + other_start..other.start + other_edit.unwrap_or(other_end);
                     let ours_here = row.start + start..row.start + edit;
+                    // What a spacing byte added on this side reads as: removed before, added
+                    // after. The count-changed spacing next to an edit may carry the edit's own
+                    // label (a moved token takes its space along) or this one - the space itself
+                    // is the addition or removal (css-wordpress-reformat: the space before a
+                    // moved `{` goes 0 -> 1 and is painted `Insert`).
+                    let own_added = if side == 0 {
+                        TextLabel::Delete
+                    } else {
+                        TextLabel::Insert
+                    };
                     // `matched`: whether spacing a match takes elsewhere is set aside, on both
                     // sides. The rule holds if it holds either way, so reading the matches only
                     // ever excuses a painting.
@@ -4553,12 +4568,7 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                         let (ours, theirs, wanted, wanted_label) = if at_row_start {
                             let (ours, theirs) = (leading(row), leading(other));
                             let changed = ours.saturating_sub(theirs);
-                            let removed = if side == 0 {
-                                TextLabel::Delete
-                            } else {
-                                TextLabel::Insert
-                            };
-                            (ours, theirs, 0..changed, removed)
+                            (ours, theirs, 0..changed, own_added)
                         } else {
                             let (ours, theirs) = match other_edit {
                                 Some(other_edit) => (
@@ -4607,7 +4617,7 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                                     return false;
                                 }
                                 if wanted.contains(&c) {
-                                    painted != Some(wanted_label)
+                                    painted != Some(wanted_label) && painted != Some(own_added)
                                 } else {
                                     painted.is_some()
                                 }
@@ -4635,11 +4645,18 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                             wanted.len(),
                             label_name(wanted_label)
                         )
-                    } else {
+                    } else if wanted_label == own_added {
                         format!(
                             "the {} byte(s) of spacing next to it are painted {}",
                             wanted.len(),
                             label_name(wanted_label)
+                        )
+                    } else {
+                        format!(
+                            "the {} byte(s) of spacing next to it are painted {} or {}",
+                            wanted.len(),
+                            label_name(wanted_label),
+                            label_name(own_added)
                         )
                     };
                     let place = if at_row_start { "starts with" } else { "holds" };
@@ -8487,6 +8504,34 @@ mod tests {
             moved_pair((11, 13), (7, 9)),
         ]);
         assert!(violations_of(30, &with_spaces, &before, &after).is_empty());
+    }
+
+    #[test]
+    fn a_count_changed_space_before_a_moved_token_may_be_painted_as_the_insertion_it_is() {
+        // `let v=a;` -> `let v = a;`: the `=` survives as a move, and the new space before it
+        // (0 -> 1) is painted `Insert` - the addition it is, not the move's label
+        // (css-wordpress-reformat: the space before the moved `{` goes 0 -> 1).
+        let (before, after) = (rust("let v=a;\n"), rust("let v = a;\n"));
+        let mapping = extended_only(vec![
+            matched((5, 6), (6, 7)), // `=`
+            matched((6, 7), (8, 9)), // `a`
+            inserted(5, 1),          // the space before `=`
+            inserted(7, 1),          // the space after `=`
+        ]);
+        let found = violations_of(30, &mapping, &before, &after);
+        assert!(
+            found.is_empty(),
+            "the count-changed space is painted as the insertion it is: {found:?}"
+        );
+        // Control: leaving the new space unpainted is still flagged.
+        let missing = extended_only(vec![
+            matched((5, 6), (6, 7)),
+            matched((6, 7), (8, 9)),
+            inserted(7, 1),
+        ]);
+        let found = violations_of(30, &missing, &before, &after);
+        assert_eq!(found.len(), 1, "got {found:?}");
+        assert!(found[0].contains("painted move or insert"), "{found:?}");
     }
 
     #[test]

@@ -3006,75 +3006,70 @@
         "ternary_expression:1",
         "call_expression:1"
       ]
-    }
-  ],
-  "groups": [
+    },
     {
-      "before_paths": [
-        [
-          "lexical_declaration:3",
-          "variable_declarator:1",
-          "arrow_function:1",
-          "statement_block:1",
-          "return_statement:1",
-          "parenthesized_expression:1",
-          "jsx_element:1",
-          "jsx_opening_element:1",
-          "jsx_attribute:5",
-          "jsx_expression:1",
-          "jsx_element:1",
-          "jsx_element:2",
-          "jsx_opening_element:1",
-          "jsx_attribute:6",
-          "jsx_expression:1",
-          "ternary_expression:1",
-          "::1"
-        ]
-      ],
-      "after_paths": [
-        [
-          "lexical_declaration:3",
-          "variable_declarator:1",
-          "arrow_function:1",
-          "statement_block:1",
-          "return_statement:1",
-          "parenthesized_expression:1",
-          "jsx_element:1",
-          "jsx_opening_element:1",
-          "jsx_attribute:5",
-          "jsx_expression:1",
-          "jsx_element:1",
-          "jsx_element:2",
-          "jsx_opening_element:1",
-          "jsx_attribute:6",
-          "jsx_expression:1",
-          "ternary_expression:1",
-          "::1"
-        ],
-        [
-          "lexical_declaration:3",
-          "variable_declarator:1",
-          "arrow_function:1",
-          "statement_block:1",
-          "return_statement:1",
-          "parenthesized_expression:1",
-          "jsx_element:1",
-          "jsx_opening_element:1",
-          "jsx_attribute:5",
-          "jsx_expression:1",
-          "jsx_element:1",
-          "jsx_element:2",
-          "jsx_opening_element:1",
-          "jsx_attribute:6",
-          "jsx_expression:1",
-          "ternary_expression:1",
-          "ternary_expression:1",
-          "::1"
-        ]
-      ],
+      "operation": "insert",
+      "after_path": [
+        "lexical_declaration:3",
+        "variable_declarator:1",
+        "arrow_function:1",
+        "statement_block:1",
+        "return_statement:1",
+        "parenthesized_expression:1",
+        "jsx_element:1",
+        "jsx_opening_element:1",
+        "jsx_attribute:5",
+        "jsx_expression:1",
+        "jsx_element:1",
+        "jsx_element:2",
+        "jsx_opening_element:1",
+        "jsx_attribute:6",
+        "jsx_expression:1",
+        "ternary_expression:1",
+        "ternary_expression:1",
+        "::1"
+      ]
+    },
+    {
       "operation": "identical",
-      "with_children": false,
-      "pairing": "all_to_all"
+      "before_path": [
+        "lexical_declaration:3",
+        "variable_declarator:1",
+        "arrow_function:1",
+        "statement_block:1",
+        "return_statement:1",
+        "parenthesized_expression:1",
+        "jsx_element:1",
+        "jsx_opening_element:1",
+        "jsx_attribute:5",
+        "jsx_expression:1",
+        "jsx_element:1",
+        "jsx_element:2",
+        "jsx_opening_element:1",
+        "jsx_attribute:6",
+        "jsx_expression:1",
+        "ternary_expression:1",
+        "::1"
+      ],
+      "after_path": [
+        "lexical_declaration:3",
+        "variable_declarator:1",
+        "arrow_function:1",
+        "statement_block:1",
+        "return_statement:1",
+        "parenthesized_expression:1",
+        "jsx_element:1",
+        "jsx_opening_element:1",
+        "jsx_attribute:5",
+        "jsx_expression:1",
+        "jsx_element:1",
+        "jsx_element:2",
+        "jsx_opening_element:1",
+        "jsx_attribute:6",
+        "jsx_expression:1",
+        "ternary_expression:1",
+        "::1"
+      ]
     }
   ],
   "text_mappings": [
@@ -3150,27 +3145,32 @@
           ]
         },
         {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 358,
-              "start_column": 16,
-              "end_row": 358,
-              "end_column": 17
-            }
-          ],
+          "operation": "Insert",
           "after": [
             {
               "start_row": 366,
               "start_column": 18,
               "end_row": 366,
               "end_column": 19
-            },
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
             {
-              "start_row": 364,
-              "start_column": 16,
-              "end_row": 364,
-              "end_column": 17
+              "start_row": 358,
+              "start_column": 18,
+              "end_row": 358,
+              "end_column": 20
+            }
+          ],
+          "after": [
+            {
+              "start_row": 366,
+              "start_column": 20,
+              "end_row": 366,
+              "end_column": 22
             }
           ]
         }
@@ -3248,31 +3248,6 @@
           ]
         },
         {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 358,
-              "start_column": 16,
-              "end_row": 358,
-              "end_column": 17
-            }
-          ],
-          "after": [
-            {
-              "start_row": 366,
-              "start_column": 18,
-              "end_row": 366,
-              "end_column": 19
-            },
-            {
-              "start_row": 364,
-              "start_column": 16,
-              "end_row": 364,
-              "end_column": 17
-            }
-          ]
-        },
-        {
           "operation": "Insert",
           "after": [
             {
@@ -3291,6 +3266,36 @@
               "start_column": 0,
               "end_row": 366,
               "end_column": 18
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 366,
+              "start_column": 18,
+              "end_row": 366,
+              "end_column": 19
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 358,
+              "start_column": 17,
+              "end_row": 358,
+              "end_column": 20
+            }
+          ],
+          "after": [
+            {
+              "start_row": 366,
+              "start_column": 19,
+              "end_row": 366,
+              "end_column": 22
             }
           ]
         }

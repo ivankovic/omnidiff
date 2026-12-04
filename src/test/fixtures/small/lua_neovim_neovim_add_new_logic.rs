@@ -33,5 +33,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("lua-neovim-neovim-add-new-logic", 0.14)
+    assert_matches_human_painting_within_limit("lua-neovim-neovim-add-new-logic", 0.02)
 }

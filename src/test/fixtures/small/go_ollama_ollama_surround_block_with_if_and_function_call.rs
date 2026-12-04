@@ -40,6 +40,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "go-ollama-ollama-surround-block-with-if-and-function-call",
-        3.62,
+        0.04,
     )
 }

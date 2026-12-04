@@ -27,8 +27,8 @@ fn mapping() -> Result<()> {
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "tsx-apache-superset-error-handling-change",
         // Includes the N:M floor: 1 all-to-all group member a one-to-one output cannot reach.
-        7,
-        5,
+        6,
+        4,
     )
 }
 
@@ -44,5 +44,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("tsx-apache-superset-error-handling-change", 0.05)
+    assert_matches_human_painting_within_limit("tsx-apache-superset-error-handling-change", 0.03)
 }
