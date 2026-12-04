@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -34,12 +34,11 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 12: Minimal paints neither side of the `^[.0-9]+` (string content) -> `^[.0-9]+$`
-    // (regex) pair on row 50, which the tree mapping calls edited - it paints only the quotes.
-    assert_ground_truth_invariants_with_known_violations(
-        "shellscript-scikit-learn-scikit-learn-string-to-regex",
-        1,
-    )
+    // Invariant 12 once fired here: Minimal paints neither side of the `^[.0-9]+` (string
+    // content) -> `^[.0-9]+$` (regex) pair on row 50. The 2-before-nodes-to-1 group is a sequence
+    // (`string_content`, `$` under `string`), and the sequence reads the same as the `regex`, so
+    // the invariant now judges it as one unchanged sequence and stays silent.
+    assert_ground_truth_invariants("shellscript-scikit-learn-scikit-learn-string-to-regex")
 }
 
 #[test]

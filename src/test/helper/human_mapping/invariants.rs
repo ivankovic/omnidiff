@@ -44,7 +44,9 @@
 //! 11. [`removed_leaves_are_painted`] - a named leaf the mapping deletes or inserts has at least
 //!     one painted byte.
 //! 12. [`edited_leaves_are_painted`] - a leaf the mapping pairs with a leaf that reads differently
-//!     is painted on at least one side.
+//!     is painted on at least one side; a member of a multi-node group is judged as its whole
+//!     group when the group's members form a sequence on each side, and left alone when they do
+//!     not.
 //! 13. [`painting_implies_mapping_edits`] - a painting that records an edit belongs to a mapping
 //!     that records one too.
 //! 14. [`identical_entries_are_token_identical`] - an `Identical` entry's two subtrees carry the
@@ -1758,14 +1760,35 @@ impl<'tree> TreeContext<'tree> {
         }
     }
 
-    /// Whether `node` is a member of one of the mapping's multi-map groups.
-    pub(crate) fn in_group(&self, node: Node<'tree>, side: usize) -> bool {
+    /// The index into [`TreeContext::groups`] of the multi-map group `node` is a member of, if any.
+    pub(crate) fn group_of(&self, node: Node<'tree>, side: usize) -> Option<usize> {
         let groups = if side == 0 {
             &self.caches.before_group
         } else {
             &self.caches.after_group
         };
-        groups.contains_key(&node.id())
+        groups.get(&node.id()).copied()
+    }
+
+    /// Whether `node` is a member of one of the mapping's multi-map groups.
+    pub(crate) fn in_group(&self, node: Node<'tree>, side: usize) -> bool {
+        self.group_of(node, side).is_some()
+    }
+
+    /// Every node of group `index` on `side`, in source order.
+    pub(crate) fn group_members(&self, index: usize, side: usize) -> Vec<Node<'tree>> {
+        let groups = if side == 0 {
+            &self.caches.before_group
+        } else {
+            &self.caches.after_group
+        };
+        let mut members: Vec<Node<'tree>> = self.ids[side]
+            .values()
+            .filter(|node| groups.get(&node.id()) == Some(&index))
+            .copied()
+            .collect();
+        members.sort_by_key(|member| member.start_byte());
+        members
     }
 
     /// Every node `node` may correspond to on the other side: its one partner, or, for a member of
@@ -1841,12 +1864,51 @@ fn is_named_leaf(leaf: Node, contents: &str) -> bool {
     contents.get(leaf.byte_range()) != Some(leaf.kind())
 }
 
-/// The painting's verdict over a whole leaf: `Some(None)` unpainted, `Some(Some(label))` one label
-/// over every byte, `None` a mixture.
-fn whole_leaf_label(labels: &[Option<TextLabel>], leaf: Node) -> Option<Option<TextLabel>> {
-    let slice = labels.get(leaf.byte_range())?;
+/// The painting's verdict over a whole byte range: `Some(None)` unpainted, `Some(Some(label))`
+/// one label over every byte, `None` a mixture.
+fn whole_range_label(
+    labels: &[Option<TextLabel>],
+    range: std::ops::Range<usize>,
+) -> Option<Option<TextLabel>> {
+    let slice = labels.get(range)?;
     let first = *slice.first()?;
     slice.iter().all(|label| *label == first).then_some(first)
+}
+
+/// The painting's verdict over a whole leaf, via [`whole_range_label`].
+fn whole_leaf_label(labels: &[Option<TextLabel>], leaf: Node) -> Option<Option<TextLabel>> {
+    whole_range_label(labels, leaf.byte_range())
+}
+
+/// The byte span `members` cover when they form one sequence: all children of a single parent,
+/// sitting in consecutive positions (a lone member is a sequence of one). `None` when they are
+/// scattered - under different parents, or with other children between them.
+fn sequence_span(members: &[Node]) -> Option<std::ops::Range<usize>> {
+    let mut members = members.to_vec();
+    members.sort_by_key(|node| node.start_byte());
+    let (first, last) = (members.first()?, members.last()?);
+    let parent = first.parent()?;
+    if !members
+        .iter()
+        .all(|member| member.parent().is_some_and(|p| p.id() == parent.id()))
+    {
+        return None;
+    }
+    let mut cursor = parent.walk();
+    let mut positions: Vec<usize> = parent
+        .children(&mut cursor)
+        .enumerate()
+        .filter(|(_, child)| members.iter().any(|member| member.id() == child.id()))
+        .map(|(position, _)| position)
+        .collect();
+    if positions.len() != members.len() {
+        return None;
+    }
+    positions.sort_unstable();
+    if positions.windows(2).any(|pair| pair[1] != pair[0] + 1) {
+        return None;
+    }
+    Some(first.start_byte()..last.end_byte())
 }
 
 fn leaf_text(leaf: Node, contents: &str) -> String {
@@ -2022,6 +2084,16 @@ pub(crate) fn removed_leaves_are_painted(
 ///
 /// *At least one side*: `Minimal` paints a rename's deleted prefix and nothing on the after side,
 /// which is exact. Whitespace-only differences are exempt, as in invariant 14.
+///
+/// A leaf that is a member of a multi-node group (more than one node on either side) is judged
+/// with its whole group, not alone. When the group's members on each side form one sequence -
+/// children of a single parent in consecutive positions, via [`sequence_span`] - the edit is the
+/// sequence's: the two sequences' texts are compared, and the invariant asks only whether the
+/// whole spans are unpainted. The quoted `"^[.0-9]+$"`'s `string_content` and `$` becoming the one
+/// `regex` `^[.0-9]+$` (shellscript-scikit-learn-scikit-learn-string-to-regex) reads the same
+/// sequence against sequence, so nothing is edited and nothing need be painted. When the members
+/// do not form sequences, the group says the nodes changed but not what they changed as, and the
+/// rule stays silent about them.
 pub(crate) fn edited_leaves_are_painted(
     painting: &str,
     painted: &PaintedLabels,
@@ -2033,6 +2105,8 @@ pub(crate) fn edited_leaves_are_painted(
     let mut first = String::new();
     let mut rows: [Vec<usize>; 2] = [Vec::new(), Vec::new()];
     let mut sites = Vec::new();
+    // Multi-node groups already judged as one sequence, by group index.
+    let mut judged_groups = std::collections::HashSet::new();
     for leaf in &context.leaves[0] {
         if !is_visible_leaf(*leaf, &before.contents) {
             continue;
@@ -2040,6 +2114,57 @@ pub(crate) fn edited_leaves_are_painted(
         let LeafStatus::Paired(partner) = context.status(*leaf, 0) else {
             continue;
         };
+        if let Some(index) = context.group_of(*leaf, 0)
+            && context
+                .groups
+                .get(index)
+                .is_some_and(|group| group.before_paths.len() != 1 || group.after_paths.len() != 1)
+        {
+            // N nodes becoming M nodes is one edit of the sequences they form, not N leaf edits.
+            if !judged_groups.insert(index) {
+                continue;
+            }
+            let members = [
+                context.group_members(index, 0),
+                context.group_members(index, 1),
+            ];
+            let (Some(before_span), Some(after_span)) =
+                (sequence_span(&members[0]), sequence_span(&members[1]))
+            else {
+                continue;
+            };
+            if without_whitespace(&before.contents[before_span.clone()])
+                == without_whitespace(&after.contents[after_span.clone()])
+            {
+                continue;
+            }
+            if whole_range_label(&painted[0], before_span.clone()) != Some(None)
+                || whole_range_label(&painted[1], after_span.clone()) != Some(None)
+            {
+                continue;
+            }
+            if count == 0 {
+                first = format!(
+                    "`{}` becoming `{}`",
+                    &before.contents[before_span.clone()],
+                    &after.contents[after_span.clone()],
+                );
+            }
+            rows[0].push(row_of(&before.contents, before_span.start));
+            rows[1].push(row_of(&after.contents, after_span.start));
+            if sites.len() < MAX_SITES {
+                sites.push(ViolationSite {
+                    side: 0,
+                    span: span_of_bytes(&before.contents, before_span.start, before_span.end),
+                });
+                sites.push(ViolationSite {
+                    side: 1,
+                    span: span_of_bytes(&after.contents, after_span.start, after_span.end),
+                });
+            }
+            count += 1;
+            continue;
+        }
         if without_whitespace(&before.contents[leaf.byte_range()])
             == without_whitespace(&after.contents[partner.byte_range()])
         {
@@ -6775,6 +6900,141 @@ mod tests {
             .filter(|violation| violation.invariant == invariant)
             .map(|violation| violation.message)
             .collect()
+    }
+
+    // ── Invariant 12: multi-node groups ────────────────────────────────────────────────────
+
+    fn shell(source: &str) -> Code {
+        Code::from_string(source, &Language::ShellScript)
+    }
+
+    /// The 2-before-nodes-to-1-after-node shape of
+    /// shellscript-scikit-learn-scikit-learn-string-to-regex: a quoted pattern's `string_content`
+    /// and its trailing `$` are consecutive children of `string`; unquoted, the pattern is one
+    /// `regex`. Grouped all-to-all with `MatchButNotIdentical`.
+    fn quoted_pattern_group(before: &Code, after: &Code) -> super::super::MultiMapGroup {
+        let content = leaves_reading(before, "^[0-9]+", "string");
+        let dollar = leaves_reading(before, "$", "string");
+        let regexes = nodes_of_kind(after, "regex");
+        assert_eq!(
+            (content.len(), dollar.len(), regexes.len()),
+            (1, 1, 1),
+            "the quoted pattern parses into `string_content` + `$`, the bare one into one `regex`"
+        );
+        super::super::MultiMapGroup {
+            before_paths: [content[0], dollar[0]]
+                .iter()
+                .map(|node| path_for_node(*node))
+                .collect(),
+            after_paths: vec![path_for_node(regexes[0])],
+            operation: HumanOperation::MatchButNotIdentical,
+            with_children: false,
+            pairing: super::super::GroupPairing::AllToAll,
+        }
+    }
+
+    /// Every node of `kind` in `code`, in document order.
+    fn nodes_of_kind<'a>(code: &'a Code, kind: &str) -> Vec<Node<'a>> {
+        let root = code.ast.as_ref().unwrap().root_node();
+        let mut found = Vec::new();
+        let mut stack = vec![root];
+        while let Some(node) = stack.pop() {
+            if node.kind() == kind {
+                found.push(node);
+            }
+            let mut cursor = node.walk();
+            stack.extend(node.children(&mut cursor));
+        }
+        found.sort_by_key(Node::start_byte);
+        found
+    }
+
+    #[test]
+    fn a_multi_node_group_forming_a_sequence_is_judged_as_one_sequence() {
+        // `"^[0-9]+$"` -> `^[0-9]+$`: the two before members sit consecutively under `string` and
+        // read together exactly what the one `regex` reads, so even a painting that marks only
+        // the removed quotes leaves no edited-but-unpainted sequence.
+        let before = shell("[[ $v =~ \"^[0-9]+$\" ]]\n");
+        let after = shell("[[ $v =~ ^[0-9]+$ ]]\n");
+        let string = nodes_of_kind(&before, "string");
+        assert_eq!(string.len(), 1);
+        let quote_deletes: Vec<HumanTextEntry> = {
+            let mut cursor = string[0].walk();
+            string[0]
+                .children(&mut cursor)
+                .filter(|child| child.kind() == "\"")
+                .map(|quote| deleted(quote.start_position().column, 1))
+                .collect()
+        };
+        assert_eq!(quote_deletes.len(), 2);
+        let mapping = with_painting(
+            HumanMapping {
+                groups: vec![quoted_pattern_group(&before, &after)],
+                ..Default::default()
+            },
+            "Minimal",
+            quote_deletes,
+        );
+
+        let found = violations_of(12, &mapping, &before, &after);
+        assert!(
+            found.is_empty(),
+            "the sequence reads the same on both sides: {found:?}"
+        );
+    }
+
+    #[test]
+    fn a_sequence_group_whose_text_changed_is_one_violation_not_one_per_member() {
+        // Same shape, but the pattern itself changed (`+` -> `*`): the sequence reads differently,
+        // and with nothing painted the invariant fires once for the whole group.
+        let before = shell("[[ $v =~ \"^[0-9]+$\" ]]\n");
+        let after = shell("[[ $v =~ ^[0-9]*$ ]]\n");
+        let mapping = with_painting(
+            HumanMapping {
+                groups: vec![quoted_pattern_group(&before, &after)],
+                ..Default::default()
+            },
+            "Minimal",
+            Vec::new(),
+        );
+
+        let found = violations_of(12, &mapping, &before, &after);
+        assert_eq!(found.len(), 1, "one violation per group, got {found:?}");
+        assert!(
+            found[0].contains("1 edited leaf/leaves")
+                && found[0].contains("`^[0-9]+$` becoming `^[0-9]*$`"),
+            "the whole sequence is the edit: {found:?}"
+        );
+    }
+
+    #[test]
+    fn a_multi_node_group_not_in_a_sequence_is_left_alone() {
+        // `g(a, b)` -> `g(ab)`: the two before members are separated by the `,`, so they are not
+        // one sequence; the group says the nodes changed but not what they changed as, and the
+        // invariant stays silent even with nothing painted.
+        let before = rust("fn f() { g(a, b); }\n");
+        let after = rust("fn f() { g(ab); }\n");
+        let a = leaves_reading(&before, "a", "arguments");
+        let b = leaves_reading(&before, "b", "arguments");
+        let ab = leaves_reading(&after, "ab", "arguments");
+        assert_eq!((a.len(), b.len(), ab.len()), (1, 1, 1));
+        let mapping = with_painting(
+            HumanMapping {
+                groups: vec![super::super::MultiMapGroup {
+                    before_paths: vec![path_for_node(a[0]), path_for_node(b[0])],
+                    after_paths: vec![path_for_node(ab[0])],
+                    operation: HumanOperation::MatchButNotIdentical,
+                    with_children: false,
+                    pairing: super::super::GroupPairing::AllToAll,
+                }],
+                ..Default::default()
+            },
+            "Minimal",
+            Vec::new(),
+        );
+
+        let found = violations_of(12, &mapping, &before, &after);
+        assert!(found.is_empty(), "not a sequence, so no claim: {found:?}");
     }
 
     // ── Invariant 33 ────────────────────────────────────────────────────────────────────────

@@ -41,5 +41,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("lua-neovim-neovim-add-if-around-one-line", 0.08)
+    assert_matches_human_painting_within_limit("lua-neovim-neovim-add-if-around-one-line", 0.01)
 }
