@@ -33,7 +33,8 @@
 //! 5. [`no_unpainted_whitespace_between_painted_regions`] - an `Extended` painting never breaks one
 //!    highlight in two over whitespace.
 //! 6. [`minimal_never_paints_leading_whitespace`] - a `Minimal` painting never claims a line's
-//!    indentation (the mirror of 5).
+//!    indentation (the mirror of 5); whitespace inside a string literal is content, not
+//!    indentation, and is exempt.
 //! 7. [`painted_ranges_do_not_overlap`] - no two ranges of one painting claim the same byte.
 //! 8. [`presets_agree_on_what_survives`] - a byte one preset paints `Move` is never painted
 //!    `Insert` or `Delete` by the other.
@@ -914,13 +915,52 @@ pub(crate) fn no_unpainted_whitespace_between_painted_regions(
     violations
 }
 
+/// Byte ranges of `code`'s string literals - nodes whose kind names a string (`string`,
+/// `string_content`, `template_string`, `raw_string`, ...), the same substring test
+/// `diff::text::is_content_node` uses. Whitespace inside them is the string's content, not the
+/// code's indentation: a row inside Lua's `[[...]]` or Python's `"""..."""` may lead with spaces
+/// a painting legitimately claims with the string they belong to.
+fn string_ranges(code: &Code) -> Vec<std::ops::Range<usize>> {
+    let mut ranges = Vec::new();
+    let Some(tree) = code.ast.as_ref() else {
+        return ranges;
+    };
+    let mut stack = vec![tree.root_node()];
+    while let Some(node) = stack.pop() {
+        if node.kind().contains("string") {
+            ranges.push(node.byte_range());
+        }
+        let mut cursor = node.walk();
+        stack.extend(node.children(&mut cursor));
+    }
+    ranges.sort_by_key(|range| range.start);
+    ranges
+}
+
+/// Whether `byte` lies inside one of `ranges`, sorted by start - string-literal content.
+fn in_ranges(ranges: &[std::ops::Range<usize>], byte: usize) -> bool {
+    ranges
+        .binary_search_by(|range| {
+            if byte < range.start {
+                std::cmp::Ordering::Greater
+            } else if byte >= range.end {
+                std::cmp::Ordering::Less
+            } else {
+                std::cmp::Ordering::Equal
+            }
+        })
+        .is_ok()
+}
+
 /// **Invariant 6.** A `Minimal` painting never paints a line's leading whitespace.
 ///
 /// The mirror of invariant 4, and the data side of `RenderOptions::leading_whitespace` being off
 /// under `MINIMAL`: a `Minimal` painting that claims indentation grades omnidiff against a
 /// reading `MINIMAL` never produces. Unconditional on the verdict, `Insert` on a new line
 /// included - that is exactly where the presets part company. A line with nothing visible is
-/// skipped, as in invariants 1 and 4.
+/// skipped, as in invariants 1 and 4. Whitespace inside a string literal is exempt: it is the
+/// string's content, not indentation (lua-neovim-neovim-constant-changes' expected-screen rows
+/// inside `[[...]]`), so a `Minimal` painting may claim it with the string.
 pub(crate) fn minimal_never_paints_leading_whitespace(
     painting: &str,
     labels: &PaintedLabels,
@@ -929,12 +969,14 @@ pub(crate) fn minimal_never_paints_leading_whitespace(
 ) -> Vec<GroundTruthViolation> {
     let mut violations = Vec::new();
     for (side, contents) in [(0usize, &before.contents), (1usize, &after.contents)] {
+        let strings = string_ranges(if side == 0 { before } else { after });
         for (row, start, line) in rows_of(contents) {
             let Some(first) = line.find(|c: char| !c.is_whitespace()) else {
                 continue;
             };
             let painted: Vec<usize> = (0..first)
                 .filter(|&i| labels[side][start + i].is_some())
+                .filter(|&i| !in_ranges(&strings, start + i))
                 .collect();
             if let (Some(&low), Some(&high)) = (painted.first(), painted.last()) {
                 violations.push(GroundTruthViolation::new(
@@ -6234,6 +6276,66 @@ mod tests {
         ]);
 
         assert!(violations_of(1, &mapping, &before, &after).is_empty());
+    }
+
+    // ── Invariant 6 ─────────────────────────────────────────────────────────────────────────
+
+    fn lua(source: &str) -> Code {
+        Code::from_string(source, &Language::LUA)
+    }
+
+    /// A row inside a multi-line string leads with spaces that are the string's content, not
+    /// the code's indentation: a `Minimal` painting may claim them with the string
+    /// (lua-neovim-neovim-constant-changes' expected-screen rows inside `[[...]]`).
+    #[test]
+    fn a_minimal_painting_of_leading_whitespace_inside_a_string_is_accepted() {
+        let before = lua("local s = [[\n      aaa\n]]\n");
+        let after = lua("local s = [[\n      bbb\n]]\n");
+        // The whole inner row - leading spaces included - deleted before, inserted after.
+        let mapping = painted(vec![(
+            "Only one solution",
+            vec![
+                HumanTextEntry {
+                    operation: HumanTextOperation::Delete,
+                    before: vec![span(1, 0, 1, 9)],
+                    after: Vec::new(),
+                },
+                HumanTextEntry {
+                    operation: HumanTextOperation::Insert,
+                    before: Vec::new(),
+                    after: vec![span(1, 0, 1, 9)],
+                },
+            ],
+        )]);
+
+        let found = violations_of(6, &mapping, &before, &after);
+        assert!(
+            found.is_empty(),
+            "the leading spaces are string content: {found:?}"
+        );
+    }
+
+    /// The exemption reaches only the string's bytes: a row's code indentation, outside any
+    /// string, is still claimed by no `Minimal` painting.
+    #[test]
+    fn a_minimal_painting_of_code_indentation_is_still_reported() {
+        let before = rust("fn f() {\n    let x = 1;\n}\n");
+        let after = rust("fn f() {\n    let x = 2;\n}\n");
+        let mapping = painted(vec![
+            (
+                "Minimal",
+                vec![HumanTextEntry {
+                    operation: HumanTextOperation::Delete,
+                    before: vec![span(1, 0, 1, 4)],
+                    after: Vec::new(),
+                }],
+            ),
+            ("Extended", vec![]),
+        ]);
+
+        let found = violations_of(6, &mapping, &before, &after);
+        assert_eq!(found.len(), 1, "got {found:?}");
+        assert!(found[0].contains("row 2"), "{found:?}");
     }
 
     // ── Invariant 2 ─────────────────────────────────────────────────────────────────────────
