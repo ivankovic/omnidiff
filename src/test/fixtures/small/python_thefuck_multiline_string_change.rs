@@ -33,7 +33,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    // Not measured yet: 100.0 passes unconditionally. Run this test and record the
-    // limit it reports instead.
-    assert_matches_human_painting_within_limit("python-thefuck-multiline-string-change", 100.0)
+    assert_matches_human_painting_within_limit("python-thefuck-multiline-string-change", 1.78)
 }

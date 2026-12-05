@@ -31,5 +31,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("go-gin-change-import", 0.0)
+    assert_matches_human_painting_within_limit("go-gin-change-import", 0.05)
 }

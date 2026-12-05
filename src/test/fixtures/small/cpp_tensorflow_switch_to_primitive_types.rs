@@ -35,5 +35,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("cpp-tensorflow-switch-to-primitive-types", 5.67)
+    assert_matches_human_painting_within_limit("cpp-tensorflow-switch-to-primitive-types", 0.79)
 }
