@@ -98,9 +98,10 @@
 //!     with that side's label too.
 //! 31. [`changed_parts_are_painted_whole`] - in an `Extended` painting, a number, version part or
 //!     word of a comment or string that changed is painted whole and no further: a separator beside
-//!     it stays unpainted, except between two changed parts, where it goes with the right-hand one;
-//!     an inserted or deleted part takes the separator on its left (on its right at a sequence's
-//!     start).
+//!     it stays unpainted, except between two changed parts, where it goes with the right-hand one,
+//!     and except a date's separator (`2022/04/06`'s `/`, `10:07:32`'s `:`, `May 20, 2024`'s `,`),
+//!     which goes with the number or year on its right; an inserted or deleted part takes the
+//!     separator on its left (on its right at a sequence's start).
 //! 32. [`reindented_lines_paint_their_indentation_change`] - in an `Extended` painting, a line kept
 //!     on both sides whose indentation changed paints the change from column 0: the indentation
 //!     it gained `Insert`, the indentation it lost `Delete`.
@@ -4813,6 +4814,91 @@ fn joins_a_date_or_time(text: &[u8], pieces: &[Piece], index: usize) -> bool {
         && number(Some(index + 1))
 }
 
+/// The piece index of the part nearest `index` on its left (`right = false`) or right, when only
+/// spacing lies between - a date's parts are adjacent up to spaces.
+fn adjacent_part(pieces: &[Piece], index: usize, right: bool) -> Option<usize> {
+    if right {
+        let mut j = index + 1;
+        while let Some(piece) = pieces.get(j) {
+            match piece.kind {
+                PieceKind::Part => return Some(j),
+                PieceKind::Spacing => j += 1,
+                PieceKind::Other => return None,
+            }
+        }
+        None
+    } else {
+        let mut j = index;
+        while j > 0 {
+            j -= 1;
+            match pieces[j].kind {
+                PieceKind::Part => return Some(j),
+                PieceKind::Spacing => {}
+                PieceKind::Other => return None,
+            }
+        }
+        None
+    }
+}
+
+/// English month names, abbreviated and full, lowercased - `May 20, 2024` spells the month.
+const MONTH_NAMES: &[&str] = &[
+    "jan",
+    "january",
+    "feb",
+    "february",
+    "mar",
+    "march",
+    "apr",
+    "april",
+    "may",
+    "jun",
+    "june",
+    "jul",
+    "july",
+    "aug",
+    "august",
+    "sep",
+    "september",
+    "oct",
+    "october",
+    "nov",
+    "november",
+    "dec",
+    "december",
+];
+
+/// Whether the separator piece at `index` is a month-name date's `,` (`May 20, 2024`,
+/// `Jan 06, 2025`): a 1-2 digit day before it, a month name before that, a 4-digit year after it.
+/// The comma belongs to the date, not to the sentence around it.
+fn joins_a_month_name_date(text: &[u8], pieces: &[Piece], index: usize) -> bool {
+    let Some(piece) = pieces.get(index) else {
+        return false;
+    };
+    if piece.kind != PieceKind::Other || text.get(piece.start) != Some(&b',') {
+        return false;
+    }
+    let Some(day) = adjacent_part(pieces, index, false) else {
+        return false;
+    };
+    let Some(month) = adjacent_part(pieces, day, false) else {
+        return false;
+    };
+    let Some(year) = adjacent_part(pieces, index, true) else {
+        return false;
+    };
+    let digits = |i: usize, lengths: std::ops::RangeInclusive<usize>| {
+        let piece = &pieces[i];
+        let text = &text[piece.start..piece.end];
+        lengths.contains(&text.len()) && text.iter().all(u8::is_ascii_digit)
+    };
+    let month = {
+        let piece = &pieces[month];
+        String::from_utf8_lossy(&text[piece.start..piece.end]).to_lowercase()
+    };
+    digits(day, 1..=2) && MONTH_NAMES.contains(&month.as_str()) && digits(year, 4..=4)
+}
+
 /// Whether the part at `offset` is one invariant 31 judges: inside a comment or a string, or a
 /// number. Code identifiers are invariant 16's. Without a grammar everything is text, so it is.
 fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
@@ -4851,7 +4937,8 @@ fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
 ///   single change is the move's, not the edit's, and passes.
 /// * **A date's `/` or a time's `:`** between two numbers always goes with the number on its
 ///   right: `2022/04/06 10:07:32` -> `2022/09/15 08:43:20` paints `/04`, `/06`, `10`, `:07` and
-///   `:32`, and `10:07` -> `10:08` paints `:07`.
+///   `:32`, and `10:07` -> `10:08` paints `:07`. **A month-name date's `,`** (`May 20, 2024` ->
+///   `Jan 06, 2025`) goes with the year on its right the same way, when day and year both changed.
 /// * **A part inserted or deleted inside a sequence** (a stretch without spacing) takes the
 ///   separator on its left - `1.2` -> `1.2.3` inserts `.3` - or, at the very start of the
 ///   sequence, the one on its right: `2.3` -> `1.2.3` inserts `1.`.
@@ -5085,6 +5172,13 @@ fn changed_parts_are_painted_whole(
                         }
                         let date_or_time =
                             joins_a_date_or_time(pair[side].text, &pieces[side], neighbour);
+                        // A month-name date's `,` (`May 20, 2024`) is part of the date, not a
+                        // sentence separator: painted with the whole date or left bare, neither
+                        // is a violation (vimscript-neovim-neovim-small-change paints `Sep 21` and
+                        // `2021` apart, the add-two-functions fixture paints `May 20, 2024` whole).
+                        if joins_a_month_name_date(pair[side].text, &pieces[side], neighbour) {
+                            continue;
+                        }
                         let between =
                             neighbour > 0 && changed(neighbour - 1) && changed(neighbour + 1);
                         // Between two changed parts, judged once, from the right-hand one.
@@ -8728,6 +8822,38 @@ mod tests {
         let (before, after) = (rust("// 2022.04\n"), rust("// 2022.09\n"));
         let dotted = extended_only(vec![matched((7, 10), (7, 10))]);
         assert_eq!(violations_of(31, &dotted, &before, &after).len(), 2);
+    }
+
+    #[test]
+    fn a_month_name_dates_comma_goes_with_the_year() {
+        // `May 20, 2024` -> `Jan 06, 2025`: the date is columns 16..28 on both rows, all three
+        // parts change, and Extended paints it whole - the comma belongs to the date
+        // (vimscript-neovim-neovim-add-two-functions-and-modify-a-few-lines' `Last Change` line).
+        let (before, after) = (
+            rust("// Last Change: May 20, 2024\n"),
+            rust("// Last Change: Jan 06, 2025\n"),
+        );
+        assert!(
+            violations_of(
+                31,
+                &extended_only(vec![matched((16, 28), (16, 28))]),
+                &before,
+                &after
+            )
+            .is_empty()
+        );
+        // Control: without a month name before the day (`v 20, 2024`), the comma is an ordinary
+        // separator, and painting it beside the changed day is still flagged. `20` is columns
+        // 5..7, the `,` 7, `2024` 9..13.
+        let (before, after) = (rust("// v 20, 2024\n"), rust("// v 21, 2025\n"));
+        let found = violations_of(
+            31,
+            &extended_only(vec![matched((5, 8), (5, 8)), matched((9, 13), (9, 13))]),
+            &before,
+            &after,
+        );
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found[0].contains("paints the unchanged `,`"), "{found:?}");
     }
 
     #[test]

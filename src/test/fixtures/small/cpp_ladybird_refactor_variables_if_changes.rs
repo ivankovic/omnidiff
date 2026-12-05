@@ -21,10 +21,11 @@ use anyhow::Result;
 
 #[test]
 fn mapping() -> Result<()> {
+    // Re-clamped after the ground truth was re-mapped in ea0d87d5: 145/87 -> 147/89.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "cpp-ladybird-refactor-variables-if-changes",
-        145,
-        87,
+        147,
+        89,
     )
 }
 

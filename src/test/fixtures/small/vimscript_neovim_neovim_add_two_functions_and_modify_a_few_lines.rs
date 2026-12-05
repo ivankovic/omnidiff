@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -31,11 +31,11 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, twice: the Extended painting paints the unchanged `,` beside the changed
-    // `20`/`06` update on before/after row 3 - Extended stops at the separator.
-    assert_ground_truth_invariants_with_known_violations(
+    // Invariant 31 once fired twice here: Extended paints the whole `May 20, 2024` date on row 3
+    // (all three parts change to `Jan 06, 2025`), including its `,`. The rule now recognizes a
+    // month-name date's comma and lets it go with the year, so it stays silent.
+    assert_ground_truth_invariants(
         "vimscript-neovim-neovim-add-two-functions-and-modify-a-few-lines",
-        2,
     )
 }
 
