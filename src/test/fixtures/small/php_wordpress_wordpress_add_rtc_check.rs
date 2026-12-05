@@ -35,5 +35,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("php-wordpress-wordpress-add-rtc-check", 0.87)
+    assert_matches_human_painting_within_limit("php-wordpress-wordpress-add-rtc-check", 0.03)
 }

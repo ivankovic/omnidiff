@@ -45,6 +45,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "python-pytorch-pytorch-add-param-to-many-places-and-update-one",
-        0.17,
+        0.07,
     )
 }

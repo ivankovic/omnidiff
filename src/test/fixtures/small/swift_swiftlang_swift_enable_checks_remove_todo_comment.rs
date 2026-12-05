@@ -41,6 +41,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "swift-swiftlang-swift-enable-checks-remove-todo-comment",
-        4.89,
+        1.18,
     )
 }
