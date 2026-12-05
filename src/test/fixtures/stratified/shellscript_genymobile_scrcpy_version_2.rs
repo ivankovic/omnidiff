@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -34,5 +34,17 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("shellscript-genymobile-scrcpy-version-2")
+    // Invariant 31, 4 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 5: paints the unchanged `/` beside the changed `1` update - Extended stops at
+    //     the separator
+    //   before row 5: paints the unchanged `.` beside the changed `1` update - Extended stops at
+    //     the separator
+    //   after row 5: paints the unchanged `/` beside the changed `2` update - Extended stops at
+    //     the separator
+    //   after row 5: paints the unchanged `.` beside the changed `2` update - Extended stops at
+    //     the separator
+    assert_ground_truth_invariants_with_known_violations(
+        "shellscript-genymobile-scrcpy-version-2",
+        4,
+    )
 }

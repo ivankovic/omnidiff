@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
@@ -26,7 +26,12 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("php-nextcloud-change-doccomment")
+    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 29: leaves 8 of the 17 byte(s) of `\OC\User\Database` unpainted, which becomes
+    //     `Database`
+    //   after row 29: leaves 8 of the 8 byte(s) of `Database` unpainted, which becomes
+    //     `\OC\User\Database`
+    assert_ground_truth_invariants_with_known_violations("php-nextcloud-change-doccomment", 2)
 }
 
 #[test]

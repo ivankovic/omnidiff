@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -35,5 +35,8 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("python-odoo-odoo-version")
+    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 8: leaves 1 of the 2 byte(s) of `20` unpainted, which becomes `22`
+    //   after row 8: leaves 1 of the 2 byte(s) of `22` unpainted, which becomes `20`
+    assert_ground_truth_invariants_with_known_violations("python-odoo-odoo-version", 2)
 }

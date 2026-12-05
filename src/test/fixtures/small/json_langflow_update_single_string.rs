@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
@@ -26,10 +26,15 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("json-langflow-update-single-string")
+    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 644: leaves 2 of the 3 byte(s) of `120` unpainted, which becomes `123`
+    //   after row 644: leaves 2 of the 3 byte(s) of `123` unpainted, which becomes `120`
+    assert_ground_truth_invariants_with_known_violations("json-langflow-update-single-string", 2)
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("json-langflow-update-single-string", 0.0)
+    // 0.0 -> 0.01: `whole_word_updates` paints a changed word or number whole under
+    // `Extended` (invariant 31, lone paintings included since 2026-12-05).
+    assert_matches_human_painting_within_limit("json-langflow-update-single-string", 0.01)
 }

@@ -1,3 +1,4 @@
+// Shelves, sorted by colour
 type Fields = Record<string, string | number>;
 
 function makeReading(city: string, temp: number): Fields {

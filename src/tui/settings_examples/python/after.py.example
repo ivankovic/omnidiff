@@ -1,3 +1,4 @@
+# Shelves, sorted by color
 from collections import namedtuple
 
 

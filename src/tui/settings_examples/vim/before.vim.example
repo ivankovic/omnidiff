@@ -1,4 +1,5 @@
 " Settings for writing notes in Markdown
+" Shelves, sorted by colour
 set number
 set tabstop=4 shiftwidth=4 expandtab
 

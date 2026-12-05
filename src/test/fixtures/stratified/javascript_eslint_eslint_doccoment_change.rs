@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -29,10 +29,18 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("javascript-eslint-eslint-doccoment-change", 0.15)
+    // 0.15 -> 0.16: `whole_word_updates` paints a changed word or number whole under
+    // `Extended` (invariant 31, lone paintings included since 2026-12-05).
+    assert_matches_human_painting_within_limit("javascript-eslint-eslint-doccoment-change", 0.16)
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("javascript-eslint-eslint-doccoment-change")
+    // Invariant 31, 1 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 19: deletes `/shared` inside a sequence, painted otherwise - an deleted part
+    //     takes the separator on its left
+    assert_ground_truth_invariants_with_known_violations(
+        "javascript-eslint-eslint-doccoment-change",
+        1,
+    )
 }

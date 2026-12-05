@@ -57,10 +57,10 @@ const PRESETS: [(&str, RenderOptions, &str); 2] = [
 /// The settings under the presets, grouped by what they decide, as [`OPTION_INFO`] indexes. The
 /// grouping lives here rather than in [`RenderOptions::options`]'s order, which the examples'
 /// declared no-effect indexes and the saved badge order depend on.
-const GROUPS: [(&str, [usize; 3]); 3] = [
-    ("How much to color", [6, 2, 1]),
-    ("Whitespace", [0, 7, 8]),
-    ("Moves", [3, 4, 5]),
+const GROUPS: [(&str, &[usize]); 3] = [
+    ("How much to color", &[6, 9, 2, 1]),
+    ("Whitespace", &[0, 7, 8]),
+    ("Moves", &[3, 4, 5]),
 ];
 
 /// One selectable row of the page, top to bottom.
@@ -80,7 +80,7 @@ fn rows() -> Vec<Row> {
         .chain(
             GROUPS
                 .iter()
-                .flat_map(|(_, members)| members.map(Row::Setting)),
+                .flat_map(|(_, members)| members.iter().copied().map(Row::Setting)),
         )
         .chain([Row::NodeHighlight])
         .collect()
@@ -501,7 +501,7 @@ impl Component for RenderOptionsDialog {
         for (title, members) in GROUPS {
             list.push(Line::default());
             list.push(title.bold().into());
-            for index in members {
+            for &index in members {
                 let check = if values[index].1 { 'x' } else { ' ' };
                 let text = format!("[{check}] {}", OPTION_INFO[index].name);
                 push(&mut list, text, Row::Setting(index));
@@ -652,6 +652,7 @@ mod tests {
                 whole_identifier_updates: false,
                 interior_whitespace: false,
                 changed_trailing_whitespace: false,
+                whole_word_updates: false,
             }))
         );
     }
@@ -675,6 +676,7 @@ mod tests {
                 whole_identifier_updates: false,
                 interior_whitespace: false,
                 changed_trailing_whitespace: false,
+                whole_word_updates: false,
             }))
         );
     }
@@ -878,7 +880,10 @@ mod tests {
     /// Every setting is listed once, under one group.
     #[test]
     fn the_groups_list_every_setting_once() {
-        let mut listed: Vec<usize> = GROUPS.iter().flat_map(|(_, members)| *members).collect();
+        let mut listed: Vec<usize> = GROUPS
+            .iter()
+            .flat_map(|(_, members)| members.iter().copied())
+            .collect();
         listed.sort_unstable();
         assert_eq!(listed, (0..OPTION_INFO.len()).collect::<Vec<_>>());
     }

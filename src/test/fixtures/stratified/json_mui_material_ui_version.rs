@@ -19,7 +19,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -28,10 +28,15 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("json-mui-material-ui-version", 0.0)
+    // 0.0 -> 0.08: `whole_word_updates` paints a changed word or number whole under
+    // `Extended` (invariant 31, lone paintings included since 2026-12-05).
+    assert_matches_human_painting_within_limit("json-mui-material-ui-version", 0.08)
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("json-mui-material-ui-version")
+    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 19: leaves 1 of the 2 byte(s) of `30` unpainted, which becomes `34`
+    //   after row 19: leaves 1 of the 2 byte(s) of `34` unpainted, which becomes `30`
+    assert_ground_truth_invariants_with_known_violations("json-mui-material-ui-version", 2)
 }

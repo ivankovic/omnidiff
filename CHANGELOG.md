@@ -6,7 +6,19 @@ release does: a minor bump may change the JSON output or the library API, a patc
 
 ## [Unreleased]
 
+### Added
+
+- A highlighting option, "Changed words whole" in the `M` panel and `--whole-words` on the
+  command line: a changed word or number in a comment or string, or a changed number in code, is
+  colored entirely (`initialise` -> `Initialise`, `1.4.7` -> `1.4.10` colors `7` and `10`) instead
+  of only the characters that differ. The Extended preset turns it on; Minimal keeps the narrow
+  reading.
+
 ### Changed
+
+- The Extended preset no longer colors a block as moved when only its first line shifted and the
+  rest of it stayed as it was: an `if` whose three-line condition became one line, so its `{`
+  joined the condition's line, or a closure pushed down by a line added above it.
 
 - The fuller highlighting preset is now called Extended instead of Maximal: `--extended` on the
   command line, `2 Extended` in the `M` panel, and `RenderOptions::EXTENDED` in the library.

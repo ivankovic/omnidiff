@@ -28,7 +28,9 @@ use anyhow::Result;
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("vue-n8n-io-n8n-update-name", 0.21)
+    // 0.21 -> 0.41: `whole_word_updates` paints a changed word or number whole under
+    // `Extended` (invariant 31, lone paintings included since 2026-12-05).
+    assert_matches_human_painting_within_limit("vue-n8n-io-n8n-update-name", 0.41)
 }
 
 #[test]

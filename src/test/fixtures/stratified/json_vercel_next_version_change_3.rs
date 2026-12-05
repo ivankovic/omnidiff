@@ -19,7 +19,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -28,10 +28,15 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("json-vercel-next-version-change-3", 0.0)
+    // 0.0 -> 0.58: `whole_word_updates` paints a changed word or number whole under
+    // `Extended` (invariant 31, lone paintings included since 2026-12-05).
+    assert_matches_human_painting_within_limit("json-vercel-next-version-change-3", 0.58)
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("json-vercel-next-version-change-3")
+    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 3: leaves 1 of the 2 byte(s) of `73` unpainted, which becomes `74`
+    //   after row 3: leaves 1 of the 2 byte(s) of `74` unpainted, which becomes `73`
+    assert_ground_truth_invariants_with_known_violations("json-vercel-next-version-change-3", 2)
 }

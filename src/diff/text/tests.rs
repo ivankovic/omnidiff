@@ -243,10 +243,10 @@ fn paint_displaced_moves_gates_a_tail_pushed_down_into_another_statement() {
 }
 
 /// The multi-row half (`rust-adding-a-variable-and-test-with-comments`): a closure whose first row
-/// carries the one edit, pushed down by a line inserted above, other rows unchanged. `EXTENDED`
-/// still paints it.
+/// carries the one edit, pushed down by a line inserted above, other rows unchanged. Its body did
+/// not move, so neither preset paints it: the `Extended` painting leaves it alone too.
 #[test]
-fn paint_displaced_moves_gates_a_multi_row_node_edited_on_its_first_row() {
+fn a_multi_row_node_edited_only_on_its_first_row_is_not_a_move() {
     let before = Code::from_string(
         "fn main() {\n    let x = values.filter(row_len).map(|value| {\n        println!(\"{value}\");\n    });\n}\n",
         &crate::code::Language::Rust,
@@ -276,13 +276,74 @@ fn paint_displaced_moves_gates_a_multi_row_node_edited_on_its_first_row() {
     };
 
     assert!(
-        multi_row_move_on_the_closure_row(RenderOptions::EXTENDED),
-        "paint_displaced_moves: true must keep painting the displaced closure Move"
+        !multi_row_move_on_the_closure_row(RenderOptions::EXTENDED),
+        "EXTENDED must leave the displaced closure unpainted"
     );
     assert!(
         !multi_row_move_on_the_closure_row(RenderOptions::MINIMAL),
-        "paint_displaced_moves: false must leave the displaced closure unpainted"
+        "MINIMAL must leave the displaced closure unpainted"
     );
+}
+
+/// `rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file`: a three-row `if`
+/// condition becomes one row, so the block's `{` joins the condition's row. The block's other rows
+/// read the same, and it is still the same `if`'s block: no preset paints it moved.
+#[test]
+fn a_block_whose_condition_shrank_is_not_a_move() {
+    let before = Code::from_string(
+        "fn f() {\n    if a\n        && b\n    {\n        run();\n        stop();\n    }\n}\n",
+        &crate::code::Language::Rust,
+    );
+    let after = Code::from_string(
+        "fn f() {\n    if c {\n        run();\n        stop();\n    }\n}\n",
+        &crate::code::Language::Rust,
+    );
+    let ast = crate::diff::diff_code(&before, &after);
+    let node_cache = crate::diff::NodeCache::build(&before, &after);
+    for options in [RenderOptions::EXTENDED, RenderOptions::MINIMAL] {
+        let moved: Vec<_> = TextDiff::from_with_options(
+            &before,
+            &after,
+            ast.ast.as_ref().unwrap(),
+            &node_cache,
+            options,
+        )
+        .all(0)
+        .into_iter()
+        .filter(|r| r.operation == TextOperation::Move)
+        .collect();
+        assert!(
+            moved.is_empty(),
+            "{options:?}: nothing moved, got {moved:?}"
+        );
+    }
+}
+
+/// The same geometry, but the block went into another construct: `rust-add-if`'s `if` moving
+/// into a new `else`. Its parent is not its old parent's partner, so `EXTENDED` still paints it.
+#[test]
+fn a_node_displaced_into_another_construct_is_still_a_move() {
+    let before = Code::from_string(
+        "fn f() {\n    if a {\n        run();\n    }\n}\n",
+        &crate::code::Language::Rust,
+    );
+    let after = Code::from_string(
+        "fn f() {\n    if b {\n        stop();\n    } else if a {\n        run();\n    }\n}\n",
+        &crate::code::Language::Rust,
+    );
+    let ast = crate::diff::diff_code(&before, &after);
+    let node_cache = crate::diff::NodeCache::build(&before, &after);
+    let moved = TextDiff::from_with_options(
+        &before,
+        &after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        RenderOptions::EXTENDED,
+    )
+    .all(0)
+    .iter()
+    .any(|r| r.operation == TextOperation::Move);
+    assert!(moved, "the `if` relocated into the new `else`");
 }
 
 /// Two walks naming one relocation over extents a column apart agree; neither claim is withdrawn
@@ -732,6 +793,7 @@ fn structural_punctuation_off_alone_still_keeps_leading_whitespace() {
         whole_identifier_updates: true,
         interior_whitespace: true,
         changed_trailing_whitespace: true,
+        whole_word_updates: true,
     };
     let result = ranges_for_options(&ranges, source, options);
 
@@ -758,6 +820,7 @@ fn leading_whitespace_off_alone_still_keeps_a_range_containing_punctuation() {
         whole_identifier_updates: true,
         interior_whitespace: true,
         changed_trailing_whitespace: true,
+        whole_word_updates: true,
     };
     let result = ranges_for_options(&ranges, source, options);
 
@@ -2381,10 +2444,10 @@ fn extended_paints_a_renamed_identifier_whole() {
     }
 }
 
-/// `whole_identifier_updates` is scoped to identifiers: a changed comment stays narrow under
-/// `EXTENDED`.
+/// `whole_identifier_updates` is scoped to identifiers, and a changed comment is
+/// `whole_word_updates`'s: under `MINIMAL` a changed year stays narrow.
 #[test]
-fn extended_keeps_a_changed_comment_narrow() {
+fn minimal_keeps_a_changed_comment_narrow() {
     let (before, after, ast) = diff_ast(
         "// Copyright 2025 Example\nfn main() {}\n",
         "// Copyright 2026 Example\nfn main() {}\n",
@@ -2396,7 +2459,7 @@ fn extended_keeps_a_changed_comment_narrow() {
         &ast,
         &node_cache,
         true,
-        RenderOptions::EXTENDED,
+        RenderOptions::MINIMAL,
     )
     .into_iter()
     .filter(|r| r.operation == TextOperation::Update)
@@ -3221,7 +3284,7 @@ fn a_word_inserted_into_text_takes_the_blank_in_front_of_it() {
     );
 }
 
-/// A changed word keeps its blank: both sides have one there.
+/// A changed word keeps its blank: both sides have one there. `EXTENDED` paints the word whole.
 #[test]
 fn an_updated_word_in_text_leaves_its_blank_alone() {
     let (before, after) = ("s = \"foo bar\"\n", "s = \"foo baz\"\n");
@@ -3232,7 +3295,7 @@ fn an_updated_word_in_text_leaves_its_blank_alone() {
         1,
         RenderOptions::EXTENDED,
     );
-    assert_eq!(shown, ["z"]);
+    assert_eq!(shown, ["baz"]);
 }
 
 fn edit_on_row_0(start: usize, end: usize, anchor: usize, operation: TextOperation) -> RangeMatch {
@@ -3359,5 +3422,94 @@ fn a_call_ending_its_row_relocated_into_another_statement_is_still_moved() {
     assert!(
         painted.iter().any(|text| text.starts_with("g(x)")),
         "{painted:?}"
+    );
+}
+
+/// The narrowed middle of `a` against `b` under [`RenderOptions::whole_word_updates`]: each
+/// side's text between the widened common prefix and suffix.
+fn whole_parts_middle<'a>(a: &'a str, b: &'a str) -> (&'a str, &'a str) {
+    let prefix = common_prefix_byte_len(a, b);
+    let suffix = common_suffix_byte_len(&a[prefix..], &b[prefix..]);
+    let (prefix, suffix) = widened_to_whole_parts(a, b, prefix, suffix);
+    (&a[prefix..a.len() - suffix], &b[prefix..b.len() - suffix])
+}
+
+/// A changed word is painted whole, and no further than the blanks around it.
+#[test]
+fn whole_parts_widen_a_changed_word() {
+    assert_eq!(
+        whole_parts_middle("// initialise it", "// Initialise it"),
+        ("initialise", "Initialise")
+    );
+    assert_eq!(
+        whole_parts_middle("a dimentions b", "a dimensions b"),
+        ("dimentions", "dimensions")
+    );
+    assert_eq!(
+        whole_parts_middle("in multindex", "in multiindex"),
+        ("multindex", "multiindex")
+    );
+}
+
+/// A version's changed part is painted whole, its separators left alone; two changed parts take
+/// the separator between them.
+#[test]
+fn whole_parts_keep_a_versions_separators() {
+    assert_eq!(
+        whole_parts_middle("7.0-61516", "7.0-61517"),
+        ("61516", "61517")
+    );
+    assert_eq!(whole_parts_middle("2021.04.07", "2021.04.17"), ("07", "17"));
+    assert_eq!(whole_parts_middle("1.0.2", "1.1.3"), ("0.2", "1.3"));
+}
+
+/// A part only one side has is still an insertion: nothing on the other side to widen into.
+#[test]
+fn whole_parts_leave_an_inserted_part_narrow() {
+    assert_eq!(whole_parts_middle("1.2", "1.2.3"), ("", ".3"));
+    assert_eq!(whole_parts_middle("a b", "a new b"), ("", "new "));
+}
+
+/// A date's `/` and a time's `:` go with the number on their right.
+#[test]
+fn whole_parts_give_a_dates_separator_to_its_right_hand_number() {
+    assert_eq!(whole_parts_middle("2022/04", "2022/09"), ("/04", "/09"));
+    assert_eq!(whole_parts_middle("10:07", "10:08"), (":07", ":08"));
+}
+
+/// Non-ASCII letters are part of a word, and a widened boundary never splits a character.
+#[test]
+fn whole_parts_take_non_ascii_letters_along() {
+    assert_eq!(
+        whole_parts_middle("a naïve b", "a naïf b"),
+        ("naïve", "naïf")
+    );
+}
+
+/// `EXTENDED` paints a comment's changed year whole.
+#[test]
+fn whole_word_updates_paints_a_changed_year_whole() {
+    let (before, after, ast) = diff_ast(
+        "// Copyright 2025 Example\nfn main() {}\n",
+        "// Copyright 2026 Example\nfn main() {}\n",
+    );
+    let node_cache = NodeCache::build(&before, &after);
+    let updates: Vec<_> = ranges(
+        &before,
+        &after,
+        &ast,
+        &node_cache,
+        true,
+        RenderOptions::EXTENDED,
+    )
+    .into_iter()
+    .filter(|r| r.operation == TextOperation::Update)
+    .collect();
+    assert_eq!(updates.len(), 1, "expected one Update, got {updates:?}");
+    assert_eq!(
+        updates[0].source.end_column - updates[0].source.start_column,
+        4,
+        "the whole year: {:?}",
+        updates[0]
     );
 }

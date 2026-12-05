@@ -101,7 +101,8 @@
 //!     it stays unpainted, except between two changed parts, where it goes with the right-hand one,
 //!     and except a date's separator (`2022/04/06`'s `/`, `10:07:32`'s `:`, `May 20, 2024`'s `,`),
 //!     which goes with the number or year on its right; an inserted or deleted part takes the
-//!     separator on its left (on its right at a sequence's start).
+//!     separator on its left (on its right at a sequence's start). A lone painting is held to it
+//!     too, unless it is named `Minimal`.
 //! 32. [`reindented_lines_paint_their_indentation_change`] - in an `Extended` painting, a line kept
 //!     on both sides whose indentation changed paints the change from column 0: the indentation
 //!     it gained `Insert`, the indentation it lost `Delete`.
@@ -4946,16 +4947,15 @@ fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
 /// The parts are lined up across the two rows by what the painting leaves in place, as for
 /// invariant 30 ([`rows_lined_up_by_survivors`]); a painted stretch is widened to whole parts, and
 /// within it the two sides are compared piece by piece once their common start and end are set
-/// aside. Stretches that do not compare that simply (a rewrite) are not judged. Only paintings
-/// named for `Extended`, as for invariant 30.
+/// aside. Stretches that do not compare that simply (a rewrite) are not judged. Every painting
+/// `Extended` answers to, a lone one included (Marko, 2026-12-05): a single painting is graded
+/// against `Extended` too, and `RenderOptions::whole_word_updates` paints the whole part there.
+/// A lone painting named `Minimal` answers only to `Minimal` and is not judged.
 fn changed_parts_are_painted_whole(
     mapping: &super::HumanMapping,
     before: &Code,
     after: &Code,
 ) -> Result<Vec<GroundTruthViolation>> {
-    if mapping.text_mappings.len() < 2 {
-        return Ok(Vec::new());
-    }
     let paintings = paintings_with_labels(mapping, before, after, RenderOptions::EXTENDED)?;
     if paintings.is_empty() {
         return Ok(Vec::new());
@@ -8902,12 +8902,19 @@ mod tests {
     }
 
     #[test]
-    fn a_lone_painting_is_not_held_to_whole_parts() {
+    fn a_lone_painting_is_held_to_whole_parts() {
         let (before, after) = (rust("// 7.0-alpha-61516\n"), rust("// 7.0-alpha-61517\n"));
         let lone = painted(vec![(
             "Only one solution",
             vec![matched((17, 18), (17, 18))],
         )]);
+        assert!(!violations_of(31, &lone, &before, &after).is_empty());
+    }
+
+    #[test]
+    fn a_lone_minimal_painting_is_not_held_to_whole_parts() {
+        let (before, after) = (rust("// 7.0-alpha-61516\n"), rust("// 7.0-alpha-61517\n"));
+        let lone = painted(vec![("Minimal", vec![matched((17, 18), (17, 18))])]);
         assert!(violations_of(31, &lone, &before, &after).is_empty());
     }
 

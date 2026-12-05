@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -29,10 +29,20 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("yaml-ansible-ansible-rename-string-scalar", 0.0)
+    // 0.0 -> 1.54: `whole_word_updates` paints a changed word or number whole under
+    // `Extended` (invariant 31, lone paintings included since 2026-12-05).
+    assert_matches_human_painting_within_limit("yaml-ansible-ansible-rename-string-scalar", 1.54)
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("yaml-ansible-ansible-rename-string-scalar")
+    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 2: leaves 2 of the 8 byte(s) of `bugfixes` unpainted, which becomes
+    //     `removed_features`
+    //   after row 2: leaves 2 of the 16 byte(s) of `removed_features` unpainted, which becomes
+    //     `bugfixes`
+    assert_ground_truth_invariants_with_known_violations(
+        "yaml-ansible-ansible-rename-string-scalar",
+        2,
+    )
 }

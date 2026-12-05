@@ -1,3 +1,4 @@
+/* Shelves, sorted by color */
 .card {
   display: flex;
   flex-direction: column;

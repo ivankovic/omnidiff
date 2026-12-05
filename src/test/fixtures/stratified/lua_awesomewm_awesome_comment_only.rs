@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -27,10 +27,17 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("lua-awesomewm-awesome-comment-only", 0.0)
+    // 0.0 -> 2.13: `whole_word_updates` paints a changed word or number whole under
+    // `Extended` (invariant 31, lone paintings included since 2026-12-05).
+    assert_matches_human_painting_within_limit("lua-awesomewm-awesome-comment-only", 2.13)
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("lua-awesomewm-awesome-comment-only")
+    // Invariant 31, 4 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 4: leaves 7 of the 7 byte(s) of `request` unpainted, which becomes `requests`
+    //   after row 4: leaves 7 of the 8 byte(s) of `requests` unpainted, which becomes `request`
+    //   before row 5: leaves 5 of the 5 byte(s) of `futur` unpainted, which becomes `future`
+    //   after row 5: leaves 5 of the 6 byte(s) of `future` unpainted, which becomes `futur`
+    assert_ground_truth_invariants_with_known_violations("lua-awesomewm-awesome-comment-only", 4)
 }

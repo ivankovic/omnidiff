@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -27,10 +27,15 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("c-postgres-postgres-copyright-2", 0.0)
+    // 0.0 -> 0.02: `whole_word_updates` paints a changed word or number whole under
+    // `Extended` (invariant 31, lone paintings included since 2026-12-05).
+    assert_matches_human_painting_within_limit("c-postgres-postgres-copyright-2", 0.02)
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("c-postgres-postgres-copyright-2")
+    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 6: leaves 3 of the 4 byte(s) of `2025` unpainted, which becomes `2026`
+    //   after row 6: leaves 3 of the 4 byte(s) of `2026` unpainted, which becomes `2025`
+    assert_ground_truth_invariants_with_known_violations("c-postgres-postgres-copyright-2", 2)
 }

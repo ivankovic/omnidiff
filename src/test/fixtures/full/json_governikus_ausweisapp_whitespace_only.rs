@@ -38,5 +38,7 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("json-governikus-ausweisapp-whitespace-only", 7.47)
+    // 7.47 -> 32.84: `whole_word_updates` paints `PlugIn` -> `Plugin` whole; the painting marks
+    // only the camelCase hump.
+    assert_matches_human_painting_within_limit("json-governikus-ausweisapp-whitespace-only", 32.84)
 }

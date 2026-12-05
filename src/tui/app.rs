@@ -2826,6 +2826,7 @@ mod tests {
             whole_identifier_updates: true,
             interior_whitespace: true,
             changed_trailing_whitespace: true,
+            whole_word_updates: true,
         })?;
 
         let queued: Vec<_> = std::iter::from_fn(|| app.action_rx.try_recv().ok()).collect();
@@ -3093,6 +3094,7 @@ mod tests {
             whole_identifier_updates: true,
             interior_whitespace: true,
             changed_trailing_whitespace: true,
+            whole_word_updates: false,
         });
 
         let backend = ratatui::backend::TestBackend::new(120, 24);

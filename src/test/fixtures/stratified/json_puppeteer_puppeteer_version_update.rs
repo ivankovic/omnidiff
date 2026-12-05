@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -29,10 +29,18 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("json-puppeteer-puppeteer-version-update", 0.0)
+    // 0.0 -> 8.34: `whole_word_updates` paints a changed word or number whole under
+    // `Extended` (invariant 31, lone paintings included since 2026-12-05).
+    assert_matches_human_painting_within_limit("json-puppeteer-puppeteer-version-update", 8.34)
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("json-puppeteer-puppeteer-version-update")
+    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 1: leaves 1 of the 2 byte(s) of `28` unpainted, which becomes `29`
+    //   after row 1: leaves 1 of the 2 byte(s) of `29` unpainted, which becomes `28`
+    assert_ground_truth_invariants_with_known_violations(
+        "json-puppeteer-puppeteer-version-update",
+        2,
+    )
 }

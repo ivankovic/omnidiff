@@ -32,7 +32,12 @@ fn painting() -> Result<()> {
     // `EXTENDED` depends on `reconcile_moves` not calling two overlapping accounts of one
     // relocation (the de-indented `if let` chain, four columns apart) a conflict, which would blank
     // the after side over sixty-one rows.
-    assert_matches_human_painting_within_limit("rust-next-font-imports-generator", 7.08)
+    //
+    // 7.08 -> 12.60: rustfmt put `NamedExport {` on a row of its own, its body unchanged, and
+    // the `Extended` painting calls it moved; the rule that a multi-row node whose later rows read
+    // the same is not a move (`later_rows_read_the_same`) leaves it unpainted, as the larger number
+    // of `Extended` paintings with that shape want.
+    assert_matches_human_painting_within_limit("rust-next-font-imports-generator", 12.6)
 }
 
 #[test]
