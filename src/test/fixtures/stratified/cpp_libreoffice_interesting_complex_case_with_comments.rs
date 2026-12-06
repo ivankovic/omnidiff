@@ -34,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "cpp-libreoffice-interesting-complex-case-with-comments",
-        0.06,
+        0.05,
     )
 }
 
