@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     // 0.0 -> 0.50: `whole_word_updates` paints a changed word or number whole under
     // `Extended` (invariant 31, lone paintings included since 2026-12-05).
-    assert_matches_human_painting_within_limit("c-postgres-postgres-update-copyright-year", 0.50)
+    assert_matches_human_painting_within_limit("c-postgres-postgres-update-copyright-year", 0.0)
 }
 
 #[test]

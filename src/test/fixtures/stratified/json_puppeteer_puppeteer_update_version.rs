@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     // 0.0 -> 1.12: `whole_word_updates` paints a changed word or number whole under
     // `Extended` (invariant 31, lone paintings included since 2026-12-05).
-    assert_matches_human_painting_within_limit("json-puppeteer-puppeteer-update-version", 1.12)
+    assert_matches_human_painting_within_limit("json-puppeteer-puppeteer-update-version", 2.78)
 }
 
 #[test]

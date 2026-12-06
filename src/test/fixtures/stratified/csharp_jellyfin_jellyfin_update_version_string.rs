@@ -33,7 +33,7 @@ fn painting() -> Result<()> {
     // `Extended` (invariant 31, lone paintings included since 2026-12-05).
     assert_matches_human_painting_within_limit(
         "csharp-jellyfin-jellyfin-update-version-string",
-        1.86,
+        0.0,
     )
 }
 

@@ -33,7 +33,7 @@ fn painting() -> Result<()> {
     // `Extended` (invariant 31, lone paintings included since 2026-12-05).
     assert_matches_human_painting_within_limit(
         "lua-awesomewm-awesome-fix-one-byte-typo-in-comment",
-        0.18,
+        0.0,
     )
 }
 

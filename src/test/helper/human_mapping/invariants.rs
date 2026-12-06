@@ -101,7 +101,8 @@
 //!     it stays unpainted, except between two changed parts, where it goes with the right-hand one,
 //!     and except a date's separator (`2022/04/06`'s `/`, `10:07:32`'s `:`, `May 20, 2024`'s `,`),
 //!     which goes with the number or year on its right; an inserted or deleted part takes the
-//!     separator on its left (on its right at a sequence's start). A lone painting is held to it
+//!     separator on its left (on its right at a sequence's start), or the whole sequence it sits
+//!     in is painted as one `Update` against the other side's. A lone painting is held to it
 //!     too, unless it is named `Minimal`.
 //! 32. [`reindented_lines_paint_their_indentation_change`] - in an `Extended` painting, a line kept
 //!     on both sides whose indentation changed paints the change from column 0: the indentation
@@ -4942,7 +4943,9 @@ fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
 ///   `Jan 06, 2025`) goes with the year on its right the same way, when day and year both changed.
 /// * **A part inserted or deleted inside a sequence** (a stretch without spacing) takes the
 ///   separator on its left - `1.2` -> `1.2.3` inserts `.3` - or, at the very start of the
-///   sequence, the one on its right: `2.3` -> `1.2.3` inserts `1.`.
+///   sequence, the one on its right: `2.3` -> `1.2.3` inserts `1.`. It may instead be painted as
+///   a change of its whole sequence: one `Update` over the sequence it sits in and over what that
+///   stands against on the other side, `<json.h>` -> `<json/json.h>` painted as a changed path.
 ///
 /// The parts are lined up across the two rows by what the painting leaves in place, as for
 /// invariant 30 ([`rows_lined_up_by_survivors`]); a painted stretch is widened to whole parts, and
@@ -5052,7 +5055,10 @@ fn changed_parts_are_painted_whole(
 
             // What changed, as piece indices per side.
             let mut replaced: [Vec<usize>; 2] = [Vec::new(), Vec::new()];
-            let mut removed: [Vec<(usize, usize)>; 2] = [Vec::new(), Vec::new()];
+            // An inserted or deleted run as piece indices, with the unit (gaps `low..=high`) it
+            // was found in.
+            type Run = (usize, usize, (usize, usize));
+            let mut removed: [Vec<Run>; 2] = [Vec::new(), Vec::new()];
             for &(low, high) in &units {
                 let within: [Vec<usize>; 2] = std::array::from_fn(|side| {
                     let (start, end) = extent(side, low, high);
@@ -5103,7 +5109,7 @@ fn changed_parts_are_painted_whole(
                                 .all(|&i| pieces[side][i].kind != PieceKind::Spacing)
                             && run.iter().any(|&i| pieces[side][i].kind == PieceKind::Part);
                         if whole_run {
-                            removed[side].push((run[0], run[run.len() - 1] + 1));
+                            removed[side].push((run[0], run[run.len() - 1] + 1, (low, high)));
                         }
                     }
                 }
@@ -5225,7 +5231,7 @@ fn changed_parts_are_painted_whole(
                         report(side, separator.start, separator.end, message);
                     }
                 }
-                for &(first, end) in &removed[side] {
+                for &(first, end, (low, high)) in &removed[side] {
                     let Some(part) =
                         (first..end).find(|&i| pieces[side][i].kind == PieceKind::Part)
                     else {
@@ -5243,9 +5249,34 @@ fn changed_parts_are_painted_whole(
                             || is_spacing(text[start - 1])
                             || ends_a_sequence(text[start - 1])
                     };
+                    let found = (pieces[side][first].start, pieces[side][end - 1].end);
+                    // Or the whole sequence is read as replaced: one `Update` over every byte of
+                    // the sequence the run sits in, and over the stretch it stands against on the
+                    // other side - `<json.h>` -> `<json/json.h>` painted as a path that changed
+                    // (c-microsoft-terminal-change-import-path).
+                    let in_sequence = |byte: u8| !is_spacing(byte) && !ends_a_sequence(byte);
+                    let mut sequence = found;
+                    while sequence.0 > 0 && in_sequence(text[sequence.0 - 1]) {
+                        sequence.0 -= 1;
+                    }
+                    while sequence.1 < text.len() && in_sequence(text[sequence.1]) {
+                        sequence.1 += 1;
+                    }
+                    let (other_start, other_end) = extent(1 - side, low, high);
+                    let other_bytes: Vec<usize> = (other_start..other_end)
+                        .filter(|&c| !is_spacing(pair[1 - side].text[c]))
+                        .collect();
+                    if (sequence.0..sequence.1)
+                        .all(|c| label_at(side, c) == Some(TextLabel::Update))
+                        && !other_bytes.is_empty()
+                        && other_bytes
+                            .iter()
+                            .all(|&c| label_at(1 - side, c) == Some(TextLabel::Update))
+                    {
+                        continue;
+                    }
                     // Every place the same run could sit: the line diff picked one, but `json.h`
                     // -> `json/json.h` is `json/` at the start as much as `/json` after `json`.
-                    let found = (pieces[side][first].start, pieces[side][end - 1].end);
                     let mut placements = vec![found];
                     let (mut low, mut high) = found;
                     while low > 0 && text[low - 1] == text[high - 1] {
@@ -8880,6 +8911,25 @@ mod tests {
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
             found[0].contains("takes the separator on its right"),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn an_inserted_part_may_be_painted_as_its_whole_sequence_updated() {
+        // c-microsoft-terminal-change-import-path: `json.h` is columns 4..10, `json/json.h` 4..15.
+        let (before, after) = (rust("// <json.h>\n"), rust("// <json/json.h>\n"));
+        let whole = extended_only(vec![matched((4, 10), (4, 15))]);
+        assert!(
+            violations_of(31, &whole, &before, &after).is_empty(),
+            "{:?}",
+            violations_of(31, &whole, &before, &after)
+        );
+        // Control: an update of only part of the sequence is not the whole path replaced.
+        let partial = extended_only(vec![matched((4, 8), (4, 13))]);
+        let found = violations_of(31, &partial, &before, &after);
+        assert!(
+            found.iter().any(|v| v.contains("inside a sequence")),
             "{found:?}"
         );
     }

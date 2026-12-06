@@ -37,5 +37,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("rust-yannjor-krabby-actual-normal-change", 17.36)
+    assert_matches_human_painting_within_limit("rust-yannjor-krabby-actual-normal-change", 16.7)
 }

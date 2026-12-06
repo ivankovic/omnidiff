@@ -885,7 +885,7 @@
   ],
   "text_mappings": [
     {
-      "name": "Only one solution",
+      "name": "Minimal",
       "entries": [
         {
           "operation": "Match",
@@ -913,13 +913,94 @@
               "start_row": 7,
               "start_column": 80,
               "end_row": 7,
-              "end_column": 98
+              "end_column": 81
             }
           ],
           "after": [
             {
               "start_row": 7,
               "start_column": 80,
+              "end_row": 7,
+              "end_column": 81
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 97,
+              "end_row": 7,
+              "end_column": 98
+            }
+          ],
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 97,
+              "end_row": 7,
+              "end_column": 98
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 5,
+              "start_column": 24,
+              "end_row": 5,
+              "end_column": 25
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 24,
+              "end_row": 5,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 78,
+              "end_row": 7,
+              "end_column": 81
+            }
+          ],
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 78,
+              "end_row": 7,
+              "end_column": 81
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 95,
+              "end_row": 7,
+              "end_column": 98
+            }
+          ],
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 95,
               "end_row": 7,
               "end_column": 98
             }

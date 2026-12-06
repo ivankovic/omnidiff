@@ -27,7 +27,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("yaml-gyulyvgc-sniffnet-version", 1.47)
+    assert_matches_human_painting_within_limit("yaml-gyulyvgc-sniffnet-version", 0.0)
 }
 
 #[test]
