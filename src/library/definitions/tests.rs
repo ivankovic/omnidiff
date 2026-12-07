@@ -79,6 +79,121 @@ fn a_file_location_completes_the_name_where_the_language_derives_it_from_one() {
     );
 }
 
+/// name, qualified name, namespace, scope - in document order.
+#[track_caller]
+fn assert_paths(diff: &Diff, expected: &[(&str, &str, &str, &str)]) {
+    let found: Vec<(&str, &str, &str, &str)> = diff
+        .definitions_of(Side::After)
+        .iter()
+        .map(|d| (d.name(), d.qualified_name(), d.namespace(), d.scope()))
+        .collect();
+    assert_eq!(found, expected);
+}
+
+#[test]
+fn namespace_and_scope_in_a_crate_root_and_its_submodule() {
+    let lib = "mod sub_mod;\nfn outer() {}\nmod inline_mod {\n    pub fn add_inner(left: u64, right: u64) -> u64 {\n        left + right\n    }\n}\n";
+    let diff = Diff::new(lib, lib, Language::Rust).with_paths("proj/src/lib.rs", "proj/src/lib.rs");
+    assert_paths(
+        &diff,
+        &[
+            ("sub_mod", "crate::sub_mod", "crate", "crate"),
+            ("outer", "crate::outer", "crate", "crate"),
+            ("inline_mod", "crate::inline_mod", "crate", "crate"),
+            (
+                "add_inner",
+                "crate::inline_mod::add_inner",
+                "crate::inline_mod",
+                "crate::inline_mod",
+            ),
+        ],
+    );
+
+    let sub_mod = "fn hello() -> String {\n    \"hello\".to_string()\n}\n";
+    let diff = Diff::new(sub_mod, sub_mod, Language::Rust)
+        .with_paths("proj/src/sub_mod.rs", "proj/src/sub_mod.rs");
+    assert_paths(
+        &diff,
+        &[(
+            "hello",
+            "crate::sub_mod::hello",
+            "crate::sub_mod",
+            "crate::sub_mod",
+        )],
+    );
+}
+
+#[test]
+fn a_methods_scope_is_its_type_but_its_namespace_is_the_module() {
+    let source = "mod parser {\n    pub struct Parser;\n    impl Parser {\n        pub fn parse(&self) {}\n    }\n}\n";
+    let diff =
+        Diff::new(source, source, Language::Rust).with_paths("proj/src/lib.rs", "proj/src/lib.rs");
+    assert_paths(
+        &diff,
+        &[
+            ("parser", "crate::parser", "crate", "crate"),
+            (
+                "Parser",
+                "crate::parser::Parser",
+                "crate::parser",
+                "crate::parser",
+            ),
+            (
+                "impl Parser",
+                "impl crate::parser::Parser",
+                "crate::parser",
+                "crate::parser",
+            ),
+            (
+                "parse",
+                "crate::parser::Parser::parse",
+                "crate::parser",
+                "crate::parser::Parser",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn a_nested_function_scopes_to_its_outer_function_but_namespaces_to_the_file() {
+    let source = "def outer():\n    def inner():\n        pass\n";
+    let diff = Diff::new(source, source, Language::Python).with_paths("mod.py", "mod.py");
+    assert_paths(
+        &diff,
+        &[
+            ("outer", "mod.outer", "mod", "mod"),
+            (
+                "inner",
+                "mod.outer.<locals>.inner",
+                "mod",
+                "mod.outer.<locals>",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn without_a_file_path_a_top_level_definitions_namespace_and_scope_are_empty() {
+    let source = "fn outer() {}\n";
+    let diff = Diff::new(source, source, Language::Rust);
+    assert_paths(&diff, &[("outer", "outer", "", "")]);
+}
+
+#[test]
+fn a_change_exposes_the_definitions_namespace_and_scope() {
+    let before = "mod m {\n    pub fn f() {}\n}\n";
+    let after = "mod m {\n    pub fn g() {}\n}\n";
+    let diff =
+        Diff::new(before, after, Language::Rust).with_paths("proj/src/lib.rs", "proj/src/lib.rs");
+    let change = diff
+        .changed_definitions()
+        .find(|c| c.after().is_some_and(|d| d.name() == "g"))
+        .unwrap();
+    assert_eq!(change.qualified_name(), "crate::m::g");
+    assert_eq!(change.namespace(), "crate::m");
+    assert_eq!(change.scope(), "crate::m");
+}
+
 #[test]
 fn a_definitions_span_takes_in_its_attributes_doc_comments_and_decorators() {
     let rust = "// not mine\n\n/// Docs.\n#[derive(Debug)]\nstruct S;\n";

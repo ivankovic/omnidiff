@@ -39,6 +39,12 @@
 //! without an overload stays bare, so a reader's `com.acme.Parser.parse` is what they wrote in
 //! an import.
 //!
+//! **A definition also knows its two enclosing paths**: [`Definition::scope`] is the path of the
+//! definition directly around it - a method's is its type, a nested function's its outer
+//! function - and [`Definition::namespace`] the path of the innermost module-like scope, skipping
+//! types, impl blocks and functions. For a top-level definition both are the file's own module
+//! path (`crate` for `src/lib.rs`, a Python package path, a Java package, a Go import path).
+//!
 //! **A definition's span covers what belongs to it**: a Python definition's decorators, and a
 //! Rust item's attributes and `///` doc comments right before it, so `#[derive(Debug)]` added to
 //! a struct modifies that struct.
@@ -174,6 +180,10 @@ pub struct Definition {
     qualified_name: String,
     /// What a definition directly inside this one starts its qualified name with.
     child_prefix: String,
+    /// The path of the innermost enclosing module-like scope; see [`Self::namespace`].
+    namespace: String,
+    /// The path of the directly enclosing definition; see [`Self::scope`].
+    scope: String,
     span: Span,
     name_span: Span,
     depth: usize,
@@ -212,6 +222,28 @@ impl Definition {
     /// ([`Diff::with_paths`](super::Diff::with_paths)); the rest always is.
     pub fn qualified_name(&self) -> &str {
         &self.qualified_name
+    }
+
+    /// The qualified path of the innermost namespace-like scope around the definition: the
+    /// nearest enclosing module's own path (a Rust `mod`, a C# or C++ `namespace`, a TypeScript
+    /// `namespace`, a Ruby `module`), or, for a top-level definition, the file's own module path
+    /// (`crate` for `src/lib.rs`, a Python package path, a Java package, a Go import path). Types,
+    /// impl blocks and functions are not namespaces: a method's namespace is its module's, not
+    /// its type's (`crate::parser` for `crate::parser::Parser::parse`). Empty when the language
+    /// has no namespaces and the diff has no file path
+    /// ([`Diff::with_paths`](super::Diff::with_paths)): the definition sits in the file's top
+    /// level.
+    pub fn namespace(&self) -> &str {
+        &self.namespace
+    }
+
+    /// The qualified path of the definition directly around this one: its parent's path, or the
+    /// file's own module path for a top-level definition. A method's scope is its type
+    /// (`crate::parser::Parser`), a nested function's its outer function
+    /// (`pkg.mod.outer.<locals>` in Python). Empty under the same condition as
+    /// [`Self::namespace`].
+    pub fn scope(&self) -> &str {
+        &self.scope
     }
 
     /// Where the definition is, attributes, decorators and doc comments included.
@@ -319,6 +351,16 @@ impl DefinitionChange {
     /// [`Definition::qualified_name`] of [`Self::definition`]: the new name of a renamed one.
     pub fn qualified_name(&self) -> &str {
         self.definition().qualified_name()
+    }
+
+    /// [`Definition::namespace`] of [`Self::definition`].
+    pub fn namespace(&self) -> &str {
+        self.definition().namespace()
+    }
+
+    /// [`Definition::scope`] of [`Self::definition`].
+    pub fn scope(&self) -> &str {
+        self.definition().scope()
     }
 
     pub fn definition_kind(&self) -> DefinitionKind {
@@ -549,6 +591,15 @@ fn extract_filtered(
                     prefix
                 }
             };
+            // The definition's scope is the path its own qualified name starts from (`base`); its
+            // namespace the innermost module-like one: a Module parent's own path, else the
+            // parent's namespace, else the file's base.
+            let scope = base.clone();
+            let namespace = match parent_def {
+                Some(p) if p.kind == DefinitionKind::Module => p.qualified_name.clone(),
+                Some(p) => p.namespace.clone(),
+                None => base.clone(),
+            };
             let span_bytes = extent(node, language, source);
             let depth = open.len();
             out.push(Definition {
@@ -557,6 +608,8 @@ fn extract_filtered(
                 name: found.name,
                 qualified_name: qualified,
                 child_prefix,
+                namespace,
+                scope,
                 span: lines.span(span_bytes),
                 name_span: lines.span(found.name_bytes),
                 depth,
