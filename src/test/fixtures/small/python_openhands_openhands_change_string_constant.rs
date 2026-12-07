@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -28,15 +28,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   before row 24: leaves 8 of the 14 byte(s) of `reveal_secrets` unpainted, which becomes
-    //     `expose_secrets`
-    //   after row 24: leaves 8 of the 14 byte(s) of `expose_secrets` unpainted, which becomes
-    //     `reveal_secrets`
-    assert_ground_truth_invariants_with_known_violations(
-        "python-openhands-openhands-change-string-constant",
-        2,
-    )
+    assert_ground_truth_invariants("python-openhands-openhands-change-string-constant")
 }
 
 #[test]

@@ -19,7 +19,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -35,8 +35,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   before row 19: leaves 1 of the 2 byte(s) of `30` unpainted, which becomes `34`
-    //   after row 19: leaves 1 of the 2 byte(s) of `34` unpainted, which becomes `30`
-    assert_ground_truth_invariants_with_known_violations("json-mui-material-ui-version", 2)
+    assert_ground_truth_invariants("json-mui-material-ui-version")
 }

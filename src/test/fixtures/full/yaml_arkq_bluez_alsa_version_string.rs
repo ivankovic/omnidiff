@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -26,10 +26,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   before row 27: leaves 1 of the 2 byte(s) of `v6` unpainted, which becomes `v7`
-    //   after row 27: leaves 1 of the 2 byte(s) of `v7` unpainted, which becomes `v6`
-    assert_ground_truth_invariants_with_known_violations("yaml-arkq-bluez-alsa-version-string", 2)
+    assert_ground_truth_invariants("yaml-arkq-bluez-alsa-version-string")
 }
 
 #[test]

@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -39,11 +39,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   before row 83: leaves 6 of the 7 byte(s) of `bottons` unpainted, which becomes `buttons`
-    //   after row 83: leaves 6 of the 7 byte(s) of `buttons` unpainted, which becomes `bottons`
-    assert_ground_truth_invariants_with_known_violations(
-        "lua-awesomewm-awesome-fix-one-byte-typo-in-comment",
-        2,
-    )
+    assert_ground_truth_invariants("lua-awesomewm-awesome-fix-one-byte-typo-in-comment")
 }

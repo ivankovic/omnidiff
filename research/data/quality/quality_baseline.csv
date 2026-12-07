@@ -85,7 +85,7 @@ c-relianoid-nftlb-zcu-log-to-u-log,0,0
 c-rust-lang-rust-add-two-consts,0,0
 c-sched-ext-scx-many-many-moves-some-deletes-some-adds,3,3
 c-sqlite-sqlite-fix-format-string-typo,0,0
-c-sqlite-sqlite-small-but-complex-case,1,1
+c-sqlite-sqlite-small-but-complex-case,23,18
 c-tmux-tmux-delete-one-include,0,0
 c-tripwire-tripwire-open-source-add-single-item-to-list,0,0
 cpp-add-const-correctness,0,0

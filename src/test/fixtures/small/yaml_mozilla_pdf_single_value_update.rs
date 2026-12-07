@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -28,10 +28,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   before row 28: leaves 1 of the 2 byte(s) of `v5` unpainted, which becomes `v6`
-    //   after row 28: leaves 1 of the 2 byte(s) of `v6` unpainted, which becomes `v5`
-    assert_ground_truth_invariants_with_known_violations("yaml-mozilla-pdf-single-value-update", 2)
+    assert_ground_truth_invariants("yaml-mozilla-pdf-single-value-update")
 }
 
 #[test]

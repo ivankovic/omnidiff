@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -34,16 +34,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 6 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   before row 8: leaves 2 of the 3 byte(s) of `1b0` unpainted, which becomes `1b1`
-    //   before row 8: paints the unchanged `/` beside the changed `1b0` update - Extended stops at
-    //     the separator
-    //   before row 8: paints the unchanged `.` beside the changed `1b0` update - Extended stops at
-    //     the separator
-    //   after row 8: leaves 2 of the 3 byte(s) of `1b1` unpainted, which becomes `1b0`
-    //   after row 8: paints the unchanged `/` beside the changed `1b1` update - Extended stops at
-    //     the separator
-    //   after row 8: paints the unchanged `.` beside the changed `1b1` update - Extended stops at
-    //     the separator
-    assert_ground_truth_invariants_with_known_violations("json-gorhill-ublock-version", 6)
+    assert_ground_truth_invariants("json-gorhill-ublock-version")
 }

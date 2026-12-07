@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -34,10 +34,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   before row 1: leaves 1 of the 20 byte(s) of `e778951c7b5eb4671d91` unpainted, which
-    //     becomes `e4a2b31831c0887fbe70`
-    //   after row 1: leaves 1 of the 20 byte(s) of `e4a2b31831c0887fbe70` unpainted, which becomes
-    //     `e778951c7b5eb4671d91`
-    assert_ground_truth_invariants_with_known_violations("php-wordpress-wordpress-version-2", 2)
+    assert_ground_truth_invariants("php-wordpress-wordpress-version-2")
 }

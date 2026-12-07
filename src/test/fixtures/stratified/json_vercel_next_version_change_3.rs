@@ -19,7 +19,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -35,8 +35,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   before row 3: leaves 1 of the 2 byte(s) of `73` unpainted, which becomes `74`
-    //   after row 3: leaves 1 of the 2 byte(s) of `74` unpainted, which becomes `73`
-    assert_ground_truth_invariants_with_known_violations("json-vercel-next-version-change-3", 2)
+    assert_ground_truth_invariants("json-vercel-next-version-change-3")
 }

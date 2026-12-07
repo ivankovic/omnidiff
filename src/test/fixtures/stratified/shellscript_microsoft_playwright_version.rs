@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -36,13 +36,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   before row 3: leaves 2 of the 40 byte(s) of `486de399887bc8fa8a69e2f194ebc9476589a08a`
-    //     unpainted, which becomes `482d54b279fd6147a45aaa122242f2ac315f46df`
-    //   after row 3: leaves 2 of the 40 byte(s) of `482d54b279fd6147a45aaa122242f2ac315f46df`
-    //     unpainted, which becomes `486de399887bc8fa8a69e2f194ebc9476589a08a`
-    assert_ground_truth_invariants_with_known_violations(
-        "shellscript-microsoft-playwright-version",
-        2,
-    )
+    assert_ground_truth_invariants("shellscript-microsoft-playwright-version")
 }
