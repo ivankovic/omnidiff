@@ -1,10 +1,24 @@
 # Changelog
 
-All notable changes to OmniDiff (named CodeDiff up to v0.1.1). The format follows [Keep a Changelog](https://keepachangelog.com/),
-and the version numbers follow [Semantic Versioning](https://semver.org/) as far as a 0.x
-release does: a minor bump may change the JSON output or the library API, a patch bump does not.
+All notable changes to OmniDiff.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/), and the version numbers follow
+[Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+This is human written.
+
+This release changes the way diffs are painted. It's part of ongoing work on improving the quality
+of diffs. You can expect the next few releases to visibly improve. Pressing 'M' every now and then
+is a good idea to see what options are available to you.
+
+The second big thing is the start of the official API for devs who want to use OmniDiff in their
+projects. The API is not stable yet, but real initial users are starting to use it, so if this is
+something you are interested in, you can start doing it too and file issues to make sure the API
+fits your needs.
+
+This part is auto-generated:
 
 ### Added
 
