@@ -1,4 +1,5 @@
 package main
+// Shelves, sorted by colour
 
 import (
 	"fmt"

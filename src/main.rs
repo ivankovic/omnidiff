@@ -198,6 +198,14 @@ struct Args {
     #[arg(long)]
     whole_updates: bool,
 
+    /// Highlight a changed word or number in a comment or string, or a changed number in code,
+    /// whole (`initialise` -> `Initialise`, `1.4.7` -> `1.4.10` marks `7` and `10`), instead of
+    /// only the characters that differ - the `M` panel's "Changed words whole" row, forced on.
+    ///
+    /// Independent of `--minimal`/`--extended`; combine freely.
+    #[arg(long)]
+    whole_words: bool,
+
     /// Paint a node as moved even when it only changed indentation (nesting added or removed
     /// around untouched content) - the `M` panel's "Paint reindent-only moves" row, forced on.
     ///
@@ -321,11 +329,12 @@ fn render_option_flags(args: &Args) -> Option<omnidiff::diff::text::RenderOption
     } else {
         None
     };
-    if !args.whole_updates && !args.paint_reindent_moves {
+    if !args.whole_updates && !args.whole_words && !args.paint_reindent_moves {
         return preset;
     }
     let mut options = preset.unwrap_or_else(omnidiff::tui::theme::load_render_options);
     options.whole_pair_updates |= args.whole_updates;
+    options.whole_word_updates |= args.whole_words;
     options.paint_reindent_only_moves |= args.paint_reindent_moves;
     Some(options)
 }
@@ -1071,6 +1080,7 @@ mod tests {
             minimal: false,
             extended: false,
             whole_updates: false,
+            whole_words: false,
             paint_reindent_moves: false,
             color: ColorChoice::Auto,
             exit_code: false,

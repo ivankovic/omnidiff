@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -33,9 +33,11 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 30, 1 time(s): the space before an edit (awaiting a repaint):
-    //   after row 1: the space before the move `{` is not painted with it
-    assert_ground_truth_invariants_with_known_violations("css-wordpress-reformat", 1)
+    // Invariant 30 once fired here: the space before the moved `{` on after row 1 went 0 -> 1
+    // and was painted `Insert`, which the rule rejected in favour of the move's label. The rule
+    // now accepts the count-changed spacing painted as the addition/removal it is, so it stays
+    // silent.
+    assert_ground_truth_invariants("css-wordpress-reformat")
 }
 
 #[test]

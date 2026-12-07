@@ -33,7 +33,8 @@
 //! 5. [`no_unpainted_whitespace_between_painted_regions`] - an `Extended` painting never breaks one
 //!    highlight in two over whitespace.
 //! 6. [`minimal_never_paints_leading_whitespace`] - a `Minimal` painting never claims a line's
-//!    indentation (the mirror of 5).
+//!    indentation (the mirror of 5); whitespace inside a string literal is content, not
+//!    indentation, and is exempt.
 //! 7. [`painted_ranges_do_not_overlap`] - no two ranges of one painting claim the same byte.
 //! 8. [`presets_agree_on_what_survives`] - a byte one preset paints `Move` is never painted
 //!    `Insert` or `Delete` by the other.
@@ -44,7 +45,9 @@
 //! 11. [`removed_leaves_are_painted`] - a named leaf the mapping deletes or inserts has at least
 //!     one painted byte.
 //! 12. [`edited_leaves_are_painted`] - a leaf the mapping pairs with a leaf that reads differently
-//!     is painted on at least one side.
+//!     is painted on at least one side; a member of a multi-node group is judged as its whole
+//!     group when the group's members form a sequence on each side, and left alone when they do
+//!     not.
 //! 13. [`painting_implies_mapping_edits`] - a painting that records an edit belongs to a mapping
 //!     that records one too.
 //! 14. [`identical_entries_are_token_identical`] - an `Identical` entry's two subtrees carry the
@@ -89,12 +92,18 @@
 //!     `Minimal` paints nothing and `Extended` paints the whitespace that changed.
 //! 30. [`spaces_before_edits_follow_their_count`] - in an `Extended` painting, the space before an
 //!     edit inside a line goes with the edit exactly when the edit changed how many spaces are
-//!     there; at a line's start, a change of indentation is painted from column 0.
+//!     there - with the edit's own label, or as the addition/removal the space itself is
+//!     (`Insert` after, `Delete` before); at a line's start, a change of indentation is painted
+//!     from column 0. A space that follows a token the other side of the pair moved is painted
+//!     with that side's label too.
 //! 31. [`changed_parts_are_painted_whole`] - in an `Extended` painting, a number, version part or
 //!     word of a comment or string that changed is painted whole and no further: a separator beside
-//!     it stays unpainted, except between two changed parts, where it goes with the right-hand one;
-//!     an inserted or deleted part takes the separator on its left (on its right at a sequence's
-//!     start).
+//!     it stays unpainted, except between two changed parts, where it goes with the right-hand one,
+//!     and except a date's separator (`2022/04/06`'s `/`, `10:07:32`'s `:`, `May 20, 2024`'s `,`),
+//!     which goes with the number or year on its right; an inserted or deleted part takes the
+//!     separator on its left (on its right at a sequence's start), or the whole sequence it sits
+//!     in is painted as one `Update` against the other side's. A lone painting is held to it
+//!     too, unless it is named `Minimal`.
 //! 32. [`reindented_lines_paint_their_indentation_change`] - in an `Extended` painting, a line kept
 //!     on both sides whose indentation changed paints the change from column 0: the indentation
 //!     it gained `Insert`, the indentation it lost `Delete`.
@@ -911,13 +920,52 @@ pub(crate) fn no_unpainted_whitespace_between_painted_regions(
     violations
 }
 
+/// Byte ranges of `code`'s string literals - nodes whose kind names a string (`string`,
+/// `string_content`, `template_string`, `raw_string`, ...), the same substring test
+/// `diff::text::is_content_node` uses. Whitespace inside them is the string's content, not the
+/// code's indentation: a row inside Lua's `[[...]]` or Python's `"""..."""` may lead with spaces
+/// a painting legitimately claims with the string they belong to.
+fn string_ranges(code: &Code) -> Vec<std::ops::Range<usize>> {
+    let mut ranges = Vec::new();
+    let Some(tree) = code.ast.as_ref() else {
+        return ranges;
+    };
+    let mut stack = vec![tree.root_node()];
+    while let Some(node) = stack.pop() {
+        if node.kind().contains("string") {
+            ranges.push(node.byte_range());
+        }
+        let mut cursor = node.walk();
+        stack.extend(node.children(&mut cursor));
+    }
+    ranges.sort_by_key(|range| range.start);
+    ranges
+}
+
+/// Whether `byte` lies inside one of `ranges`, sorted by start - string-literal content.
+fn in_ranges(ranges: &[std::ops::Range<usize>], byte: usize) -> bool {
+    ranges
+        .binary_search_by(|range| {
+            if byte < range.start {
+                std::cmp::Ordering::Greater
+            } else if byte >= range.end {
+                std::cmp::Ordering::Less
+            } else {
+                std::cmp::Ordering::Equal
+            }
+        })
+        .is_ok()
+}
+
 /// **Invariant 6.** A `Minimal` painting never paints a line's leading whitespace.
 ///
 /// The mirror of invariant 4, and the data side of `RenderOptions::leading_whitespace` being off
 /// under `MINIMAL`: a `Minimal` painting that claims indentation grades omnidiff against a
 /// reading `MINIMAL` never produces. Unconditional on the verdict, `Insert` on a new line
 /// included - that is exactly where the presets part company. A line with nothing visible is
-/// skipped, as in invariants 1 and 4.
+/// skipped, as in invariants 1 and 4. Whitespace inside a string literal is exempt: it is the
+/// string's content, not indentation (lua-neovim-neovim-constant-changes' expected-screen rows
+/// inside `[[...]]`), so a `Minimal` painting may claim it with the string.
 pub(crate) fn minimal_never_paints_leading_whitespace(
     painting: &str,
     labels: &PaintedLabels,
@@ -926,12 +974,14 @@ pub(crate) fn minimal_never_paints_leading_whitespace(
 ) -> Vec<GroundTruthViolation> {
     let mut violations = Vec::new();
     for (side, contents) in [(0usize, &before.contents), (1usize, &after.contents)] {
+        let strings = string_ranges(if side == 0 { before } else { after });
         for (row, start, line) in rows_of(contents) {
             let Some(first) = line.find(|c: char| !c.is_whitespace()) else {
                 continue;
             };
             let painted: Vec<usize> = (0..first)
                 .filter(|&i| labels[side][start + i].is_some())
+                .filter(|&i| !in_ranges(&strings, start + i))
                 .collect();
             if let (Some(&low), Some(&high)) = (painted.first(), painted.last()) {
                 violations.push(GroundTruthViolation::new(
@@ -1757,14 +1807,35 @@ impl<'tree> TreeContext<'tree> {
         }
     }
 
-    /// Whether `node` is a member of one of the mapping's multi-map groups.
-    pub(crate) fn in_group(&self, node: Node<'tree>, side: usize) -> bool {
+    /// The index into [`TreeContext::groups`] of the multi-map group `node` is a member of, if any.
+    pub(crate) fn group_of(&self, node: Node<'tree>, side: usize) -> Option<usize> {
         let groups = if side == 0 {
             &self.caches.before_group
         } else {
             &self.caches.after_group
         };
-        groups.contains_key(&node.id())
+        groups.get(&node.id()).copied()
+    }
+
+    /// Whether `node` is a member of one of the mapping's multi-map groups.
+    pub(crate) fn in_group(&self, node: Node<'tree>, side: usize) -> bool {
+        self.group_of(node, side).is_some()
+    }
+
+    /// Every node of group `index` on `side`, in source order.
+    pub(crate) fn group_members(&self, index: usize, side: usize) -> Vec<Node<'tree>> {
+        let groups = if side == 0 {
+            &self.caches.before_group
+        } else {
+            &self.caches.after_group
+        };
+        let mut members: Vec<Node<'tree>> = self.ids[side]
+            .values()
+            .filter(|node| groups.get(&node.id()) == Some(&index))
+            .copied()
+            .collect();
+        members.sort_by_key(|member| member.start_byte());
+        members
     }
 
     /// Every node `node` may correspond to on the other side: its one partner, or, for a member of
@@ -1840,12 +1911,51 @@ fn is_named_leaf(leaf: Node, contents: &str) -> bool {
     contents.get(leaf.byte_range()) != Some(leaf.kind())
 }
 
-/// The painting's verdict over a whole leaf: `Some(None)` unpainted, `Some(Some(label))` one label
-/// over every byte, `None` a mixture.
-fn whole_leaf_label(labels: &[Option<TextLabel>], leaf: Node) -> Option<Option<TextLabel>> {
-    let slice = labels.get(leaf.byte_range())?;
+/// The painting's verdict over a whole byte range: `Some(None)` unpainted, `Some(Some(label))`
+/// one label over every byte, `None` a mixture.
+fn whole_range_label(
+    labels: &[Option<TextLabel>],
+    range: std::ops::Range<usize>,
+) -> Option<Option<TextLabel>> {
+    let slice = labels.get(range)?;
     let first = *slice.first()?;
     slice.iter().all(|label| *label == first).then_some(first)
+}
+
+/// The painting's verdict over a whole leaf, via [`whole_range_label`].
+fn whole_leaf_label(labels: &[Option<TextLabel>], leaf: Node) -> Option<Option<TextLabel>> {
+    whole_range_label(labels, leaf.byte_range())
+}
+
+/// The byte span `members` cover when they form one sequence: all children of a single parent,
+/// sitting in consecutive positions (a lone member is a sequence of one). `None` when they are
+/// scattered - under different parents, or with other children between them.
+fn sequence_span(members: &[Node]) -> Option<std::ops::Range<usize>> {
+    let mut members = members.to_vec();
+    members.sort_by_key(|node| node.start_byte());
+    let (first, last) = (members.first()?, members.last()?);
+    let parent = first.parent()?;
+    if !members
+        .iter()
+        .all(|member| member.parent().is_some_and(|p| p.id() == parent.id()))
+    {
+        return None;
+    }
+    let mut cursor = parent.walk();
+    let mut positions: Vec<usize> = parent
+        .children(&mut cursor)
+        .enumerate()
+        .filter(|(_, child)| members.iter().any(|member| member.id() == child.id()))
+        .map(|(position, _)| position)
+        .collect();
+    if positions.len() != members.len() {
+        return None;
+    }
+    positions.sort_unstable();
+    if positions.windows(2).any(|pair| pair[1] != pair[0] + 1) {
+        return None;
+    }
+    Some(first.start_byte()..last.end_byte())
 }
 
 fn leaf_text(leaf: Node, contents: &str) -> String {
@@ -2021,6 +2131,16 @@ pub(crate) fn removed_leaves_are_painted(
 ///
 /// *At least one side*: `Minimal` paints a rename's deleted prefix and nothing on the after side,
 /// which is exact. Whitespace-only differences are exempt, as in invariant 14.
+///
+/// A leaf that is a member of a multi-node group (more than one node on either side) is judged
+/// with its whole group, not alone. When the group's members on each side form one sequence -
+/// children of a single parent in consecutive positions, via [`sequence_span`] - the edit is the
+/// sequence's: the two sequences' texts are compared, and the invariant asks only whether the
+/// whole spans are unpainted. The quoted `"^[.0-9]+$"`'s `string_content` and `$` becoming the one
+/// `regex` `^[.0-9]+$` (shellscript-scikit-learn-scikit-learn-string-to-regex) reads the same
+/// sequence against sequence, so nothing is edited and nothing need be painted. When the members
+/// do not form sequences, the group says the nodes changed but not what they changed as, and the
+/// rule stays silent about them.
 pub(crate) fn edited_leaves_are_painted(
     painting: &str,
     painted: &PaintedLabels,
@@ -2032,6 +2152,8 @@ pub(crate) fn edited_leaves_are_painted(
     let mut first = String::new();
     let mut rows: [Vec<usize>; 2] = [Vec::new(), Vec::new()];
     let mut sites = Vec::new();
+    // Multi-node groups already judged as one sequence, by group index.
+    let mut judged_groups = std::collections::HashSet::new();
     for leaf in &context.leaves[0] {
         if !is_visible_leaf(*leaf, &before.contents) {
             continue;
@@ -2039,6 +2161,57 @@ pub(crate) fn edited_leaves_are_painted(
         let LeafStatus::Paired(partner) = context.status(*leaf, 0) else {
             continue;
         };
+        if let Some(index) = context.group_of(*leaf, 0)
+            && context
+                .groups
+                .get(index)
+                .is_some_and(|group| group.before_paths.len() != 1 || group.after_paths.len() != 1)
+        {
+            // N nodes becoming M nodes is one edit of the sequences they form, not N leaf edits.
+            if !judged_groups.insert(index) {
+                continue;
+            }
+            let members = [
+                context.group_members(index, 0),
+                context.group_members(index, 1),
+            ];
+            let (Some(before_span), Some(after_span)) =
+                (sequence_span(&members[0]), sequence_span(&members[1]))
+            else {
+                continue;
+            };
+            if without_whitespace(&before.contents[before_span.clone()])
+                == without_whitespace(&after.contents[after_span.clone()])
+            {
+                continue;
+            }
+            if whole_range_label(&painted[0], before_span.clone()) != Some(None)
+                || whole_range_label(&painted[1], after_span.clone()) != Some(None)
+            {
+                continue;
+            }
+            if count == 0 {
+                first = format!(
+                    "`{}` becoming `{}`",
+                    &before.contents[before_span.clone()],
+                    &after.contents[after_span.clone()],
+                );
+            }
+            rows[0].push(row_of(&before.contents, before_span.start));
+            rows[1].push(row_of(&after.contents, after_span.start));
+            if sites.len() < MAX_SITES {
+                sites.push(ViolationSite {
+                    side: 0,
+                    span: span_of_bytes(&before.contents, before_span.start, before_span.end),
+                });
+                sites.push(ViolationSite {
+                    side: 1,
+                    span: span_of_bytes(&after.contents, after_span.start, after_span.end),
+                });
+            }
+            count += 1;
+            continue;
+        }
         if without_whitespace(&before.contents[leaf.byte_range()])
             == without_whitespace(&after.contents[partner.byte_range()])
         {
@@ -4213,11 +4386,19 @@ fn rows_lined_up_by<'a>(
 ///   0 (`Delete` before, `Insert` after) rather than next to the token. Unchanged indentation stays
 ///   unpainted, however the row's first token changed.
 ///
-/// A change of `n` spaces paints the `n` next to the edit, with the edit's own label; the rest of
-/// the spacing stays unpainted. A moved token may take its space along whether or not the spacing
+/// A change of `n` spaces paints the `n` next to the edit, with the edit's own label - or with the
+/// addition/removal the space itself is on that side (`Insert` after, `Delete` before), when the
+/// edit is a move and the space did not travel with it (css-wordpress-reformat: the space before a
+/// moved `{` goes 0 -> 1 and is painted `Insert`). The rest of the spacing stays unpainted. A
+/// moved token may take its space along whether or not the spacing
 /// changed: the space can travel with it, painted `Move` when it is byte-identical and `Update`
 /// when only its kind changed (tabs to spaces - a `Match` between unlike whitespace is always an
-/// `Update`, never a `Move`, so both labels mean "the move carries its space").
+/// `Update`, never a `Move`, so both labels mean "the move carries its space"). The space also
+/// follows the token on the *other* side of a move: where the paired row's edit is a `Move`, the
+/// spacing here painted with this side's own label - the move's `Delete` shadow on the before side,
+/// its `Insert` shadow on the after side - is right however the two counts compare, because the
+/// move paints the space over there (`if !is_conn_not_default` deleted on the before row where
+/// `self.handler` moved in on the after row).
 ///
 /// Spacing on the other side that a `Match` ties to another place on this row is not counted
 /// there: it is that place's spacing, not this point's. `{ |d| f(d) }` -> `{ f(it) }`, with ` f(`
@@ -4352,6 +4533,7 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                         |row: Row| row.text.iter().take_while(|&&b| is_spacing(b)).count();
                     let at_row_start = index == 0;
                     let other_edit = (other_start..other_end).find(|&c| !is_spacing(other.text[c]));
+                    let other_label = other_edit.and_then(|c| labels[1 - side][other.start + c]);
                     // A spacing byte a match ties to another place on its own pair of rows: that
                     // place's spacing, not this point's (see the doc comment).
                     let elsewhere = |side_of: usize, at: usize, here: std::ops::Range<usize>| {
@@ -4368,6 +4550,16 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                     let other_here =
                         other.start + other_start..other.start + other_edit.unwrap_or(other_end);
                     let ours_here = row.start + start..row.start + edit;
+                    // What a spacing byte added on this side reads as: removed before, added
+                    // after. The count-changed spacing next to an edit may carry the edit's own
+                    // label (a moved token takes its space along) or this one - the space itself
+                    // is the addition or removal (css-wordpress-reformat: the space before a
+                    // moved `{` goes 0 -> 1 and is painted `Insert`).
+                    let own_added = if side == 0 {
+                        TextLabel::Delete
+                    } else {
+                        TextLabel::Insert
+                    };
                     // `matched`: whether spacing a match takes elsewhere is set aside, on both
                     // sides. The rule holds if it holds either way, so reading the matches only
                     // ever excuses a painting.
@@ -4379,12 +4571,7 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                         let (ours, theirs, wanted, wanted_label) = if at_row_start {
                             let (ours, theirs) = (leading(row), leading(other));
                             let changed = ours.saturating_sub(theirs);
-                            let removed = if side == 0 {
-                                TextLabel::Delete
-                            } else {
-                                TextLabel::Insert
-                            };
-                            (ours, theirs, 0..changed, removed)
+                            (ours, theirs, 0..changed, own_added)
                         } else {
                             let (ours, theirs) = match other_edit {
                                 Some(other_edit) => (
@@ -4423,8 +4610,17 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                                 {
                                     return false;
                                 }
+                                // The edit across from this one is a move, and the space follows
+                                // the token after it: painted with this side's own label - the
+                                // move's `Delete` shadow before, its `Insert` shadow after - it
+                                // goes with that token however the counts compare
+                                // (rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file:
+                                // ` !is_conn_not_default` deleted where `self.handler` moved in).
+                                if other_label == Some(TextLabel::Move) && painted == Some(label) {
+                                    return false;
+                                }
                                 if wanted.contains(&c) {
-                                    painted != Some(wanted_label)
+                                    painted != Some(wanted_label) && painted != Some(own_added)
                                 } else {
                                     painted.is_some()
                                 }
@@ -4452,11 +4648,18 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                             wanted.len(),
                             label_name(wanted_label)
                         )
-                    } else {
+                    } else if wanted_label == own_added {
                         format!(
                             "the {} byte(s) of spacing next to it are painted {}",
                             wanted.len(),
                             label_name(wanted_label)
+                        )
+                    } else {
+                        format!(
+                            "the {} byte(s) of spacing next to it are painted {} or {}",
+                            wanted.len(),
+                            label_name(wanted_label),
+                            label_name(own_added)
                         )
                     };
                     let place = if at_row_start { "starts with" } else { "holds" };
@@ -4613,6 +4816,91 @@ fn joins_a_date_or_time(text: &[u8], pieces: &[Piece], index: usize) -> bool {
         && number(Some(index + 1))
 }
 
+/// The piece index of the part nearest `index` on its left (`right = false`) or right, when only
+/// spacing lies between - a date's parts are adjacent up to spaces.
+fn adjacent_part(pieces: &[Piece], index: usize, right: bool) -> Option<usize> {
+    if right {
+        let mut j = index + 1;
+        while let Some(piece) = pieces.get(j) {
+            match piece.kind {
+                PieceKind::Part => return Some(j),
+                PieceKind::Spacing => j += 1,
+                PieceKind::Other => return None,
+            }
+        }
+        None
+    } else {
+        let mut j = index;
+        while j > 0 {
+            j -= 1;
+            match pieces[j].kind {
+                PieceKind::Part => return Some(j),
+                PieceKind::Spacing => {}
+                PieceKind::Other => return None,
+            }
+        }
+        None
+    }
+}
+
+/// English month names, abbreviated and full, lowercased - `May 20, 2024` spells the month.
+const MONTH_NAMES: &[&str] = &[
+    "jan",
+    "january",
+    "feb",
+    "february",
+    "mar",
+    "march",
+    "apr",
+    "april",
+    "may",
+    "jun",
+    "june",
+    "jul",
+    "july",
+    "aug",
+    "august",
+    "sep",
+    "september",
+    "oct",
+    "october",
+    "nov",
+    "november",
+    "dec",
+    "december",
+];
+
+/// Whether the separator piece at `index` is a month-name date's `,` (`May 20, 2024`,
+/// `Jan 06, 2025`): a 1-2 digit day before it, a month name before that, a 4-digit year after it.
+/// The comma belongs to the date, not to the sentence around it.
+fn joins_a_month_name_date(text: &[u8], pieces: &[Piece], index: usize) -> bool {
+    let Some(piece) = pieces.get(index) else {
+        return false;
+    };
+    if piece.kind != PieceKind::Other || text.get(piece.start) != Some(&b',') {
+        return false;
+    }
+    let Some(day) = adjacent_part(pieces, index, false) else {
+        return false;
+    };
+    let Some(month) = adjacent_part(pieces, day, false) else {
+        return false;
+    };
+    let Some(year) = adjacent_part(pieces, index, true) else {
+        return false;
+    };
+    let digits = |i: usize, lengths: std::ops::RangeInclusive<usize>| {
+        let piece = &pieces[i];
+        let text = &text[piece.start..piece.end];
+        lengths.contains(&text.len()) && text.iter().all(u8::is_ascii_digit)
+    };
+    let month = {
+        let piece = &pieces[month];
+        String::from_utf8_lossy(&text[piece.start..piece.end]).to_lowercase()
+    };
+    digits(day, 1..=2) && MONTH_NAMES.contains(&month.as_str()) && digits(year, 4..=4)
+}
+
 /// Whether the part at `offset` is one invariant 31 judges: inside a comment or a string, or a
 /// number. Code identifiers are invariant 16's. Without a grammar everything is text, so it is.
 fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
@@ -4651,24 +4939,26 @@ fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
 ///   single change is the move's, not the edit's, and passes.
 /// * **A date's `/` or a time's `:`** between two numbers always goes with the number on its
 ///   right: `2022/04/06 10:07:32` -> `2022/09/15 08:43:20` paints `/04`, `/06`, `10`, `:07` and
-///   `:32`, and `10:07` -> `10:08` paints `:07`.
+///   `:32`, and `10:07` -> `10:08` paints `:07`. **A month-name date's `,`** (`May 20, 2024` ->
+///   `Jan 06, 2025`) goes with the year on its right the same way, when day and year both changed.
 /// * **A part inserted or deleted inside a sequence** (a stretch without spacing) takes the
 ///   separator on its left - `1.2` -> `1.2.3` inserts `.3` - or, at the very start of the
-///   sequence, the one on its right: `2.3` -> `1.2.3` inserts `1.`.
+///   sequence, the one on its right: `2.3` -> `1.2.3` inserts `1.`. It may instead be painted as
+///   a change of its whole sequence: one `Update` over the sequence it sits in and over what that
+///   stands against on the other side, `<json.h>` -> `<json/json.h>` painted as a changed path.
 ///
 /// The parts are lined up across the two rows by what the painting leaves in place, as for
 /// invariant 30 ([`rows_lined_up_by_survivors`]); a painted stretch is widened to whole parts, and
 /// within it the two sides are compared piece by piece once their common start and end are set
-/// aside. Stretches that do not compare that simply (a rewrite) are not judged. Only paintings
-/// named for `Extended`, as for invariant 30.
+/// aside. Stretches that do not compare that simply (a rewrite) are not judged. Every painting
+/// `Extended` answers to, a lone one included (Marko, 2026-12-05): a single painting is graded
+/// against `Extended` too, and `RenderOptions::whole_word_updates` paints the whole part there.
+/// A lone painting named `Minimal` answers only to `Minimal` and is not judged.
 fn changed_parts_are_painted_whole(
     mapping: &super::HumanMapping,
     before: &Code,
     after: &Code,
 ) -> Result<Vec<GroundTruthViolation>> {
-    if mapping.text_mappings.len() < 2 {
-        return Ok(Vec::new());
-    }
     let paintings = paintings_with_labels(mapping, before, after, RenderOptions::EXTENDED)?;
     if paintings.is_empty() {
         return Ok(Vec::new());
@@ -4765,7 +5055,10 @@ fn changed_parts_are_painted_whole(
 
             // What changed, as piece indices per side.
             let mut replaced: [Vec<usize>; 2] = [Vec::new(), Vec::new()];
-            let mut removed: [Vec<(usize, usize)>; 2] = [Vec::new(), Vec::new()];
+            // An inserted or deleted run as piece indices, with the unit (gaps `low..=high`) it
+            // was found in.
+            type Run = (usize, usize, (usize, usize));
+            let mut removed: [Vec<Run>; 2] = [Vec::new(), Vec::new()];
             for &(low, high) in &units {
                 let within: [Vec<usize>; 2] = std::array::from_fn(|side| {
                     let (start, end) = extent(side, low, high);
@@ -4816,7 +5109,7 @@ fn changed_parts_are_painted_whole(
                                 .all(|&i| pieces[side][i].kind != PieceKind::Spacing)
                             && run.iter().any(|&i| pieces[side][i].kind == PieceKind::Part);
                         if whole_run {
-                            removed[side].push((run[0], run[run.len() - 1] + 1));
+                            removed[side].push((run[0], run[run.len() - 1] + 1, (low, high)));
                         }
                     }
                 }
@@ -4885,6 +5178,13 @@ fn changed_parts_are_painted_whole(
                         }
                         let date_or_time =
                             joins_a_date_or_time(pair[side].text, &pieces[side], neighbour);
+                        // A month-name date's `,` (`May 20, 2024`) is part of the date, not a
+                        // sentence separator: painted with the whole date or left bare, neither
+                        // is a violation (vimscript-neovim-neovim-small-change paints `Sep 21` and
+                        // `2021` apart, the add-two-functions fixture paints `May 20, 2024` whole).
+                        if joins_a_month_name_date(pair[side].text, &pieces[side], neighbour) {
+                            continue;
+                        }
                         let between =
                             neighbour > 0 && changed(neighbour - 1) && changed(neighbour + 1);
                         // Between two changed parts, judged once, from the right-hand one.
@@ -4931,7 +5231,7 @@ fn changed_parts_are_painted_whole(
                         report(side, separator.start, separator.end, message);
                     }
                 }
-                for &(first, end) in &removed[side] {
+                for &(first, end, (low, high)) in &removed[side] {
                     let Some(part) =
                         (first..end).find(|&i| pieces[side][i].kind == PieceKind::Part)
                     else {
@@ -4949,9 +5249,34 @@ fn changed_parts_are_painted_whole(
                             || is_spacing(text[start - 1])
                             || ends_a_sequence(text[start - 1])
                     };
+                    let found = (pieces[side][first].start, pieces[side][end - 1].end);
+                    // Or the whole sequence is read as replaced: one `Update` over every byte of
+                    // the sequence the run sits in, and over the stretch it stands against on the
+                    // other side - `<json.h>` -> `<json/json.h>` painted as a path that changed
+                    // (c-microsoft-terminal-change-import-path).
+                    let in_sequence = |byte: u8| !is_spacing(byte) && !ends_a_sequence(byte);
+                    let mut sequence = found;
+                    while sequence.0 > 0 && in_sequence(text[sequence.0 - 1]) {
+                        sequence.0 -= 1;
+                    }
+                    while sequence.1 < text.len() && in_sequence(text[sequence.1]) {
+                        sequence.1 += 1;
+                    }
+                    let (other_start, other_end) = extent(1 - side, low, high);
+                    let other_bytes: Vec<usize> = (other_start..other_end)
+                        .filter(|&c| !is_spacing(pair[1 - side].text[c]))
+                        .collect();
+                    if (sequence.0..sequence.1)
+                        .all(|c| label_at(side, c) == Some(TextLabel::Update))
+                        && !other_bytes.is_empty()
+                        && other_bytes
+                            .iter()
+                            .all(|&c| label_at(1 - side, c) == Some(TextLabel::Update))
+                    {
+                        continue;
+                    }
                     // Every place the same run could sit: the line diff picked one, but `json.h`
                     // -> `json/json.h` is `json/` at the start as much as `/json` after `json`.
-                    let found = (pieces[side][first].start, pieces[side][end - 1].end);
                     let mut placements = vec![found];
                     let (mut low, mut high) = found;
                     while low > 0 && text[low - 1] == text[high - 1] {
@@ -6095,6 +6420,66 @@ mod tests {
         assert!(violations_of(1, &mapping, &before, &after).is_empty());
     }
 
+    // ── Invariant 6 ─────────────────────────────────────────────────────────────────────────
+
+    fn lua(source: &str) -> Code {
+        Code::from_string(source, &Language::LUA)
+    }
+
+    /// A row inside a multi-line string leads with spaces that are the string's content, not
+    /// the code's indentation: a `Minimal` painting may claim them with the string
+    /// (lua-neovim-neovim-constant-changes' expected-screen rows inside `[[...]]`).
+    #[test]
+    fn a_minimal_painting_of_leading_whitespace_inside_a_string_is_accepted() {
+        let before = lua("local s = [[\n      aaa\n]]\n");
+        let after = lua("local s = [[\n      bbb\n]]\n");
+        // The whole inner row - leading spaces included - deleted before, inserted after.
+        let mapping = painted(vec![(
+            "Only one solution",
+            vec![
+                HumanTextEntry {
+                    operation: HumanTextOperation::Delete,
+                    before: vec![span(1, 0, 1, 9)],
+                    after: Vec::new(),
+                },
+                HumanTextEntry {
+                    operation: HumanTextOperation::Insert,
+                    before: Vec::new(),
+                    after: vec![span(1, 0, 1, 9)],
+                },
+            ],
+        )]);
+
+        let found = violations_of(6, &mapping, &before, &after);
+        assert!(
+            found.is_empty(),
+            "the leading spaces are string content: {found:?}"
+        );
+    }
+
+    /// The exemption reaches only the string's bytes: a row's code indentation, outside any
+    /// string, is still claimed by no `Minimal` painting.
+    #[test]
+    fn a_minimal_painting_of_code_indentation_is_still_reported() {
+        let before = rust("fn f() {\n    let x = 1;\n}\n");
+        let after = rust("fn f() {\n    let x = 2;\n}\n");
+        let mapping = painted(vec![
+            (
+                "Minimal",
+                vec![HumanTextEntry {
+                    operation: HumanTextOperation::Delete,
+                    before: vec![span(1, 0, 1, 4)],
+                    after: Vec::new(),
+                }],
+            ),
+            ("Extended", vec![]),
+        ]);
+
+        let found = violations_of(6, &mapping, &before, &after);
+        assert_eq!(found.len(), 1, "got {found:?}");
+        assert!(found[0].contains("row 2"), "{found:?}");
+    }
+
     // ── Invariant 2 ─────────────────────────────────────────────────────────────────────────
 
     #[test]
@@ -6759,6 +7144,141 @@ mod tests {
             .filter(|violation| violation.invariant == invariant)
             .map(|violation| violation.message)
             .collect()
+    }
+
+    // ── Invariant 12: multi-node groups ────────────────────────────────────────────────────
+
+    fn shell(source: &str) -> Code {
+        Code::from_string(source, &Language::ShellScript)
+    }
+
+    /// The 2-before-nodes-to-1-after-node shape of
+    /// shellscript-scikit-learn-scikit-learn-string-to-regex: a quoted pattern's `string_content`
+    /// and its trailing `$` are consecutive children of `string`; unquoted, the pattern is one
+    /// `regex`. Grouped all-to-all with `MatchButNotIdentical`.
+    fn quoted_pattern_group(before: &Code, after: &Code) -> super::super::MultiMapGroup {
+        let content = leaves_reading(before, "^[0-9]+", "string");
+        let dollar = leaves_reading(before, "$", "string");
+        let regexes = nodes_of_kind(after, "regex");
+        assert_eq!(
+            (content.len(), dollar.len(), regexes.len()),
+            (1, 1, 1),
+            "the quoted pattern parses into `string_content` + `$`, the bare one into one `regex`"
+        );
+        super::super::MultiMapGroup {
+            before_paths: [content[0], dollar[0]]
+                .iter()
+                .map(|node| path_for_node(*node))
+                .collect(),
+            after_paths: vec![path_for_node(regexes[0])],
+            operation: HumanOperation::MatchButNotIdentical,
+            with_children: false,
+            pairing: super::super::GroupPairing::AllToAll,
+        }
+    }
+
+    /// Every node of `kind` in `code`, in document order.
+    fn nodes_of_kind<'a>(code: &'a Code, kind: &str) -> Vec<Node<'a>> {
+        let root = code.ast.as_ref().unwrap().root_node();
+        let mut found = Vec::new();
+        let mut stack = vec![root];
+        while let Some(node) = stack.pop() {
+            if node.kind() == kind {
+                found.push(node);
+            }
+            let mut cursor = node.walk();
+            stack.extend(node.children(&mut cursor));
+        }
+        found.sort_by_key(Node::start_byte);
+        found
+    }
+
+    #[test]
+    fn a_multi_node_group_forming_a_sequence_is_judged_as_one_sequence() {
+        // `"^[0-9]+$"` -> `^[0-9]+$`: the two before members sit consecutively under `string` and
+        // read together exactly what the one `regex` reads, so even a painting that marks only
+        // the removed quotes leaves no edited-but-unpainted sequence.
+        let before = shell("[[ $v =~ \"^[0-9]+$\" ]]\n");
+        let after = shell("[[ $v =~ ^[0-9]+$ ]]\n");
+        let string = nodes_of_kind(&before, "string");
+        assert_eq!(string.len(), 1);
+        let quote_deletes: Vec<HumanTextEntry> = {
+            let mut cursor = string[0].walk();
+            string[0]
+                .children(&mut cursor)
+                .filter(|child| child.kind() == "\"")
+                .map(|quote| deleted(quote.start_position().column, 1))
+                .collect()
+        };
+        assert_eq!(quote_deletes.len(), 2);
+        let mapping = with_painting(
+            HumanMapping {
+                groups: vec![quoted_pattern_group(&before, &after)],
+                ..Default::default()
+            },
+            "Minimal",
+            quote_deletes,
+        );
+
+        let found = violations_of(12, &mapping, &before, &after);
+        assert!(
+            found.is_empty(),
+            "the sequence reads the same on both sides: {found:?}"
+        );
+    }
+
+    #[test]
+    fn a_sequence_group_whose_text_changed_is_one_violation_not_one_per_member() {
+        // Same shape, but the pattern itself changed (`+` -> `*`): the sequence reads differently,
+        // and with nothing painted the invariant fires once for the whole group.
+        let before = shell("[[ $v =~ \"^[0-9]+$\" ]]\n");
+        let after = shell("[[ $v =~ ^[0-9]*$ ]]\n");
+        let mapping = with_painting(
+            HumanMapping {
+                groups: vec![quoted_pattern_group(&before, &after)],
+                ..Default::default()
+            },
+            "Minimal",
+            Vec::new(),
+        );
+
+        let found = violations_of(12, &mapping, &before, &after);
+        assert_eq!(found.len(), 1, "one violation per group, got {found:?}");
+        assert!(
+            found[0].contains("1 edited leaf/leaves")
+                && found[0].contains("`^[0-9]+$` becoming `^[0-9]*$`"),
+            "the whole sequence is the edit: {found:?}"
+        );
+    }
+
+    #[test]
+    fn a_multi_node_group_not_in_a_sequence_is_left_alone() {
+        // `g(a, b)` -> `g(ab)`: the two before members are separated by the `,`, so they are not
+        // one sequence; the group says the nodes changed but not what they changed as, and the
+        // invariant stays silent even with nothing painted.
+        let before = rust("fn f() { g(a, b); }\n");
+        let after = rust("fn f() { g(ab); }\n");
+        let a = leaves_reading(&before, "a", "arguments");
+        let b = leaves_reading(&before, "b", "arguments");
+        let ab = leaves_reading(&after, "ab", "arguments");
+        assert_eq!((a.len(), b.len(), ab.len()), (1, 1, 1));
+        let mapping = with_painting(
+            HumanMapping {
+                groups: vec![super::super::MultiMapGroup {
+                    before_paths: vec![path_for_node(a[0]), path_for_node(b[0])],
+                    after_paths: vec![path_for_node(ab[0])],
+                    operation: HumanOperation::MatchButNotIdentical,
+                    with_children: false,
+                    pairing: super::super::GroupPairing::AllToAll,
+                }],
+                ..Default::default()
+            },
+            "Minimal",
+            Vec::new(),
+        );
+
+        let found = violations_of(12, &mapping, &before, &after);
+        assert!(found.is_empty(), "not a sequence, so no claim: {found:?}");
     }
 
     // ── Invariant 33 ────────────────────────────────────────────────────────────────────────
@@ -8112,6 +8632,34 @@ mod tests {
     }
 
     #[test]
+    fn a_count_changed_space_before_a_moved_token_may_be_painted_as_the_insertion_it_is() {
+        // `let v=a;` -> `let v = a;`: the `=` survives as a move, and the new space before it
+        // (0 -> 1) is painted `Insert` - the addition it is, not the move's label
+        // (css-wordpress-reformat: the space before the moved `{` goes 0 -> 1).
+        let (before, after) = (rust("let v=a;\n"), rust("let v = a;\n"));
+        let mapping = extended_only(vec![
+            matched((5, 6), (6, 7)), // `=`
+            matched((6, 7), (8, 9)), // `a`
+            inserted(5, 1),          // the space before `=`
+            inserted(7, 1),          // the space after `=`
+        ]);
+        let found = violations_of(30, &mapping, &before, &after);
+        assert!(
+            found.is_empty(),
+            "the count-changed space is painted as the insertion it is: {found:?}"
+        );
+        // Control: leaving the new space unpainted is still flagged.
+        let missing = extended_only(vec![
+            matched((5, 6), (6, 7)),
+            matched((6, 7), (8, 9)),
+            inserted(7, 1),
+        ]);
+        let found = violations_of(30, &missing, &before, &after);
+        assert_eq!(found.len(), 1, "got {found:?}");
+        assert!(found[0].contains("painted move or insert"), "{found:?}");
+    }
+
+    #[test]
     fn a_moved_token_may_take_its_space_along_even_when_the_whitespace_changes_kind() {
         // Tab-indented before, space-indented after (as in
         // gohugoio-hugo-enclose-table-with-div-and-add-thead-tbody): the indentation match is
@@ -8132,6 +8680,49 @@ mod tests {
             2,
             "one per side: {:?}",
             violations_of(30, &replaced, &before2, &after2)
+        );
+    }
+
+    #[test]
+    fn a_space_following_a_token_moved_in_on_the_other_side_is_painted_with_this_sides_label() {
+        // `if !x {` loses `!x` while `y` moves up from the row below into the paired after row
+        // `if y {`: the space follows the token after it - `Delete` on the before side, `Move` on
+        // the after side - and the counts are 1 to 1, so only the move's shadow excuses the paint
+        // (rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file).
+        let (before, after) = (rust("if !x {\nlet y = 1;\n"), rust("if y {\nlet y = 1;\n"));
+        let with_after_row = |entry: HumanTextEntry| {
+            extended_only(vec![
+                HumanTextEntry {
+                    operation: HumanTextOperation::Delete,
+                    before: vec![span(0, 2, 0, 5)],
+                    after: Vec::new(),
+                },
+                entry,
+            ])
+        };
+        // ` y` moves from the second before row to the first after row: byte-identical, `Move`.
+        let moved = with_after_row(HumanTextEntry {
+            operation: HumanTextOperation::Match,
+            before: vec![span(1, 3, 1, 5)],
+            after: vec![span(0, 2, 0, 4)],
+        });
+        assert!(
+            violations_of(30, &moved, &before, &after).is_empty(),
+            "{:?}",
+            violations_of(30, &moved, &before, &after)
+        );
+        // Control: the same shape with a plain insert instead of a move on the after side is
+        // still flagged, on both sides.
+        let inserted = with_after_row(HumanTextEntry {
+            operation: HumanTextOperation::Insert,
+            before: Vec::new(),
+            after: vec![span(0, 2, 0, 4)],
+        });
+        assert_eq!(
+            violations_of(30, &inserted, &before, &after).len(),
+            2,
+            "one per side: {:?}",
+            violations_of(30, &inserted, &before, &after)
         );
     }
 
@@ -8265,6 +8856,38 @@ mod tests {
     }
 
     #[test]
+    fn a_month_name_dates_comma_goes_with_the_year() {
+        // `May 20, 2024` -> `Jan 06, 2025`: the date is columns 16..28 on both rows, all three
+        // parts change, and Extended paints it whole - the comma belongs to the date
+        // (vimscript-neovim-neovim-add-two-functions-and-modify-a-few-lines' `Last Change` line).
+        let (before, after) = (
+            rust("// Last Change: May 20, 2024\n"),
+            rust("// Last Change: Jan 06, 2025\n"),
+        );
+        assert!(
+            violations_of(
+                31,
+                &extended_only(vec![matched((16, 28), (16, 28))]),
+                &before,
+                &after
+            )
+            .is_empty()
+        );
+        // Control: without a month name before the day (`v 20, 2024`), the comma is an ordinary
+        // separator, and painting it beside the changed day is still flagged. `20` is columns
+        // 5..7, the `,` 7, `2024` 9..13.
+        let (before, after) = (rust("// v 20, 2024\n"), rust("// v 21, 2025\n"));
+        let found = violations_of(
+            31,
+            &extended_only(vec![matched((5, 8), (5, 8)), matched((9, 13), (9, 13))]),
+            &before,
+            &after,
+        );
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found[0].contains("paints the unchanged `,`"), "{found:?}");
+    }
+
+    #[test]
     fn an_inserted_part_takes_the_separator_on_its_left() {
         let (before, after) = (rust("// 1.2\n"), rust("// 1.2.3\n"));
         assert!(
@@ -8293,6 +8916,25 @@ mod tests {
     }
 
     #[test]
+    fn an_inserted_part_may_be_painted_as_its_whole_sequence_updated() {
+        // c-microsoft-terminal-change-import-path: `json.h` is columns 4..10, `json/json.h` 4..15.
+        let (before, after) = (rust("// <json.h>\n"), rust("// <json/json.h>\n"));
+        let whole = extended_only(vec![matched((4, 10), (4, 15))]);
+        assert!(
+            violations_of(31, &whole, &before, &after).is_empty(),
+            "{:?}",
+            violations_of(31, &whole, &before, &after)
+        );
+        // Control: an update of only part of the sequence is not the whole path replaced.
+        let partial = extended_only(vec![matched((4, 8), (4, 13))]);
+        let found = violations_of(31, &partial, &before, &after);
+        assert!(
+            found.iter().any(|v| v.contains("inside a sequence")),
+            "{found:?}"
+        );
+    }
+
+    #[test]
     fn an_escape_sequence_is_part_of_its_word() {
         // `\\0` is columns 9..12, `\\000` 9..14.
         let (before, after) = (rust("let s = \"\\\\0\";\n"), rust("let s = \"\\\\000\";\n"));
@@ -8310,12 +8952,19 @@ mod tests {
     }
 
     #[test]
-    fn a_lone_painting_is_not_held_to_whole_parts() {
+    fn a_lone_painting_is_held_to_whole_parts() {
         let (before, after) = (rust("// 7.0-alpha-61516\n"), rust("// 7.0-alpha-61517\n"));
         let lone = painted(vec![(
             "Only one solution",
             vec![matched((17, 18), (17, 18))],
         )]);
+        assert!(!violations_of(31, &lone, &before, &after).is_empty());
+    }
+
+    #[test]
+    fn a_lone_minimal_painting_is_not_held_to_whole_parts() {
+        let (before, after) = (rust("// 7.0-alpha-61516\n"), rust("// 7.0-alpha-61517\n"));
+        let lone = painted(vec![("Minimal", vec![matched((17, 18), (17, 18))])]);
         assert!(violations_of(31, &lone, &before, &after).is_empty());
     }
 

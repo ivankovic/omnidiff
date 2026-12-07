@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Shelves, sorted by color
 set -euo pipefail
 
 item() {

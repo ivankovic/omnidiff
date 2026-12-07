@@ -6287,6 +6287,96 @@
               "end_column": 8
             }
           ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 1802,
+              "start_column": 0,
+              "end_row": 1802,
+              "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 1798,
+              "start_column": 0,
+              "end_row": 1798,
+              "end_column": 22
+            }
+          ],
+          "after": [
+            {
+              "start_row": 1802,
+              "start_column": 2,
+              "end_row": 1802,
+              "end_column": 24
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 1799,
+              "start_column": 0,
+              "end_row": 1799,
+              "end_column": 42
+            }
+          ],
+          "after": [
+            {
+              "start_row": 1803,
+              "start_column": 2,
+              "end_row": 1803,
+              "end_column": 44
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 1800,
+              "start_column": 0,
+              "end_row": 1800,
+              "end_column": 9
+            }
+          ],
+          "after": [
+            {
+              "start_row": 1804,
+              "start_column": 2,
+              "end_row": 1804,
+              "end_column": 11
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 1803,
+              "start_column": 0,
+              "end_row": 1803,
+              "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 1804,
+              "start_column": 0,
+              "end_row": 1804,
+              "end_column": 2
+            }
+          ]
         }
       ]
     }

@@ -33,8 +33,10 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
+    // 0.00 -> 0.45: `whole_word_updates` paints a changed word or number whole under
+    // `Extended` (invariant 31, lone paintings included since 2026-12-05).
     assert_matches_human_painting_within_limit(
         "python-openhands-openhands-change-string-constant",
-        0.00,
+        0.0,
     )
 }

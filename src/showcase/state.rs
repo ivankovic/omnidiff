@@ -92,7 +92,7 @@ pub struct StatePayload {
 /// TUI's `M` panel shows. Pinned by a test against the struct's real serialization so a renamed
 /// or reordered field cannot leave the page toggling the wrong row.
 pub fn render_option_rows() -> Vec<RenderOptionRow> {
-    const KEYS: [&str; 9] = [
+    const KEYS: [&str; 10] = [
         "leading_whitespace",
         "structural_punctuation",
         "whole_pair_updates",
@@ -102,6 +102,7 @@ pub fn render_option_rows() -> Vec<RenderOptionRow> {
         "whole_identifier_updates",
         "interior_whitespace",
         "changed_trailing_whitespace",
+        "whole_word_updates",
     ];
     KEYS.iter()
         .zip(RenderOptions::EXTENDED.options())

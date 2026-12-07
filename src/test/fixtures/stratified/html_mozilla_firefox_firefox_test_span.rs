@@ -38,11 +38,14 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // RECORDED, NOT ACCEPTED: the tree mapping pairs the identifier `office` with `ice`, which both
-    // paintings leave unpainted. Either the mapping should not pair them, or both paintings need
-    // the rename marked (Minimal `off`, Extended the whole identifier). A human has to decide.
+    // RECORDED, NOT ACCEPTED: the tree mapping pairs the identifier `office` with `ice`, and the
+    // paintings do not mark the rename at the preset's granularity (Minimal paints `off` only,
+    // Extended does not paint the whole identifier) - three invariant-16 violations. Either the
+    // mapping should not pair them, or the paintings need the rename marked. A human has to
+    // decide. (A fourth, invariant 12 on the 1->3 `text` group, is gone: the three `text` nodes
+    // form a sequence that reads the same as the one before it.)
     assert_ground_truth_invariants_with_known_violations(
         "html-mozilla-firefox-firefox-test-span",
-        4,
+        3,
     )
 }

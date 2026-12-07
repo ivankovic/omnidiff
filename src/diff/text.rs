@@ -352,6 +352,104 @@ fn splits_a_whole_token(a: &str, b: &str) -> bool {
         .any(|text| text.len() > 1 && WHOLE_TOKENS.contains(text))
 }
 
+/// How far an updated node of `kind` reading `source_text` and `destination_text` is narrowed:
+/// whole under [`RenderOptions::whole_pair_updates`], for a [`WHOLE_TOKENS`] operator and,
+/// under [`RenderOptions::whole_identifier_updates`], for a renamed identifier; to whole parts
+/// under [`RenderOptions::whole_word_updates`] for content and numbers; to the differing
+/// characters otherwise.
+fn narrowing(
+    options: RenderOptions,
+    kind: &str,
+    source_text: &str,
+    destination_text: &str,
+) -> Narrowing {
+    if options.whole_pair_updates
+        || splits_a_whole_token(source_text, destination_text)
+        || (options.whole_identifier_updates
+            && is_renamed_identifier(kind, source_text, destination_text))
+    {
+        Narrowing::Whole
+    } else if options.whole_word_updates
+        // Lowercased: XML's comment node is `Comment`.
+        && (is_content_node(&kind.to_ascii_lowercase())
+            || is_number(source_text)
+            || is_number(destination_text))
+    {
+        Narrowing::Parts
+    } else {
+        Narrowing::Characters
+    }
+}
+
+/// How [`intra_node_update_ranges`] narrows a changed text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Narrowing {
+    /// To the characters that differ.
+    Characters,
+    /// To the whole parts (words and numbers) the differing characters sit in, see
+    /// [`widened_to_whole_parts`].
+    Parts,
+    /// Not at all: the whole text is one `Update`.
+    Whole,
+}
+
+/// Whether `text` is a number: digits, possibly with a sign, a decimal point or a version's dots.
+fn is_number(text: &str) -> bool {
+    text.bytes().any(|byte| byte.is_ascii_digit())
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'-' | b'+' | b'_'))
+}
+
+/// Whether `byte` belongs to a part: a word or a number, as ground-truth invariant 31 reads them.
+/// Every byte of a non-ASCII character is one, so a part boundary is always a char boundary.
+fn is_part_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_' || byte >= 0x80
+}
+
+/// The common prefix and suffix lengths of `a` and `b`, shrunk so neither ends inside a part:
+/// a part that changed is painted whole, not from its first differing character
+/// ([`RenderOptions::whole_word_updates`], ground-truth invariant 31). A part only one side has
+/// (`1.2` -> `1.2.3`'s `3`) does not split any, so an insertion keeps its narrow reading.
+///
+/// A date's `/` or a time's `:` between two numbers goes with the number on its right
+/// (`2022/04` -> `2022/09` paints `/04`, `10:07` -> `10:08` paints `:07`), as the paintings do.
+fn widened_to_whole_parts(
+    a: &str,
+    b: &str,
+    mut prefix_len: usize,
+    mut suffix_len: usize,
+) -> (usize, usize) {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    let part_at = |text: &[u8], at: usize| text.get(at).copied().is_some_and(is_part_byte);
+    // The prefix ends inside a part when its last byte and either side's next byte are parts.
+    while prefix_len > 0
+        && is_part_byte(a[prefix_len - 1])
+        && (part_at(a, prefix_len) || part_at(b, prefix_len))
+    {
+        prefix_len -= 1;
+    }
+    let shorter = a.len().min(b.len());
+    while suffix_len > 0
+        && is_part_byte(a[a.len() - suffix_len])
+        && ((a.len() > suffix_len && part_at(a, a.len() - suffix_len - 1))
+            || (b.len() > suffix_len && part_at(b, b.len() - suffix_len - 1)))
+    {
+        suffix_len -= 1;
+    }
+    let middles_nonempty = prefix_len + suffix_len < shorter;
+    if middles_nonempty
+        && prefix_len >= 2
+        && matches!(a[prefix_len - 1], b'/' | b':')
+        && a[prefix_len - 2].is_ascii_digit()
+        && a[prefix_len].is_ascii_digit()
+        && b[prefix_len].is_ascii_digit()
+    {
+        prefix_len -= 1;
+    }
+    (prefix_len, suffix_len)
+}
+
 /// Splits a changed node's own text into an `Identical` common prefix, a changed middle, and an
 /// `Identical` common suffix, so a small edit inside a long string or name paints only what
 /// changed. One whole-span `Update` when there is no common affix or `whole_pair_updates` is set.
@@ -380,11 +478,15 @@ fn intra_node_update_ranges(
     destination: TextSpan,
     source_is_before: bool,
     renamed_name: bool,
-    whole_pair_updates: bool,
+    narrowing: Narrowing,
 ) -> Vec<RangeMatch> {
     let mut prefix_len = common_prefix_byte_len(source.text, destination.text);
     let mut suffix_len =
         common_suffix_byte_len(&source.text[prefix_len..], &destination.text[prefix_len..]);
+    if narrowing == Narrowing::Parts {
+        (prefix_len, suffix_len) =
+            widened_to_whole_parts(source.text, destination.text, prefix_len, suffix_len);
+    }
     // A middle only one side has is an insertion or a deletion, which leads with its blank.
     let longer = if source.text.len() >= destination.text.len() {
         source.text
@@ -397,7 +499,7 @@ fn intra_node_update_ranges(
         prefix_len -= slid;
         suffix_len += slid;
     }
-    if whole_pair_updates || (prefix_len == 0 && suffix_len == 0) {
+    if narrowing == Narrowing::Whole || (prefix_len == 0 && suffix_len == 0) {
         return vec![advance_and_build_range_with_source(
             last_non_move_range,
             whole_source_range,
@@ -929,10 +1031,7 @@ impl RangeWalk<'_> {
             },
             self.source_is_before,
             is_renamed_name(kind, source_text, destination_text),
-            self.options.whole_pair_updates
-                || splits_a_whole_token(source_text, destination_text)
-                || (self.options.whole_identifier_updates
-                    && is_renamed_identifier(kind, source_text, destination_text)),
+            narrowing(self.options, kind, source_text, destination_text),
         )
     }
 
@@ -1054,13 +1153,28 @@ impl RangeWalk<'_> {
         // multi-row nodes that also changed rows (a block moved into a new `if`), still count.
         //
         // "Its own starting row" means content, not index: an insertion above can also push it
-        // down (`rust-adding-a-variable-and-test-with-comments`). This disjunct accepts that when
-        // every row shifts equally, the end column holds, and the first row's tail is unchanged.
-        // `rust-add-if` has the same geometry but is decided by `known_pure_reindent` below.
-        let displaced_beside_an_edit_on_its_first_row = !self.options.paint_displaced_moves
+        // down (`rust-adding-a-variable-and-test-with-comments`). Under both presets this holds
+        // when the node stays in the construct that held it (its parent is paired with its
+        // partner's parent), every row after its first reads the same, indentation included, and
+        // its first row's tail is unchanged: a block whose `if` condition shrank from three rows
+        // to one (`rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file`), a
+        // closure pushed down a row with an edit before it. The `Extended` paintings leave such a
+        // body alone wherever it shifted (`cpp-mongodb-mongo-add-and-rename`,
+        // `java-genymobile-scrcpy-switch-from-three-exceptions-to-one`); `rust-add-if`, whose `if`
+        // moves into a new `else`, fails the parent test and stays a `Move`. A node that ends its
+        // row by its newline is single-row here (`s_on_its_row`), so a trailing comment slid by an
+        // edit before it is still [`RenderOptions::paint_displaced_moves`]'s.
+        //
+        // Without `paint_displaced_moves` (`MINIMAL`) the older, looser test applies too: every
+        // row shifted by the same count, the end column held, the first row's tail unchanged.
+        let displaced_beside_an_edit_on_its_first_row = (!self.options.paint_displaced_moves
             && d.end_row as i64 - s.end_row as i64 == d.start_row as i64 - s.start_row as i64
             && s.end_column == d.end_column
-            && node_first_row_tail_untouched(&self.row_pair(s.start_row, d.start_row), &s, &d);
+            && node_first_row_tail_untouched(&self.row_pair(s.start_row, d.start_row), &s, &d))
+            || (s_on_its_row.is_none()
+                && self.parents_paired(node, destination_node)
+                && later_rows_read_the_same(&self.source_text, &self.destination_text, &s, &d)
+                && node_first_row_tail_untouched(&self.row_pair(s.start_row, d.start_row), &s, &d));
         let shifted_within_its_own_line = s.end_row > s.start_row
             && (s.start_row == d.start_row || displaced_beside_an_edit_on_its_first_row);
         // Likewise a single-row node slid sideways by an edit beside it on its row (`int x` in
@@ -1121,6 +1235,18 @@ impl RangeWalk<'_> {
         }
     }
 
+    /// Whether `node`'s parent is mapped to `destination_node`'s parent: the node stayed in the
+    /// construct that holds it, rather than relocating into another one.
+    fn parents_paired(&self, node: Node, destination_node: Node) -> bool {
+        let (Some(parent), Some(destination_parent)) = (node.parent(), destination_node.parent())
+        else {
+            return false;
+        };
+        self.diff
+            .mapping_for_node(&parent.id())
+            .is_some_and(|(mapped_id, _)| mapped_id == destination_parent.id())
+    }
+
     /// Whether `node` is a closing bracket whose opening bracket, the nearest earlier sibling of
     /// the matching kind, was painted `Move`: a pair shares its fate, so the closing half moved
     /// too however untouched its row reads.
@@ -1164,10 +1290,7 @@ impl RangeWalk<'_> {
             },
             self.source_is_before,
             is_renamed_name(node.kind(), source_text, destination_text),
-            self.options.whole_pair_updates
-                || splits_a_whole_token(source_text, destination_text)
-                || (self.options.whole_identifier_updates
-                    && is_renamed_identifier(node.kind(), source_text, destination_text)),
+            narrowing(self.options, node.kind(), source_text, destination_text),
         )
     }
 
@@ -1196,17 +1319,12 @@ impl RangeWalk<'_> {
                         &self.source.contents[s_from..s_to],
                         &self.destination.contents[d_from..d_to],
                     ),
-                    self.options.whole_pair_updates
-                        || splits_a_whole_token(
-                            &self.source.contents[s_from..s_to],
-                            &self.destination.contents[d_from..d_to],
-                        )
-                        || (self.options.whole_identifier_updates
-                            && is_renamed_identifier(
-                                node.kind(),
-                                &self.source.contents[s_from..s_to],
-                                &self.destination.contents[d_from..d_to],
-                            )),
+                    narrowing(
+                        self.options,
+                        node.kind(),
+                        &self.source.contents[s_from..s_to],
+                        &self.destination.contents[d_from..d_to],
+                    ),
                 )
             }
             _ => vec![self.placed(node, TextOperation::Update)],
@@ -1401,6 +1519,32 @@ fn on_its_row(range: &TextRange, columns: &[usize]) -> Option<TextRange> {
             range.start_row,
             row_len,
         )
+    })
+}
+
+/// Whether every row of a multi-row node after its first reads the same on both sides, indentation
+/// included: the node's body did not move, only its first row's position did.
+fn later_rows_read_the_same(
+    source: &SourceText,
+    destination: &SourceText,
+    s: &TextRange,
+    d: &TextRange,
+) -> bool {
+    if s.end_row - s.start_row != d.end_row - d.start_row || s.end_column != d.end_column {
+        return false;
+    }
+    (1..=s.end_row - s.start_row).all(|offset| {
+        let (Some(source_row), Some(destination_row)) = (
+            source.row(s.start_row + offset),
+            destination.row(d.start_row + offset),
+        ) else {
+            return false;
+        };
+        if offset == s.end_row - s.start_row {
+            source_row.get(..s.end_column) == destination_row.get(..d.end_column)
+        } else {
+            source_row == destination_row
+        }
     })
 }
 

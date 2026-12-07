@@ -8702,7 +8702,7 @@ fn seeding_refuses_to_overwrite_a_painting_that_already_has_ranges() {
 /// highest verdict, the scorer by list order).
 #[test]
 fn seeding_refuses_a_pair_whose_omnidiff_ranges_overlap() {
-    let pair = omnidiff::test::helper::handmade_test_code_pair("xml-odoo-odoo-add-two-attributes")
+    let pair = omnidiff::test::helper::handmade_test_code_pair("rust-data-structure")
         .expect("fixture should exist");
     let (before, after) = &*pair;
 

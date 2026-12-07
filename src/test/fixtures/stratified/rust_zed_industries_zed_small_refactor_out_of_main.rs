@@ -32,9 +32,12 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
+    // 16.58 -> 23.57: the human maps `fn main` to the renamed `fn run_example` and paints its body,
+    // which kept every row, moved; `later_rows_read_the_same` leaves a body that kept its rows and
+    // its parent unpainted.
     assert_matches_human_painting_within_limit(
         "rust-zed-industries-zed-small-refactor-out-of-main",
-        16.58,
+        23.57,
     )
 }
 

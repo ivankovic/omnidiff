@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -27,22 +27,20 @@ fn mapping() -> Result<()> {
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "tsx-apache-superset-error-handling-change",
         // Includes the N:M floor: 1 all-to-all group member a one-to-one output cannot reach.
-        7,
-        5,
+        6,
+        4,
     )
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 30, 1 time(s): the space before an edit (awaiting a repaint):
-    //   after row 367: the indentation change before `:` is not painted from column 0
-    assert_ground_truth_invariants_with_known_violations(
-        "tsx-apache-superset-error-handling-change",
-        1,
-    )
+    // The recorded invariant-30 violation (after row 367: the indentation change before `:` not
+    // painted from column 0) is repaired by the repainted ground truth in ef3f00a7 - the
+    // fixture breaks 0 invariants now.
+    assert_ground_truth_invariants("tsx-apache-superset-error-handling-change")
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("tsx-apache-superset-error-handling-change", 0.05)
+    assert_matches_human_painting_within_limit("tsx-apache-superset-error-handling-change", 0.03)
 }

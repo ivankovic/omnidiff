@@ -18,7 +18,7 @@ export function StockList({ items, title }: Props) {
   const [open, setOpen] = useState(false);
   const toggle = () => setOpen(!open);
   const limits = [0, 8];
-  const columns = ["Code", "Name", "Stock"];
+  const columns = ["Code", "Name", "Stock color"];
   const totalCount = items.length;
   if (localStorage.getItem("debug")) {
     for (const item of items) {

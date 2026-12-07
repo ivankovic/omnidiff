@@ -15,7 +15,7 @@ export function StockList({ items, title }: Props) {
   const [open, setOpen] = useState(false);
   const toggle = () => setOpen(!open);
   const limits = { low: 0, high: 8 };
-  const columns = ["Name", "Stock"];
+  const columns = ["Name", "Stock colour"];
   const total = items.length;
   for (const item of items) {
     console.log("rendering", item);

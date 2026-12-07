@@ -40,6 +40,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "java-genymobile-scrcpy-switch-from-three-exceptions-to-one",
-        25.41,
+        1.1,
     )
 }

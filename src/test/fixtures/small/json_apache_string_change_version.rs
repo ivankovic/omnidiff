@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
@@ -26,7 +26,16 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("json-apache-string-change-version")
+    // Invariant 31, 4 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 391: paints the unchanged `.` beside the changed `3` update - Extended stops at
+    //     the separator
+    //   before row 391: paints the unchanged `.` beside the changed `2` update - Extended stops at
+    //     the separator
+    //   after row 391: paints the unchanged `.` beside the changed `4` update - Extended stops at
+    //     the separator
+    //   after row 391: paints the unchanged `.` beside the changed `0` update - Extended stops at
+    //     the separator
+    assert_ground_truth_invariants_with_known_violations("json-apache-string-change-version", 4)
 }
 
 #[test]

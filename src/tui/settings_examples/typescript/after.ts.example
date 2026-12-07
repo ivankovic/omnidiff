@@ -1,3 +1,4 @@
+// Shelves, sorted by color
 class Reading {
   constructor(public city: string, public temp: number) {}
 }

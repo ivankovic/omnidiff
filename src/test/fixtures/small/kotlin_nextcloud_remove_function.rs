@@ -31,5 +31,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("kotlin-nextcloud-remove-function", 0.38)
+    assert_matches_human_painting_within_limit("kotlin-nextcloud-remove-function", 0.05)
 }

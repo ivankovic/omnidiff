@@ -368,7 +368,7 @@ CRATES="
 	serde@1.0.229
 	serde_core@1.0.229
 	serde_derive@1.0.229
-	serde_json@1.0.151
+	serde_json@1.0.157
 	serde_spanned@1.1.1
 	sha1dc@0.1.5
 	sha2@0.10.9

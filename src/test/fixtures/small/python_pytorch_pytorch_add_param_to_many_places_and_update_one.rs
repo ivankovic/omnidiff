@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -31,20 +31,14 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 10, both presets: the `,` on before row 299 and after row 301 is painted gone and
-    // new, where the tree mapping calls it the same text. Invariant 27, both presets: `None` ->
-    // `block_table` and `# page_table,` -> `# block_table,` on the same rows are painted gone and
-    // new, where the tree mapping pairs them as edits.
-    assert_ground_truth_invariants_with_known_violations(
-        "python-pytorch-pytorch-add-param-to-many-places-and-update-one",
-        4,
-    )
+    // the recorded invariant 10/27 violations are already repaired at HEAD - the fixture breaks 0 invariants there too.
+    assert_ground_truth_invariants("python-pytorch-pytorch-add-param-to-many-places-and-update-one")
 }
 
 #[test]
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "python-pytorch-pytorch-add-param-to-many-places-and-update-one",
-        0.17,
+        0.07,
     )
 }

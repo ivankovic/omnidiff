@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -28,18 +28,16 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 32, Extended: before 295-301 -> after 299-305 (7 line(s)) gain 1 byte(s) of
-    // indentation, unpainted (want insert from column 0).
-    assert_ground_truth_invariants_with_known_violations(
-        "go-ollama-ollama-surround-block-with-if-and-function-call",
-        1,
-    )
+    // The recorded invariant-32 violation (before 295-301 -> after 299-305 gaining 1 byte of
+    // indentation, unpainted) is repaired by the repainted ground truth in ef3f00a7 - the
+    // fixture breaks 0 invariants now.
+    assert_ground_truth_invariants("go-ollama-ollama-surround-block-with-if-and-function-call")
 }
 
 #[test]
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "go-ollama-ollama-surround-block-with-if-and-function-call",
-        3.62,
+        0.04,
     )
 }

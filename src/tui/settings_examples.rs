@@ -109,6 +109,7 @@ const PLAIN_TEXT_NO_EFFECT: &[(usize, &str)] = &[
     (5, NO_SYNTAX),
     (6, NO_SYNTAX),
     (7, NO_SYNTAX),
+    (9, NO_SYNTAX),
 ];
 
 /// Why an option has nothing to show in a file without a grammar.

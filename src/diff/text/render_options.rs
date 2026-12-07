@@ -138,7 +138,9 @@ pub struct RenderOptions {
     /// (`shellscript-ansible-ansible-a-small-add`). A displacement, unlike a reindent, leaves the
     /// row's content around the node unchanged, hence a separate field from
     /// [`Self::paint_reindent_only_moves`]. Read by `shifted_by_an_edit_beside_it` (single-row
-    /// nodes) and `displaced_beside_an_edit_on_its_first_row` (multi-row).
+    /// nodes) and `displaced_beside_an_edit_on_its_first_row` (multi-row). A multi-row node whose
+    /// later rows all read the same, still in the construct that held it, is never a `Move`
+    /// whatever this says: its body did not move.
     ///
     /// The presets disagree: `MINIMAL` paints as few bytes as it can, `EXTENDED` keeps the
     /// displaced span painted with the construct around it. Defaults to `true` when missing from a
@@ -180,6 +182,19 @@ pub struct RenderOptions {
     /// option.
     #[serde(default)]
     pub changed_trailing_whitespace: bool,
+    /// Whether a changed word or number inside a comment or string, or a changed number in code,
+    /// is highlighted whole instead of narrowed to the differing characters: `initialise` ->
+    /// `Initialise` marks the whole word, `2021.04.07` -> `2021.04.17` marks `07` and `17`, never
+    /// the separators beside them. On in `EXTENDED` only, per ground-truth invariant 31
+    /// (`changed_parts_are_painted_whole`), which holds every painting `Extended` answers to, a
+    /// lone one included; `Minimal` paintings keep the narrow reading.
+    ///
+    /// A part is a run of letters, digits, `_` and non-ASCII characters. Narrower than
+    /// [`Self::whole_pair_updates`]: the rest of the string or comment stays unpainted, and an
+    /// inserted or deleted part (`1.2` -> `1.2.3`) is still painted as the insertion it is.
+    /// Construction-time.
+    #[serde(default)]
+    pub whole_word_updates: bool,
 }
 
 /// How the settings menu and the status bar name an option, and what the menu says it does.
@@ -194,7 +209,7 @@ pub struct OptionInfo {
 }
 
 /// [`RenderOptions::options`]'s names and descriptions, in the same order.
-pub const OPTION_INFO: [OptionInfo; 9] = [
+pub const OPTION_INFO: [OptionInfo; 10] = [
     OptionInfo {
         name: "Indentation of added lines",
         short: "indentation",
@@ -256,6 +271,13 @@ pub const OPTION_INFO: [OptionInfo; 9] = [
             the same are colored, and so is an added or removed line of only spaces. Off, a line \
             whose only change is trailing whitespace looks unchanged.",
     },
+    OptionInfo {
+        name: "Changed words whole",
+        short: "whole words",
+        description: "A changed word or number in a comment or string, or a changed number in \
+            code, is colored entirely: `initialise` -> `Initialise` colors the whole word, \
+            `1.4.7` -> `1.4.10` colors `7` and `10`. Off, only the characters that differ.",
+    },
 ];
 
 /// [`RenderOptions::paint_reindent_only_moves`]'s serde default.
@@ -285,6 +307,7 @@ impl RenderOptions {
         whole_identifier_updates: false,
         interior_whitespace: false,
         changed_trailing_whitespace: false,
+        whole_word_updates: false,
     };
     /// The fullest reading of a diff: every option on except `whole_pair_updates`, which is
     /// outside the preset axis.
@@ -298,6 +321,7 @@ impl RenderOptions {
         whole_identifier_updates: true,
         interior_whitespace: true,
         changed_trailing_whitespace: true,
+        whole_word_updates: true,
     };
     /// The name [`Self::EXTENDED`] had up to v0.5.
     #[deprecated(since = "0.6.0", note = "renamed to `RenderOptions::EXTENDED`")]
@@ -308,7 +332,7 @@ impl RenderOptions {
 
     /// Every option with its name and value, in settings-UI order. Indexes match [`Self::toggle`]
     /// and [`OPTION_INFO`].
-    pub fn options(&self) -> [(&'static str, bool); 9] {
+    pub fn options(&self) -> [(&'static str, bool); 10] {
         let values = [
             self.leading_whitespace,
             self.structural_punctuation,
@@ -319,6 +343,7 @@ impl RenderOptions {
             self.whole_identifier_updates,
             self.interior_whitespace,
             self.changed_trailing_whitespace,
+            self.whole_word_updates,
         ];
         std::array::from_fn(|i| (OPTION_INFO[i].name, values[i]))
     }
@@ -335,6 +360,7 @@ impl RenderOptions {
             6 => self.whole_identifier_updates = !self.whole_identifier_updates,
             7 => self.interior_whitespace = !self.interior_whitespace,
             8 => self.changed_trailing_whitespace = !self.changed_trailing_whitespace,
+            9 => self.whole_word_updates = !self.whole_word_updates,
             _ => {}
         }
     }

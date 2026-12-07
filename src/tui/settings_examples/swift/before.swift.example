@@ -1,3 +1,4 @@
+// Shelves, sorted by colour
 func reading(city: String, temp: Double) -> [String: Any] {
     return [
         "city": city,

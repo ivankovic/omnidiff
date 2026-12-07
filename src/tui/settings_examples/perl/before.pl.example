@@ -1,4 +1,5 @@
 #!/usr/bin/perl
+# Shelves, sorted by colour
 use strict;  
 use warnings;
 

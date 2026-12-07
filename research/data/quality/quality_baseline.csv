@@ -85,7 +85,7 @@ c-relianoid-nftlb-zcu-log-to-u-log,0,0
 c-rust-lang-rust-add-two-consts,0,0
 c-sched-ext-scx-many-many-moves-some-deletes-some-adds,3,3
 c-sqlite-sqlite-fix-format-string-typo,0,0
-c-sqlite-sqlite-small-but-complex-case,1,1
+c-sqlite-sqlite-small-but-complex-case,23,18
 c-tmux-tmux-delete-one-include,0,0
 c-tripwire-tripwire-open-source-add-single-item-to-list,0,0
 cpp-add-const-correctness,0,0
@@ -111,7 +111,7 @@ cpp-godotengine-godot-insert-one-include,0,0
 cpp-godotengine-godot-small-but-complex-change,24,17
 cpp-godotengine-godot-two-imports-added,0,0
 cpp-jpnurmi-znc-playback-adding-new-feature,0,0
-cpp-ladybird-refactor-variables-if-changes,145,87
+cpp-ladybird-refactor-variables-if-changes,147,89
 cpp-ladybirdbrowser-ladybird-add-real-logic,0,0
 cpp-ladybirdbrowser-ladybird-add-static-to-identifier-name,0,0
 cpp-ladybirdbrowser-ladybird-change-inherited-class-name,0,0
@@ -1569,7 +1569,7 @@ swift-swiftlang-swift-update-typecheck-comment,0,0
 swift-tree-sitter-tree-sitter-haskell-remove-a-list-item,0,0
 swift-zeroc-ice-ice-add-an-if-block-and-variable,0,0
 tsx-apache-superset-add-test-case,0,0
-tsx-apache-superset-error-handling-change,7,5
+tsx-apache-superset-error-handling-change,6,4
 tsx-excalidraw-excalidraw-add-type-to-import,0,0
 tsx-excalidraw-excalidraw-huge-file-with-real-logic-change,62,52
 tsx-excalidraw-excalidraw-import-path-change,0,0

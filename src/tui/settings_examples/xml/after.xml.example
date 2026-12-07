@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Shelves, sorted by color -->
 <library name="city-branch">
   <settings>
     <open day="sat" from="09:00" to="20:00"/>

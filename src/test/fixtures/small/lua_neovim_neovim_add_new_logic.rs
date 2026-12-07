@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -26,12 +26,13 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 32, Extended: before 1799-1800 -> after 1803-1804 (2 line(s)) gain 2 byte(s) of
-    // indentation, unpainted (want insert from column 0).
-    assert_ground_truth_invariants_with_known_violations("lua-neovim-neovim-add-new-logic", 1)
+    // The recorded invariant-32 violation (before 1799-1800 -> after 1803-1804 gaining 2 bytes of
+    // indentation, unpainted) is repaired by the repainted ground truth in ef3f00a7 - the
+    // fixture breaks 0 invariants now.
+    assert_ground_truth_invariants("lua-neovim-neovim-add-new-logic")
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("lua-neovim-neovim-add-new-logic", 0.14)
+    assert_matches_human_painting_within_limit("lua-neovim-neovim-add-new-logic", 0.02)
 }

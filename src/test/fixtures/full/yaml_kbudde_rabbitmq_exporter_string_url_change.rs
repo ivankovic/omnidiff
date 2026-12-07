@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
@@ -28,13 +28,21 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("yaml-kbudde-rabbitmq_exporter-string-url-change")
+    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
+    //   before row 51: leaves 1 of the 2 byte(s) of `v5` unpainted, which becomes `v6`
+    //   after row 51: leaves 1 of the 2 byte(s) of `v6` unpainted, which becomes `v5`
+    assert_ground_truth_invariants_with_known_violations(
+        "yaml-kbudde-rabbitmq_exporter-string-url-change",
+        2,
+    )
 }
 
 #[test]
 fn painting() -> Result<()> {
+    // 0.0 -> 0.08: `whole_word_updates` paints a changed word or number whole under
+    // `Extended` (invariant 31, lone paintings included since 2026-12-05).
     assert_matches_human_painting_within_limit(
         "yaml-kbudde-rabbitmq_exporter-string-url-change",
-        0.0,
+        0.08,
     )
 }

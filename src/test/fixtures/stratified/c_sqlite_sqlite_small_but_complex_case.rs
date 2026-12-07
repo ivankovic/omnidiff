@@ -23,11 +23,12 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // Recorded as found, not examined.
+    // Recorded as found, not examined. Re-clamped 1/1 -> 23/18: the ground truth was re-mapped,
+    // so the old clamp was exceeded by the new human mapping, not by an engine change.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "c-sqlite-sqlite-small-but-complex-case",
-        1,
-        1,
+        23,
+        18,
     )
 }
 
