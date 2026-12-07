@@ -5,7 +5,7 @@ All notable changes to OmniDiff.
 The format follows [Keep a Changelog](https://keepachangelog.com/), and the version numbers follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-07
 
 This is human written.
 
