@@ -13,6 +13,14 @@ release does: a minor bump may change the JSON output or the library API, a patc
   colored entirely (`initialise` -> `Initialise`, `1.4.7` -> `1.4.10` colors `7` and `10`) instead
   of only the characters that differ. The Extended preset turns it on; Minimal keeps the narrow
   reading.
+- A `Definition` in the library now knows its two enclosing paths: `namespace()` is the qualified
+  path of the innermost module-like scope around it (a Rust `mod`, a C# or C++ `namespace`, a
+  TypeScript `namespace`, a Ruby `module`; `crate` for `src/lib.rs`, a Python package path, a Java
+  package, a Go import path; empty for languages without namespaces when the diff has no file
+  path), and `scope()` the path of the definition directly around it (a method's type, a nested
+  function's outer function). Types and impl blocks are not namespaces, so
+  `crate::parser::Parser::parse` has namespace `crate::parser` and scope
+  `crate::parser::Parser`. Both are also on `DefinitionChange`.
 
 ### Changed
 
