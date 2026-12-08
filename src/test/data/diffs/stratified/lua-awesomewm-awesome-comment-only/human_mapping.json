@@ -178,7 +178,7 @@
   ],
   "text_mappings": [
     {
-      "name": "Only one solution",
+      "name": "Minimal",
       "entries": [
         {
           "operation": "Insert",
@@ -197,6 +197,49 @@
             {
               "start_row": 4,
               "start_column": 12,
+              "end_row": 4,
+              "end_column": 13
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 22,
+              "end_row": 3,
+              "end_column": 29
+            }
+          ],
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 22,
+              "end_row": 3,
+              "end_column": 30
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 7,
+              "end_row": 4,
+              "end_column": 12
+            }
+          ],
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 7,
               "end_row": 4,
               "end_column": 13
             }

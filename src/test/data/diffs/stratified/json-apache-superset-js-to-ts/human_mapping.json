@@ -332,7 +332,7 @@
   ],
   "text_mappings": [
     {
-      "name": "Only one solution",
+      "name": "Minimal",
       "entries": [
         {
           "operation": "Match",
@@ -350,6 +350,30 @@
               "start_column": 17,
               "end_row": 4,
               "end_column": 18
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 17,
+              "end_row": 4,
+              "end_column": 19
+            }
+          ],
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 17,
+              "end_row": 4,
+              "end_column": 19
             }
           ]
         }

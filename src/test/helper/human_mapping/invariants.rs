@@ -96,7 +96,8 @@
 //!     there - with the edit's own label, or as the addition/removal the space itself is
 //!     (`Insert` after, `Delete` before); at a line's start, a change of indentation is painted
 //!     from column 0. A space that follows a token the other side of the pair moved is painted
-//!     with that side's label too.
+//!     with that side's label too; a move or an update at a line's start may carry the
+//!     indentation along painted `Move`/`Update`.
 //! 31. [`changed_parts_are_painted_whole`] - in an `Extended` painting, a number, version part or
 //!     word of a comment or string that changed is painted whole and no further: a separator beside
 //!     it stays unpainted, except between two changed parts, where it goes with the right-hand one,
@@ -4458,7 +4459,10 @@ fn rows_lined_up_by<'a>(
 ///   edit is compared. `= foo` -> `= bar` keeps its one space, which stays unpainted.
 /// * **At the start of the row**: the indentation is compared, and a change is painted from column
 ///   0 (`Delete` before, `Insert` after) rather than next to the token. Unchanged indentation stays
-///   unpainted, however the row's first token changed.
+///   unpainted, however the row's first token changed - unless that first token is a move or an
+///   update, whose indentation it may carry along painted `Move`/`Update` (a re-indented line
+///   whose first token was edited, java-defects4j-jacksondatabind-17-objectmapper: `||` -> `&&`
+///   with the 24 shared indent spaces matched across).
 ///
 /// A change of `n` spaces paints the `n` next to the edit, with the edit's own label - or with the
 /// addition/removal the space itself is on that side (`Insert` after, `Delete` before), when the
@@ -4467,7 +4471,9 @@ fn rows_lined_up_by<'a>(
 /// moved token may take its space along whether or not the spacing
 /// changed: the space can travel with it, painted `Move` when it is byte-identical and `Update`
 /// when only its kind changed (tabs to spaces - a `Match` between unlike whitespace is always an
-/// `Update`, never a `Move`, so both labels mean "the move carries its space"). The space also
+/// `Update`, never a `Move`, so both labels mean "the move carries its space"). At the start of
+/// a row an updated first token carries its indentation the same way: `Update` and `Move` are
+/// compatible there, the indentation is the line's, not the token's. The space also
 /// follows the token on the *other* side of a move: where the paired row's edit is a `Move`, the
 /// spacing here painted with this side's own label - the move's `Delete` shadow on the before side,
 /// its `Insert` shadow on the after side - is right however the two counts compare, because the
@@ -4676,7 +4682,14 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                                 // whitespace can never resolve to `Move`, so without this the
                                 // exception is unsatisfiable exactly when the indent changed
                                 // kind (gohugoio-hugo-enclose-table-with-div-and-add-thead-tbody).
-                                if label == TextLabel::Move
+                                // At the start of a row an update carries its indentation the
+                                // same way: the line was re-indented and its first token edited,
+                                // and the shared spacing painted `Move`/`Update` with it goes
+                                // along (java-defects4j-jacksondatabind-17-objectmapper row 180:
+                                // `||` -> `&&` update, the 24 shared indent spaces matched across).
+                                let carries_its_space = label == TextLabel::Move
+                                    || (at_row_start && label == TextLabel::Update);
+                                if carries_its_space
                                     && matches!(
                                         painted,
                                         Some(TextLabel::Move) | Some(TextLabel::Update)
@@ -8934,6 +8947,47 @@ mod tests {
             violations_of(30, &next_to_the_token, &before, &after).len(),
             1
         );
+    }
+
+    #[test]
+    fn an_updated_first_token_carries_its_indentation_at_the_start_of_the_row() {
+        // java-defects4j-jacksondatabind-17-objectmapper row 180: 24-space-indented `|| foo();`
+        // becomes 32-space-indented `&& !foo();`. The 24 shared indent spaces are matched across
+        // (painted `Move`), the 8 gained are `Insert` from column 0, and `||` -> `&&` is an
+        // update. At the start of a row an `Update` carries its indentation like a `Move` does.
+        let (before, after) = (
+            rust("                        || foo();\n"),
+            rust("                                && !foo();\n"),
+        );
+        let mapping = extended_only(vec![
+            inserted(0, 8),              // the gained indentation, from column 0
+            matched((0, 24), (8, 32)),   // the shared indentation
+            matched((24, 26), (32, 34)), // `||` -> `&&`, an update
+            matched((26, 27), (34, 35)), // the space after the operator
+            inserted(35, 1),             // `!`
+        ]);
+        assert!(
+            violations_of(30, &mapping, &before, &after).is_empty(),
+            "{:?}",
+            violations_of(30, &mapping, &before, &after)
+        );
+        // Control: the same re-indent with the gained spacing left unpainted is still flagged.
+        let bare = extended_only(vec![
+            matched((0, 24), (8, 32)),
+            matched((24, 26), (32, 34)),
+            matched((26, 27), (34, 35)),
+            inserted(35, 1), // `!`
+        ]);
+        let found = violations_of(30, &bare, &before, &after);
+        assert_eq!(found.len(), 1, "the after row's gained 8 spaces: {found:?}");
+        assert!(found[0].contains("first 8 byte(s)"), "{found:?}");
+        // Control: mid-row, an update does not carry its space - `Update` and `Move` are
+        // compatible only at the start of a row.
+        let (before2, after2) = (rust("foo( a);\n"), rust("foo( b);\n"));
+        let mid_row = extended_only(vec![matched((4, 5), (4, 5)), matched((5, 6), (5, 6))]);
+        let found = violations_of(30, &mid_row, &before2, &after2);
+        assert_eq!(found.len(), 2, "one per side: {found:?}");
+        assert!(found[0].contains("spacing stays unpainted"), "{found:?}");
     }
 
     #[test]
