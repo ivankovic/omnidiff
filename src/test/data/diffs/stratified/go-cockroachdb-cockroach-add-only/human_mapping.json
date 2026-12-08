@@ -713,6 +713,17 @@
               "end_column": 7
             }
           ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 35,
+              "start_column": 7,
+              "end_row": 35,
+              "end_column": 8
+            }
+          ]
         }
       ]
     }

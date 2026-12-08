@@ -1064,6 +1064,17 @@
               "end_column": 1
             }
           ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 0,
+              "start_column": 23,
+              "end_row": 0,
+              "end_column": 24
+            }
+          ]
         }
       ]
     }
