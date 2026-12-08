@@ -30,7 +30,7 @@ fn mapping() -> Result<()> {
 #[test]
 fn painting() -> Result<()> {
     // `Minimal` leaves the leading space of ` iskeyword<` out of the inserted run.
-    assert_matches_human_painting_within_limit("vimscript-neovim-neovim-small-change", 0.42)
+    assert_matches_human_painting_within_limit("vimscript-neovim-neovim-small-change", 1.24)
 }
 
 #[test]

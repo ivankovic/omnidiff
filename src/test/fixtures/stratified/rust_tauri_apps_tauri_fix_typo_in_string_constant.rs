@@ -33,7 +33,7 @@ fn painting() -> Result<()> {
     // `Extended` (invariant 31, lone paintings included since 2026-12-05).
     assert_matches_human_painting_within_limit(
         "rust-tauri-apps-tauri-fix-typo-in-string-constant",
-        0.04,
+        0.0,
     )
 }
 

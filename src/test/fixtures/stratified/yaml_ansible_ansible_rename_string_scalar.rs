@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     // 0.0 -> 1.54: `whole_word_updates` paints a changed word or number whole under
     // `Extended` (invariant 31, lone paintings included since 2026-12-05).
-    assert_matches_human_painting_within_limit("yaml-ansible-ansible-rename-string-scalar", 1.54)
+    assert_matches_human_painting_within_limit("yaml-ansible-ansible-rename-string-scalar", 0.0)
 }
 
 #[test]
