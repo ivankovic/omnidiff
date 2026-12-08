@@ -27,8 +27,8 @@ fn mapping() -> Result<()> {
     // rotation family, counted per leaf.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "java-defects4j-cli-14-groupimpl",
-        29,
-        19,
+        28,
+        18,
     )
 }
 

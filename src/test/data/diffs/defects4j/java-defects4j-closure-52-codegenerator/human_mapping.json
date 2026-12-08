@@ -1248,7 +1248,7 @@
   ],
   "text_mappings": [
     {
-      "name": "Only one solution",
+      "name": "Minimal",
       "entries": [
         {
           "operation": "Insert",
@@ -1256,6 +1256,22 @@
             {
               "start_row": 744,
               "start_column": 19,
+              "end_row": 744,
+              "end_column": 40
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 744,
+              "start_column": 18,
               "end_row": 744,
               "end_column": 40
             }

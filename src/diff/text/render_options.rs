@@ -175,7 +175,8 @@ pub struct RenderOptions {
     /// lost or changed the whitespace after its last visible character, and a blank row of
     /// spaces added or removed (see `trailing_whitespace` for how rows are lined up). On in
     /// `EXTENDED` only, per ground-truth invariant 1: a `Minimal` painting never paints trailing
-    /// whitespace, changed or not, and an `Extended` one paints it as a run of nothing else.
+    /// whitespace, changed or not, and an `Extended` one paints every byte of a run that changed,
+    /// as a run of nothing else.
     ///
     /// Construction-time: the ranges are built by `TextDiff::from_with_options` (and always by the
     /// line diff of a file without a grammar), and `ranges_for_options` keeps them only under this

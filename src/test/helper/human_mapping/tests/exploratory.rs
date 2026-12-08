@@ -3284,7 +3284,8 @@ fn painting_convention_census() -> Result<()> {
 }
 
 /// EXPLORATORY: the painting invariants held against omnidiff's *own* painting under each preset:
-/// 1 (rows end on visible characters), 4 and 5 (`Extended` whitespace), 6 (`Minimal` indentation),
+/// 1 (rows end on visible characters; `Extended` paints changed trailing whitespace), 4 and 5
+/// (`Extended` whitespace), 6 (`Minimal` indentation),
 /// 24 (call dot), 25 (statement end, with the human tree mapping deciding which statements were
 /// removed) and 30 (`Extended` spacing before an edit). Prints each break as `fixture  preset
 /// message` and a count per invariant and preset.
@@ -3297,10 +3298,10 @@ fn painting_convention_engine_census() -> Result<()> {
     use crate::diff::text::RenderOptions;
     use crate::test::helper::human_mapping::invariants::{
         PaintedLabels, TreeContext, call_dots_go_with_their_member,
-        extended_paints_a_wholly_changed_line_whole, minimal_never_paints_leading_whitespace,
-        minimal_never_paints_trailing_whitespace, no_unpainted_whitespace_between_painted_regions,
-        removed_statements_take_their_terminator, rows_end_on_visible_characters,
-        spaces_before_edits_follow_their_count_in,
+        extended_paints_a_wholly_changed_line_whole, extended_paints_changed_trailing_whitespace,
+        minimal_never_paints_leading_whitespace, minimal_never_paints_trailing_whitespace,
+        no_unpainted_whitespace_between_painted_regions, removed_statements_take_their_terminator,
+        rows_end_on_visible_characters, spaces_before_edits_follow_their_count_in,
     };
     use std::collections::BTreeMap;
 
@@ -3347,6 +3348,11 @@ fn painting_convention_engine_census() -> Result<()> {
                 ))
                 .chain(if preset == "Extended" {
                     rows_end_on_visible_characters(preset, &labels, &before, &after)
+                        .into_iter()
+                        .chain(extended_paints_changed_trailing_whitespace(
+                            preset, &labels, &before, &after,
+                        ))
+                        .collect::<Vec<_>>()
                 } else {
                     minimal_never_paints_trailing_whitespace(preset, &labels, &before, &after)
                 })
@@ -4754,10 +4760,10 @@ fn invariant_gap_census() -> Result<()> {
     use crate::test::helper::human_mapping::invariants::{
         GroundTruthViolation, LeafStatus, PaintedLabels, TreeContext, boolean_flips_are_one_edit,
         call_dots_go_with_their_member, edited_leaves_are_painted,
-        extended_paints_a_wholly_changed_line_whole, ground_truth_invariant_violations_for,
-        identical_pairs_are_not_painted_removed, identifier_updates_are_painted_by_preset,
-        minimal_never_paints_leading_whitespace, minimal_never_paints_trailing_whitespace,
-        no_unpainted_whitespace_between_painted_regions,
+        extended_paints_a_wholly_changed_line_whole, extended_paints_changed_trailing_whitespace,
+        ground_truth_invariant_violations_for, identical_pairs_are_not_painted_removed,
+        identifier_updates_are_painted_by_preset, minimal_never_paints_leading_whitespace,
+        minimal_never_paints_trailing_whitespace, no_unpainted_whitespace_between_painted_regions,
         paired_leaves_are_not_deleted_and_inserted, removed_leaves_are_painted,
         removed_statements_take_their_terminator, rows_end_on_visible_characters,
         spaces_before_edits_follow_their_count_in, tokens_are_painted_whole,
@@ -4979,6 +4985,11 @@ fn invariant_gap_census() -> Result<()> {
                 ];
                 violations.extend(if preset == "Extended" {
                     rows_end_on_visible_characters(preset, &labels, before, after)
+                        .into_iter()
+                        .chain(extended_paints_changed_trailing_whitespace(
+                            preset, &labels, before, after,
+                        ))
+                        .collect::<Vec<_>>()
                 } else {
                     minimal_never_paints_trailing_whitespace(preset, &labels, before, after)
                 });

@@ -4394,6 +4394,17 @@
               "end_column": 30
             }
           ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 912,
+              "start_column": 9,
+              "end_row": 912,
+              "end_column": 33
+            }
+          ]
         }
       ]
     },
@@ -4528,6 +4539,47 @@
               "start_column": 8,
               "end_row": 912,
               "end_column": 9
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 912,
+              "start_column": 9,
+              "end_row": 912,
+              "end_column": 33
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 912,
+              "start_column": 0,
+              "end_row": 912,
+              "end_column": 8
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 899,
+              "start_column": 0,
+              "end_row": 899,
+              "end_column": 28
+            }
+          ],
+          "after": [
+            {
+              "start_row": 913,
+              "start_column": 0,
+              "end_row": 913,
+              "end_column": 28
             }
           ]
         }

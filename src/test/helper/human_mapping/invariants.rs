@@ -22,8 +22,9 @@
 //! elsewhere ("invariant 16"):
 //!
 //! 1. [`minimal_never_paints_trailing_whitespace`] - a painting `Minimal` answers to paints no byte
-//!    of a row's trailing whitespace; any other painting ([`rows_end_on_visible_characters`]) may
-//!    paint trailing whitespace only as a run of nothing else.
+//!    of a row's trailing whitespace; a painting only `Extended` answers to
+//!    ([`extended_paints_changed_trailing_whitespace`]) paints every byte of a trailing run that
+//!    changed, and ([`rows_end_on_visible_characters`]) ends no other painted run on it.
 //! 2. [`extended_painting_covers_minimal`] - every byte painted under `Minimal` is painted under
 //!    `Extended`.
 //! 3. [`delimiter_pairs_agree`] - a bracket and its partner carry one verdict in the tree mapping.
@@ -141,6 +142,7 @@ use super::{
     load_with, paintings_for_mode, rebuild_caches_for_mapping, status_after, status_before,
 };
 use crate::code::Code;
+use crate::diff::text::trailing_whitespace::changed_trailing_whitespace;
 use crate::diff::text::{RenderOptions, WHOLE_TOKENS};
 
 /// One painting projected to per-byte labels, `[before, after]` - `None` where nothing paints that
@@ -310,7 +312,8 @@ pub fn ground_truth_invariant_violations_for(
     }
 
     // Invariant 1 in its strict form for every painting `Minimal` answers to, a lone one
-    // included, and in its loose form for a painting only `Extended` reads.
+    // included, and in its Extended form for a painting only `Extended` reads: no painted run
+    // ends on trailing whitespace, and the trailing whitespace that changed is painted whole.
     let answers_to_minimal: Vec<&str> = paintings_answering(mapping, RenderOptions::MINIMAL)
         .into_iter()
         .map(|named| named.name.as_str())
@@ -322,6 +325,9 @@ pub fn ground_truth_invariant_violations_for(
             ));
         } else {
             violations.extend(rows_end_on_visible_characters(name, labels, before, after));
+            violations.extend(extended_paints_changed_trailing_whitespace(
+                name, labels, before, after,
+            ));
         }
     }
     // Reads the spans, not the labels - see `painted_ranges_do_not_overlap`.
@@ -515,8 +521,8 @@ pub(crate) fn painted_labels(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
-// Invariant 1: trailing whitespace is never painted by Minimal, and by Extended only when it
-// changed
+// Invariant 1: Minimal never paints trailing whitespace; Extended paints the trailing whitespace
+// that changed, and ends no other painted run on it
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /// **Invariant 1**, the `Extended` half: no painted run may end in a row's **trailing**
@@ -526,7 +532,9 @@ pub(crate) fn painted_labels(
 /// `foo bar`), and a run that is *entirely* whitespace has no visible character to end on; both
 /// pass. The second is how `Extended` paints trailing whitespace that changed, the change
 /// `RenderOptions::changed_trailing_whitespace` paints: the run is the whitespace alone, never
-/// glued to the code before it. A row with nothing visible is skipped for the same reason.
+/// glued to the code before it. That painting is required of `Extended` by
+/// [`extended_paints_changed_trailing_whitespace`]. A row with nothing visible is skipped for
+/// the same reason.
 ///
 /// Held only to paintings `Minimal` does not answer to; those get
 /// [`minimal_never_paints_trailing_whitespace`].
@@ -638,6 +646,72 @@ pub(crate) fn minimal_never_paints_trailing_whitespace(
                     vec![site_on_row(side, row, low, high + 1)],
                 ));
             }
+        }
+    }
+    violations
+}
+
+/// **Invariant 1**, the `Extended` requirement: a painting only `Extended` answers to paints
+/// every byte of a row's trailing whitespace that changed. "Changed" is the reading
+/// [`changed_trailing_whitespace`] gives the two files - the one
+/// `RenderOptions::changed_trailing_whitespace` paints - so the rows line up here as in the
+/// engine: a row kept on both sides whose trailing run differs from its partner's is one change,
+/// painted whole on each side that has a run. A row with no partner is a new or gone line, and
+/// its trailing whitespace goes with the line and asks nothing; a `\r` is the line break, not
+/// whitespace on the row; when the line diff gives up, nothing is asked.
+///
+/// Held only to paintings `Minimal` does not answer to; those get
+/// [`minimal_never_paints_trailing_whitespace`], which forbids painting any of it.
+///
+/// Checked against the projected labels, like the rest of the painting rules.
+pub(crate) fn extended_paints_changed_trailing_whitespace(
+    painting: &str,
+    labels: &PaintedLabels,
+    before: &Code,
+    after: &Code,
+) -> Vec<GroundTruthViolation> {
+    let (before_runs, after_runs) = changed_trailing_whitespace(&before.contents, &after.contents);
+    let contents = [&before.contents, &after.contents];
+    let mut violations = Vec::new();
+    for (side, runs) in [(0usize, &before_runs), (1usize, &after_runs)] {
+        for run in runs {
+            let source = &run.source;
+            let (Some(start), Some(end)) = (
+                super::byte_offset(contents[side], source.start_row, source.start_column),
+                super::byte_offset(contents[side], source.end_row, source.end_column),
+            ) else {
+                continue;
+            };
+            let total = end - start;
+            let painted = (start..end)
+                .filter(|&offset| labels[side][offset].is_some())
+                .count();
+            if painted == total {
+                continue;
+            }
+            let line = rows_of(contents[side])
+                .find(|(row, _, _)| *row == source.start_row)
+                .map(|(_, _, line)| line.strip_suffix('\r').unwrap_or(line))
+                .unwrap_or("");
+            violations.push(GroundTruthViolation::new(
+                1,
+                Some(painting),
+                format!(
+                    "painting '{painting}' {} row {} leaves {} of {total} byte(s) of the \
+                     trailing whitespace that changed (against {} row {}) unpainted: {line:?}",
+                    side_name(side),
+                    source.start_row + 1,
+                    total - painted,
+                    side_name(1 - side),
+                    run.destination.start_row + 1,
+                ),
+                vec![site_on_row(
+                    side,
+                    source.start_row,
+                    source.start_column,
+                    source.end_column,
+                )],
+            ));
         }
     }
     violations
@@ -6368,7 +6442,7 @@ mod tests {
         let after = rust("let x = 1;\n");
         let mapping = painted(vec![
             ("Minimal", vec![deleted(10, 2)]),
-            ("Extended", vec![]),
+            ("Extended", vec![deleted(10, 2)]),
         ]);
 
         let found = violations_of(1, &mapping, &before, &after);
@@ -6377,6 +6451,97 @@ mod tests {
             found[0].contains("Minimal never paints trailing whitespace"),
             "{found:?}"
         );
+    }
+
+    /// `Extended` must paint the trailing whitespace that changed - the whole run, the way
+    /// `RenderOptions::changed_trailing_whitespace` paints it.
+    #[test]
+    fn an_extended_painting_that_skips_changed_trailing_whitespace_is_reported() {
+        let before = rust("let x = 1;  \n");
+        let after = rust("let x = 1;\n");
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", vec![])]);
+
+        let found = violations_of(1, &mapping, &before, &after);
+        assert_eq!(found.len(), 1, "got {found:#?}");
+        assert!(
+            found[0].contains("2 of 2 byte(s) of the trailing whitespace that changed"),
+            "{found:?}"
+        );
+    }
+
+    /// Part of the changed run painted is still a violation: the run is painted whole.
+    #[test]
+    fn an_extended_painting_of_only_part_of_a_changed_run_is_reported() {
+        let before = rust("let x = 1;  \n");
+        let after = rust("let x = 1;\n");
+        let mapping = painted(vec![
+            ("Minimal", vec![]),
+            ("Extended", vec![deleted(10, 1)]),
+        ]);
+
+        let found = violations_of(1, &mapping, &before, &after);
+        assert_eq!(found.len(), 1, "got {found:#?}");
+        assert!(found[0].contains("1 of 2 byte(s)"), "{found:?}");
+    }
+
+    /// Two spaces turned into a tab share no byte: each side's whole run is required, before
+    /// and after.
+    #[test]
+    fn an_extended_painting_must_paint_both_sides_of_a_changed_run() {
+        let before = rust("x  \n");
+        let after = rust("x\t\n");
+        let inserted = HumanTextEntry {
+            operation: HumanTextOperation::Insert,
+            before: Vec::new(),
+            after: vec![span(0, 1, 0, 2)],
+        };
+        // Only the before side's two spaces painted; the after side's tab is missing.
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", vec![deleted(1, 2)])]);
+        let found = violations_of(1, &mapping, &before, &after);
+        assert_eq!(found.len(), 1, "got {found:#?}");
+        assert!(found[0].contains("after row 1"), "{found:?}");
+
+        let mapping = painted(vec![
+            ("Minimal", vec![]),
+            ("Extended", vec![deleted(1, 2), inserted]),
+        ]);
+        assert!(
+            violations_of(1, &mapping, &before, &after).is_empty(),
+            "both runs painted whole"
+        );
+    }
+
+    /// A new or gone row's trailing whitespace goes with the row and asks nothing of `Extended`.
+    #[test]
+    fn an_extended_painting_need_not_paint_a_new_rows_trailing_whitespace() {
+        let before = rust("a\n");
+        let after = rust("a\nb  \n");
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", vec![])]);
+
+        assert!(violations_of(1, &mapping, &before, &after).is_empty());
+    }
+
+    /// Trailing whitespace that did not change asks nothing either.
+    #[test]
+    fn unchanged_trailing_whitespace_asks_nothing_of_extended() {
+        let before = rust("x  \ny\n");
+        let after = rust("x  \nz\n");
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", vec![])]);
+
+        assert!(violations_of(1, &mapping, &before, &after).is_empty());
+    }
+
+    /// A `\r` is the line break, not trailing whitespace: the changed run before it is required,
+    /// the `\r` itself is not part of it.
+    #[test]
+    fn a_changed_run_before_a_crlf_break_is_required_without_the_cr() {
+        let before = rust("x \r\n");
+        let after = rust("x\r\n");
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", vec![])]);
+
+        let found = violations_of(1, &mapping, &before, &after);
+        assert_eq!(found.len(), 1, "got {found:#?}");
+        assert!(found[0].contains("1 of 1 byte(s)"), "{found:?}");
     }
 
     /// The strict form covers a row with nothing visible on it, and a lone painting, which

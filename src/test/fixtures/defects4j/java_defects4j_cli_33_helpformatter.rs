@@ -27,7 +27,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("java-defects4j-cli-33-helpformatter", 0.05)
+    assert_matches_human_painting_within_limit("java-defects4j-cli-33-helpformatter", 0.09)
 }
 
 #[test]

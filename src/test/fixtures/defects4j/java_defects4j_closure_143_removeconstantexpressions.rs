@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "java-defects4j-closure-143-removeconstantexpressions",
-        2.31,
+        0.11,
     )
 }
 

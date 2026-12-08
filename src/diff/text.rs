@@ -31,7 +31,7 @@ mod edit_spacing;
 mod plain_text_diff;
 mod render_options;
 mod summary;
-mod trailing_whitespace;
+pub(crate) mod trailing_whitespace;
 
 pub use plain_text_diff::{
     LineDiffCore, WholeFileClass, class_list_diff, line_diff_core, line_match_count,
