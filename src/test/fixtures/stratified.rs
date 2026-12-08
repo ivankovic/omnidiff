@@ -1008,6 +1008,8 @@ mod php_nextcloud_server_add_one_element_to_array_init;
 #[cfg(test)]
 mod php_nextcloud_server_add_readonly;
 #[cfg(test)]
+mod php_nextcloud_server_change_time_format_string;
+#[cfg(test)]
 mod php_nextcloud_server_real_small_change;
 #[cfg(test)]
 mod php_nextcloud_server_variable_to_null;
@@ -1451,6 +1453,8 @@ mod tsx_shadcn_ui_ui_move_class_around_in_string;
 mod tsx_shadcn_ui_ui_order_of_class_names;
 #[cfg(test)]
 mod tsx_shadcn_ui_ui_update_release_announcement;
+#[cfg(test)]
+mod tsx_sonarr_sonarr_change_import;
 #[cfg(test)]
 mod typescript_microsoft_typescript_add_es_target;
 #[cfg(test)]
