@@ -141,18 +141,6 @@
         "selectors:1",
         "descendant_selector:1",
         "ERROR:1",
-        ";:1"
-      ]
-    },
-    {
-      "operation": "insert",
-      "after_path": [
-        "rule_set:7",
-        "block:1",
-        "rule_set:1",
-        "selectors:1",
-        "descendant_selector:1",
-        "ERROR:1",
         "/:1"
       ]
     },
@@ -397,17 +385,6 @@
         "selectors:1",
         "ERROR:1",
         "=:1"
-      ]
-    },
-    {
-      "operation": "delete",
-      "before_path": [
-        "rule_set:7",
-        "block:1",
-        "rule_set:1",
-        "selectors:1",
-        "ERROR:1",
-        ";:1"
       ]
     },
     {
@@ -704,6 +681,26 @@
       "after_path": [
         "rule_set:8"
       ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "rule_set:7",
+        "block:1",
+        "rule_set:1",
+        "selectors:1",
+        "ERROR:1",
+        ";:1"
+      ],
+      "after_path": [
+        "rule_set:7",
+        "block:1",
+        "rule_set:1",
+        "selectors:1",
+        "descendant_selector:1",
+        "ERROR:1",
+        ";:1"
+      ]
     }
   ],
   "text_mappings": [
@@ -854,6 +851,17 @@
               "start_column": 35,
               "end_row": 101,
               "end_column": 36
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 101,
+              "start_column": 28,
+              "end_row": 101,
+              "end_column": 29
             }
           ]
         }
