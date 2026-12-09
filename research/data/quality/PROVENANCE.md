@@ -150,6 +150,31 @@ and read by one report of `research/analysis/`:
 - `dataset_growth.csv` - the date each fixture's ground truth and first painting were committed,
   from git history: `dataset_growth.py --measure` (`make measure-dataset-growth`).
 
+## Refresh of 2026-12-08
+
+OmniDiff-only re-measurement at `2de713f3` (the review/invariant repaint batch plus the invariant-30
+row-start `Update`/`Move` rule), on the laptop: `make benchmark-quality` (rewrote
+`optimal_solutions_benchmark.csv`), then `make update-quality-baseline` (rewrote `quality_baseline.csv`
+and `timing/laptop.{csv,txt}`, MS_PER_FIXTURE=13.2), then `make update-painting-attribution`
+(rewrote `painting_attribution.csv`; 36 fixture/preset rows moved, all in ground truths the batch
+repainted). `make check-quality`, `make check-painting-attribution` and the
+`quality_baseline`-vs-stubs projection test are green afterwards. Benchmark: 2321 fixtures, 1769
+solved; zero visible mismatches 1477/1769 (83.5%, goal 90%), within 1% 1703/1769 (96.3%, goal 99%);
+N:M floor 930 mismatches (639 visible) in 73 fixtures; 30.9 s total, 13.3 ms/fixture.
+
+| | fixtures | with a `human_mapping.json` |
+|---|---|---|
+| `handmade` | 63 | 63 |
+| `small` (Curated) | 225 | 225 |
+| `full` (Full) | 244 | 244 |
+| `stratified` | 793 | 793 |
+| `defects4j` | 996 | 445 |
+| **total** | **2321** | **1770** |
+
+Not re-run, per the refresh scope: the third-party tool comparison (`../comparison/`), the fixture
+robustness run and the two AST-diff oracle runs - those need the external tools and stay at their
+last measured corpus state.
+
 ## Scope
 
 The paper's scope is `_common.PAPER_DATASETS`: every dataset above except `handmade`, which stays

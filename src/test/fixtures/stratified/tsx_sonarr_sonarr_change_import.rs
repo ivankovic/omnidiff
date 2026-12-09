@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -32,5 +32,6 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("tsx-sonarr-sonarr-change-import")
+    // Invariant 30, twice (awaiting a repaint): row 5 holds the update `useTags` (before) / the insert `{ useTagList }` (after) with the spacing beside it painted, counts 1 to 1.
+    assert_ground_truth_invariants_with_known_violations("tsx-sonarr-sonarr-change-import", 2)
 }

@@ -274,7 +274,7 @@ css-gorhill-ublock-many-parse-errors,10,10
 css-heroic-games-launcher-heroicgameslauncher-add-6-lines,0,0
 css-horst3180-vertex-theme-add-spaces-to-change-class-selector-into-descendant-selectors,16,8
 css-horst3180-vertex-theme-remove-single-rule,0,0
-css-lassekongo83-zuki-themes-fails-to-parse,0,0
+css-lassekongo83-zuki-themes-fails-to-parse,1,1
 css-madmaxms-theme-obsidian-2-add-gnome-44-and-a-few-changes,71,31
 css-mastodon-mastodon-add-two-lines,0,0
 css-microsoft-vscode-add-with-whitespace-change,0,0
@@ -1178,6 +1178,7 @@ php-nextcloud-server-add-declare-6,0,0
 php-nextcloud-server-add-declare-7,0,0
 php-nextcloud-server-add-one-element-to-array-init,0,0
 php-nextcloud-server-add-readonly,0,0
+php-nextcloud-server-change-time-format-string,0,0
 php-nextcloud-server-real-small-change,0,0
 php-nextcloud-server-variable-to-null,4,3
 php-nextcloud-server-whitespace-and-added-declaration,0,0
@@ -1608,6 +1609,7 @@ tsx-shadcn-ui-ui-move-class-around-in-string,0,0
 tsx-shadcn-ui-ui-order-of-class-names,0,0
 tsx-shadcn-ui-ui-real-small-change,0,0
 tsx-shadcn-ui-ui-update-release-announcement,0,0
+tsx-sonarr-sonarr-change-import,0,0
 tsx-troyeguo-koodo-reader-pure-insert,0,0
 typescript-add-error-handling,0,0
 typescript-add-generics,1,1

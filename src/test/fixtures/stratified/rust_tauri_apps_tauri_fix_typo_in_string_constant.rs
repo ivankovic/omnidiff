@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -39,11 +39,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 2 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   before row 235: leaves 3 of the 4 byte(s) of `i383` unpainted, which becomes `i386`
-    //   after row 235: leaves 3 of the 4 byte(s) of `i386` unpainted, which becomes `i383`
-    assert_ground_truth_invariants_with_known_violations(
-        "rust-tauri-apps-tauri-fix-typo-in-string-constant",
-        2,
-    )
+    assert_ground_truth_invariants("rust-tauri-apps-tauri-fix-typo-in-string-constant")
 }

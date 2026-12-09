@@ -18,17 +18,18 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
     // An `if_statement` is inserted ahead of an existing one, so the human pairs before
     // `if_statement:1` with after `:2`; `qualified_name` keeps the ordinals. The same-kind-sibling
-    // rotation family, counted per leaf.
+    // rotation family, counted per leaf. Re-clamped 28,18 -> 29,19: the ground truth was re-mapped
+    // in 8adae8b5, so the old clamp was exceeded by the new human mapping, not by an engine change.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "java-defects4j-cli-14-groupimpl",
-        28,
-        18,
+        29,
+        19,
     )
 }
 
@@ -39,7 +40,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 27, both presets: `option` (before row 262) is painted deleted and `validate`
-    // (after row 258) inserted, where the tree mapping pairs them as one edit.
-    assert_ground_truth_invariants_with_known_violations("java-defects4j-cli-14-groupimpl", 2)
+    assert_ground_truth_invariants("java-defects4j-cli-14-groupimpl")
 }
