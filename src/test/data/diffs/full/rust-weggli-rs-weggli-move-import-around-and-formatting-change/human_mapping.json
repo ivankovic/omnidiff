@@ -518,5 +518,99 @@
         "function_item:7"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 27,
+              "start_column": 0,
+              "end_row": 28,
+              "end_column": 0
+            }
+          ],
+          "after": [
+            {
+              "start_row": 33,
+              "start_column": 0,
+              "end_row": 34,
+              "end_column": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 27,
+              "start_column": 0,
+              "end_row": 28,
+              "end_column": 0
+            }
+          ],
+          "after": [
+            {
+              "start_row": 33,
+              "start_column": 0,
+              "end_row": 34,
+              "end_column": 0
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 301,
+              "start_column": 34,
+              "end_row": 301,
+              "end_column": 35
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 300,
+              "start_column": 0,
+              "end_row": 300,
+              "end_column": 24
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 301,
+              "start_column": 0,
+              "end_row": 301,
+              "end_column": 24
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 279,
+              "start_column": 0,
+              "end_row": 280,
+              "end_column": 0
+            }
+          ]
+        }
+      ]
+    }
   ]
 }
