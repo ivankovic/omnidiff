@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -37,11 +37,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 1 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   after row 1: inserts `","signatureNext":"ConstraintSystem::app` inside a sequence, painted
-    //     otherwise - an inserted part takes the separator on its right
-    assert_ground_truth_invariants_with_known_violations(
-        "swift-swiftlang-swift-add-to-typecheck-comment-6",
-        1,
-    )
+    assert_ground_truth_invariants("swift-swiftlang-swift-add-to-typecheck-comment-6")
 }

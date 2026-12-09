@@ -5064,7 +5064,10 @@ fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
 ///   stands against on the other side, `<json.h>` -> `<json/json.h>` painted as a changed path.
 ///   The braces of a `${...}` parameter expansion do not end a sequence: `"${provider}"` is one
 ///   word inside the string around it, so the `,` after its `}` is an ordinary separator there
-///   (`"...${provider}"` gaining `,powershell=${powershell}` inserts that whole run).
+///   (`"...${provider}"` gaining `,powershell=${powershell}` inserts that whole run). The run's
+///   place is not slid across a quote or bracket either - quotes pair up, so the `"` beside the
+///   run belongs to the sequence on the other side of it (`"...get"` gaining
+///   `,"signatureNext":"Parser::parseListItem"` inserts the run exactly as it stands).
 ///
 /// The parts are lined up across the two rows by what the painting leaves in place, as for
 /// invariant 30 ([`rows_lined_up_by_survivors`]); a painted stretch is widened to whole parts, and
@@ -5396,14 +5399,24 @@ fn changed_parts_are_painted_whole(
                     }
                     // Every place the same run could sit: the line diff picked one, but `json.h`
                     // -> `json/json.h` is `json/` at the start as much as `/json` after `json`.
+                    // A quote or bracket is never crossed: quotes pair up, so the `"` beside the
+                    // run belongs to the sequence on the other side of it and the run cannot slide
+                    // over it (swift-swiftlang-swift-comment-change's inserted
+                    // `,"signatureNext":"Parser::parseListItem"`).
                     let mut placements = vec![found];
                     let (mut low, mut high) = found;
-                    while low > 0 && text[low - 1] == text[high - 1] {
+                    while low > 0
+                        && text[low - 1] == text[high - 1]
+                        && !ends_a_sequence_at(text, low - 1)
+                    {
                         (low, high) = (low - 1, high - 1);
                         placements.push((low, high));
                     }
                     let (mut low, mut high) = found;
-                    while high < text.len() && text[high] == text[low] {
+                    while high < text.len()
+                        && text[high] == text[low]
+                        && !ends_a_sequence_at(text, high)
+                    {
                         (low, high) = (low + 1, high + 1);
                         placements.push((low, high));
                     }
@@ -9190,6 +9203,29 @@ mod tests {
             found[0].contains("takes the separator on its left"),
             "{found:?}"
         );
+    }
+
+    #[test]
+    fn an_inserted_run_is_not_slid_across_a_quote() {
+        // swift-swiftlang-swift-comment-change, row 1: a JSON comment gains
+        // `,"signatureNext":"Parser::parseListItem"` (columns 14..54) before its closing `"}`.
+        // The `"` at column 13 pairs with an opening quote before it, so the run cannot slide
+        // left over it - the run as inserted, taking the `,` on its left, is the only placement,
+        // and painting exactly it passes.
+        let (before, after) = (
+            rust("// x \"a\":\"get\"}\n"),
+            rust("// x \"a\":\"get\",\"signatureNext\":\"Parser::parseListItem\"}\n"),
+        );
+        let whole = extended_only(vec![inserted(14, 40)]);
+        assert!(
+            violations_of(31, &whole, &before, &after).is_empty(),
+            "{:?}",
+            violations_of(31, &whole, &before, &after)
+        );
+        // Control: the run without its leading `,` is still flagged as painted otherwise.
+        let found = violations_of(31, &extended_only(vec![inserted(15, 39)]), &before, &after);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("painted otherwise"), "{found:?}");
     }
 
     #[test]
