@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -30,13 +30,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, 1 time(s): a changed part painted narrow (awaiting a repaint, review_queue.tsv):
-    //   after row 88: inserts `},powershell=${powershell` inside a sequence, painted otherwise -
-    //     an inserted part takes the separator on its left
-    assert_ground_truth_invariants_with_known_violations(
-        "shellscript-ansible-ansible-add-variable-and-string-expansion",
-        1,
-    )
+    assert_ground_truth_invariants("shellscript-ansible-ansible-add-variable-and-string-expansion")
 }
 
 #[test]

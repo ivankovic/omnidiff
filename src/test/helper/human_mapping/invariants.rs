@@ -4887,6 +4887,35 @@ fn ends_a_sequence(byte: u8) -> bool {
     b"\"'`()[]{}<>".contains(&byte)
 }
 
+/// Whether the byte at `index` ends a sequence - a quote or bracket, but not the braces of a
+/// `${...}` parameter expansion. Those braces belong to the word (`${provider}` is one unit), so
+/// the `,` after its `}` is an ordinary separator inside the string around it, not the start of a
+/// new sequence (shellscript-ansible-ansible-add-variable-and-string-expansion, after row 88).
+fn ends_a_sequence_at(text: &[u8], index: usize) -> bool {
+    match text[index] {
+        b'{' => index == 0 || text[index - 1] != b'$',
+        b'}' => {
+            let mut depth = 0usize;
+            let mut i = index;
+            while i > 0 {
+                i -= 1;
+                match text[i] {
+                    b'}' => depth += 1,
+                    b'{' => {
+                        if depth == 0 {
+                            return i == 0 || text[i - 1] != b'$';
+                        }
+                        depth -= 1;
+                    }
+                    _ => {}
+                }
+            }
+            true
+        }
+        byte => ends_a_sequence(byte),
+    }
+}
+
 /// Whether the separator piece at `index` is a date's `/` or a time's `:`, between two numbers
 /// (`2022/04/06`, `10:07:32`). It belongs to the number after it.
 fn joins_a_date_or_time(text: &[u8], pieces: &[Piece], index: usize) -> bool {
@@ -5033,6 +5062,9 @@ fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
 ///   sequence, the one on its right: `2.3` -> `1.2.3` inserts `1.`. It may instead be painted as
 ///   a change of its whole sequence: one `Update` over the sequence it sits in and over what that
 ///   stands against on the other side, `<json.h>` -> `<json/json.h>` painted as a changed path.
+///   The braces of a `${...}` parameter expansion do not end a sequence: `"${provider}"` is one
+///   word inside the string around it, so the `,` after its `}` is an ordinary separator there
+///   (`"...${provider}"` gaining `,powershell=${powershell}` inserts that whole run).
 ///
 /// The parts are lined up across the two rows by what the painting leaves in place, as for
 /// invariant 30 ([`rows_lined_up_by_survivors`]); a painted stretch is widened to whole parts, and
@@ -5334,7 +5366,7 @@ fn changed_parts_are_painted_whole(
                     let at_start = |start: usize| {
                         start == 0
                             || is_spacing(text[start - 1])
-                            || ends_a_sequence(text[start - 1])
+                            || ends_a_sequence_at(text, start - 1)
                     };
                     let found = (pieces[side][first].start, pieces[side][end - 1].end);
                     // Or the whole sequence is read as replaced: one `Update` over every byte of
@@ -9130,6 +9162,32 @@ mod tests {
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
             found[0].contains("takes the separator on its right"),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn a_comma_after_a_parameter_expansions_closing_brace_is_an_ordinary_separator() {
+        // shellscript-ansible-ansible-add-variable-and-string-expansion, after row 88:
+        // `"a=${provider}"` gains `,powershell=${powershell}` (columns 16..41) before the closing
+        // quote. The `}` of `${provider}` does not end the string's sequence, so the inserted run
+        // takes the `,` on its left, and painting exactly that run passes.
+        let (before, after) = (
+            shell("t=\"a=${provider}\"\n"),
+            shell("t=\"a=${provider},powershell=${powershell}\"\n"),
+        );
+        let whole = extended_only(vec![inserted(16, 25)]);
+        assert!(
+            violations_of(31, &whole, &before, &after).is_empty(),
+            "{:?}",
+            violations_of(31, &whole, &before, &after)
+        );
+        // Control: the run without its leading `,` (columns 17..41) still takes the separator
+        // on its left.
+        let found = violations_of(31, &extended_only(vec![inserted(17, 24)]), &before, &after);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].contains("takes the separator on its left"),
             "{found:?}"
         );
     }
