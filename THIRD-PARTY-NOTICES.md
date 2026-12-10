@@ -11,7 +11,7 @@ LICENSE), or under a commercial license (see LICENSE-COMMERCIAL).
 ## Overview
 
 - Apache License 2.0: 235 crates
-- MIT License: 133 crates
+- MIT License: 131 crates
 - BSD 3-Clause &quot;New&quot; or &quot;Revised&quot; License: 8 crates
 - Unicode License v3: 5 crates
 - zlib License: 2 crates
@@ -6864,85 +6864,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-```
-
-## MIT License
-
-Used by:
-
-- onig_sys 69.9.3 (https://github.com/rust-onig/rust-onig)
-
-```
-# Rust-Onig is Open Source!
-
-All source code in this repository is distributed under the terms of
-the *MIT License* unless otherwise stated. The Oniguruma source code
-remains the property of the original authors and is re-distributed
-under the original license, see [COPYING](oniguruma/COPYING) for more
-information.
-
-&gt; The MIT License (MIT)
-&gt; 
-&gt; Copyright (c) 2015 Will Speak &lt;will@willspeak.me&gt;, Ivan Ivashchenko
-&gt; &lt;defuz@me.com&gt;, and contributors.
-&gt; 
-&gt; Permission is hereby granted, free of charge, to any person obtaining a copy
-&gt; of this software and associated documentation files (the &quot;Software&quot;), to deal
-&gt; in the Software without restriction, including without limitation the rights
-&gt; to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-&gt; copies of the Software, and to permit persons to whom the Software is
-&gt; furnished to do so, subject to the following conditions:
-&gt; 
-&gt; The above copyright notice and this permission notice shall be included in all
-&gt; copies or substantial portions of the Software.
-&gt; 
-&gt; THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-&gt; IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-&gt; FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-&gt; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-&gt; LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-&gt; OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-&gt; SOFTWARE.
-
-```
-
-## MIT License
-
-Used by:
-
-- onig 6.5.3 (https://github.com/iwillspeak/rust-onig)
-
-```
-# Rust-Onig is Open Source!
-
-All source code in this repository is distributed under the terms of
-the *MIT License* unless otherwise stated. The Oniguruma source code
-remains the property of the original authors and is re-distributed
-under the original license.
-
-&gt; The MIT License (MIT)
-&gt; 
-&gt; Copyright (c) 2015 Will Speak &lt;will@willspeak.me&gt;, Ivan Ivashchenko
-&gt; &lt;defuz@me.com&gt;, and contributors.
-&gt; 
-&gt; Permission is hereby granted, free of charge, to any person obtaining a copy
-&gt; of this software and associated documentation files (the &quot;Software&quot;), to deal
-&gt; in the Software without restriction, including without limitation the rights
-&gt; to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-&gt; copies of the Software, and to permit persons to whom the Software is
-&gt; furnished to do so, subject to the following conditions:
-&gt; 
-&gt; The above copyright notice and this permission notice shall be included in all
-&gt; copies or substantial portions of the Software.
-&gt; 
-&gt; THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-&gt; IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-&gt; FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-&gt; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-&gt; LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-&gt; OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-&gt; SOFTWARE.
 
 ```
 
