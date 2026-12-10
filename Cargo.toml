@@ -222,7 +222,12 @@ tracing = { version = "0.1.44", optional = true }
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "serde"], optional = true }
 tracing-error = { version = "0.2.1", optional = true }
 strum = { version = "0.28.0", features = ["derive"] }
-syntect = { version = "5.2", features = ["default-fancy"], optional = true }
+# `default-features = false` is load-bearing: syntect's default features are `default-onig`,
+# which compiles the oniguruma C library (onig_sys) and so needs pkg-config and a system
+# oniguruma on Linux - that broke the Nix build (issue #136). `default-fancy` alone carries the
+# same feature set (syntaxes, themes, parsing, html, dump/yaml/plist load) with the pure-Rust
+# fancy-regex engine, so onig leaves the dependency graph entirely.
+syntect = { version = "5.2", default-features = false, features = ["default-fancy"], optional = true }
 two-face = { version = "0.5.2", default-features = false, features = ["syntect-fancy"], optional = true }
 
 # Unix only, and only for the TUI: libc::raise(SIGTSTP) for Ctrl-Z in tui::app, and the
