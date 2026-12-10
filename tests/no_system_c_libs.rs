@@ -56,6 +56,12 @@ fn binary_links_no_system_c_libraries() {
     {
         return; // no dynamic dependencies at all
     }
+    // Any other failure leaves stdout empty, and an empty listing would pass every check below.
+    assert!(
+        output.status.success(),
+        "ldd {binary} failed ({}):\nstdout: {stdout}\nstderr: {stderr}",
+        output.status
+    );
 
     assert!(
         !stdout.contains("not found"),

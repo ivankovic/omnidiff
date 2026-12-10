@@ -320,6 +320,39 @@ name = "tui_color_depth"
 path = "tests/tui_color_depth.rs"
 required-features = ["tui"]
 
+# `ldd` on the real `omnidiff` binary (issue #136), so gated like that binary. Linux only, which the
+# file gates itself.
+[[test]]
+name = "no_system_c_libs"
+path = "tests/no_system_c_libs.rs"
+required-features = ["tui"]
+
+# The rest of the tests that run the real `omnidiff` binary, gated like it.
+[[test]]
+name = "git_external_diff"
+path = "tests/git_external_diff.rs"
+required-features = ["tui"]
+
+[[test]]
+name = "lazygit"
+path = "tests/lazygit.rs"
+required-features = ["tui"]
+
+[[test]]
+name = "tui_idle"
+path = "tests/tui_idle.rs"
+required-features = ["tui"]
+
+[[test]]
+name = "tui_select"
+path = "tests/tui_select.rs"
+required-features = ["tui"]
+
+[[test]]
+name = "tui_split_escape"
+path = "tests/tui_split_escape.rs"
+required-features = ["tui"]
+
 [[bin]]
 name = "omnidiff"
 path = "src/main.rs"
