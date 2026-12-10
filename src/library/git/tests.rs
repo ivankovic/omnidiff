@@ -247,3 +247,26 @@ fn a_bad_revision_is_an_error() -> Result<(), Error> {
     ));
     Ok(())
 }
+
+/// Issue #141: a crate at the repository's root, whose test crate `tests/e2e.rs` declares
+/// `mod submodule;` from `tests/submodule/mod.rs`.
+#[test]
+fn a_test_crates_module_is_named_from_the_tree_of_a_crate_at_the_root() -> Result<(), Error> {
+    let f = Fixture::new();
+    f.write("Cargo.toml", b"[package]\nname = \"libcrate\"\n");
+    f.write("tests/e2e.rs", b"#[test]\nfn e2e() {}\n\nmod submodule;\n");
+    f.write("tests/submodule/mod.rs", b"");
+    f.commit("one");
+    f.write("tests/submodule/mod.rs", b"fn new() {}\n");
+    f.commit("two");
+
+    let set = Repository::open(f.path())?.commit("HEAD")?;
+    let [(file, change)] = set.changed_definitions().collect::<Vec<_>>()[..] else {
+        panic!("one changed definition");
+    };
+    assert_eq!(file.path(), Path::new("tests/submodule/mod.rs"));
+    assert_eq!(change.kind(), ChangeKind::Added);
+    assert_eq!(change.qualified_name(), "crate::submodule::new");
+    assert_eq!(change.namespace(), "crate::submodule");
+    Ok(())
+}
