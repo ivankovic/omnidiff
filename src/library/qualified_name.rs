@@ -35,7 +35,13 @@
 //!
 //! Rust paths start at `crate` (`crate::parser::Parser::parse`), the way code inside the crate
 //! names them: a crate's name is in `Cargo.toml`, not in its paths, and binaries, tests and
-//! examples are crates of their own.
+//! examples are crates of their own. Which files are crate roots follows Cargo's target
+//! discovery: `src/lib.rs`, `src/main.rs`, `build.rs`, and in `src/bin/`, `tests/`, `examples/`
+//! and `benches/` each `<name>.rs` and each `<name>/main.rs`. Any other file in those
+//! directories is a module of a root: `tests/common/mod.rs` is `crate::common`, declared by a
+//! test's `mod common;`, and `tests/runner/util.rs` is `crate::util` when `tests/runner/main.rs`
+//! makes `runner` a test of its own. Paths set by `#[path]` or by a target's `path` in
+//! `Cargo.toml` are not followed: that would mean reading other files than the one diffed.
 
 use std::path::{Component, Path};
 
@@ -169,39 +175,93 @@ fn directories(path: &Path) -> impl Iterator<Item = &Path> {
     path.parent().into_iter().flat_map(Path::ancestors)
 }
 
+/// Cargo's target directories beside `src/`: each `<name>.rs` and `<name>/main.rs` in one is a
+/// crate root of its own.
+const TARGET_DIRECTORIES: [&str; 3] = ["tests", "examples", "benches"];
+
 /// `crate::parser::lexer` for `src/parser/lexer.rs` of a crate: the part after the last `src`
-/// directory. A file outside `src/` (`tests/`, `examples/`, `benches/`, `build.rs`) is a crate
-/// root of its own, when the nearest `Cargo.toml` above it says it is in a crate at all.
+/// directory. In `src/bin/`, `tests/`, `examples/` and `benches/`, [`target_module_path`]. Any
+/// other file outside `src/` is a crate root of its own, when the nearest `Cargo.toml` above it
+/// says it is in a crate at all.
 fn rust_module_path(path: &Path, files: &dyn ProjectFiles) -> Option<String> {
-    let parts: Vec<String> = path
-        .components()
+    let named = |dir: &Path, names: &[&str]| {
+        dir.file_name()
+            .is_some_and(|name| names.iter().any(|n| name == *n))
+    };
+    if let Some(src) = directories(path).find(|dir| named(dir, &["src"])) {
+        let bin = src.join("bin");
+        if path.starts_with(&bin) {
+            return Some(target_module_path(&bin, path, files));
+        }
+        let mut segments = vec!["crate".to_string()];
+        // `src/lib.rs` and `src/main.rs` are crate roots.
+        match normal_parts(path.strip_prefix(src).unwrap_or(path)).as_slice() {
+            [file] if file == "lib.rs" || file == "main.rs" => {}
+            parts => push_module_segments(&mut segments, parts),
+        }
+        return Some(segments.join("::"));
+    }
+    // The package root is the directory holding `Cargo.toml`, the repository's root `""` too:
+    // a git tree's paths are relative to it.
+    let is_package_root = |dir: &Path| files.is_file(&dir.join("Cargo.toml"));
+    if let Some(targets) = directories(path)
+        .find(|dir| named(dir, &TARGET_DIRECTORIES) && dir.parent().is_some_and(is_package_root))
+    {
+        return Some(target_module_path(targets, path, files));
+    }
+    if path.file_name().is_some_and(|name| name == "build.rs")
+        && path.parent().is_some_and(is_package_root)
+    {
+        return Some("crate".to_string());
+    }
+    // Anywhere else in a crate: a crate root. The empty ancestor is left out here, as a path
+    // given on its own would otherwise find whatever `Cargo.toml` the working directory holds.
+    let in_crate = directories(path)
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .any(is_package_root);
+    in_crate.then(|| "crate".to_string())
+}
+
+/// The module path of `path` under `targets`, one of Cargo's target directories (`src/bin/`,
+/// `tests/`, `examples/`, `benches/`). `<name>.rs` and `<name>/main.rs` are crate roots. A file
+/// under `<name>/` is a module of that target's when `<name>/main.rs` exists, and otherwise of a
+/// root beside it that declares `mod <name>;`, as `tests/common/mod.rs` is (`crate::common`).
+fn target_module_path(targets: &Path, path: &Path, files: &dyn ProjectFiles) -> String {
+    let mut segments = vec!["crate".to_string()];
+    match normal_parts(path.strip_prefix(targets).unwrap_or(path)).as_slice() {
+        [] | [_] => {}
+        [_, main] if main == "main.rs" => {}
+        [dir, rest @ ..] => {
+            if !files.is_file(&targets.join(dir).join("main.rs")) {
+                segments.push(dir.clone());
+            }
+            push_module_segments(&mut segments, rest);
+        }
+    }
+    segments.join("::")
+}
+
+/// The module a file at `parts` (directories, then the file) adds below its crate root: each
+/// directory, then the file's stem unless it is a `mod.rs`.
+fn push_module_segments(segments: &mut Vec<String>, parts: &[String]) {
+    let Some((file, dirs)) = parts.split_last() else {
+        return;
+    };
+    segments.extend(dirs.iter().cloned());
+    let stem = file.strip_suffix(".rs").unwrap_or(file);
+    if stem != "mod" {
+        segments.push(stem.to_string());
+    }
+}
+
+/// A path's named parts, without a root, `.` or `..`.
+fn normal_parts(path: &Path) -> Vec<String> {
+    path.components()
         .filter_map(|c| match c {
             Component::Normal(part) => Some(part.to_string_lossy().into_owned()),
             _ => None,
         })
-        .collect();
-    let mut segments = vec!["crate".to_string()];
-    let Some(src) = parts.iter().rposition(|p| p == "src") else {
-        // Not under `src/`: a crate root, if it is in a crate.
-        let in_crate = directories(path)
-            .filter(|dir| !dir.as_os_str().is_empty())
-            .any(|dir| files.is_file(&dir.join("Cargo.toml")));
-        return in_crate.then(|| segments.join("::"));
-    };
-    // `src/lib.rs`, `src/main.rs` and every binary under `src/bin/` are crate roots.
-    match &parts[src + 1..] {
-        [file] if file == "lib.rs" || file == "main.rs" => {}
-        [bin, ..] if bin == "bin" => {}
-        [dirs @ .., file] => {
-            segments.extend(dirs.iter().cloned());
-            let stem = file.strip_suffix(".rs").unwrap_or(file);
-            if stem != "mod" {
-                segments.push(stem.to_string());
-            }
-        }
-        [] => {}
-    }
-    Some(segments.join("::"))
+        .collect()
 }
 
 /// `pkg.sub.module` for `pkg/sub/module.py` where `pkg/` and `pkg/sub/` hold an `__init__.py`;
@@ -230,13 +290,7 @@ fn go_import_path(path: &Path, files: &dyn ProjectFiles) -> Option<String> {
             .then(|| rest.trim().trim_matches('"').to_string())
     })?;
     let relative = dir.strip_prefix(root).ok()?;
-    let tail: Vec<String> = relative
-        .components()
-        .filter_map(|c| match c {
-            Component::Normal(part) => Some(part.to_string_lossy().into_owned()),
-            _ => None,
-        })
-        .collect();
+    let tail = normal_parts(relative);
     Some(if tail.is_empty() {
         module
     } else {
@@ -291,6 +345,70 @@ mod tests {
         );
         assert_eq!(path("proj/src/bin/tool.rs").as_deref(), Some("crate"));
         assert_eq!(path("proj/tests/api.rs").as_deref(), Some("crate"));
+    }
+
+    /// Issue #141: only Cargo's target roots are crates of their own; any other file in a target
+    /// directory is a module of one.
+    #[test]
+    fn rust_paths_in_target_directories_follow_cargos_target_discovery() {
+        let files = Files::of(&[
+            ("proj/Cargo.toml", ""),
+            ("proj/tests/runner/main.rs", ""),
+            ("proj/src/bin/tool/main.rs", ""),
+        ]);
+        let path = |p: &str| rust_module_path(Path::new(p), &files);
+        assert_eq!(path("proj/tests/e2e.rs").as_deref(), Some("crate"));
+        assert_eq!(path("proj/tests/runner/main.rs").as_deref(), Some("crate"));
+        assert_eq!(
+            path("proj/tests/common/mod.rs").as_deref(),
+            Some("crate::common")
+        );
+        assert_eq!(
+            path("proj/tests/common/fixtures.rs").as_deref(),
+            Some("crate::common::fixtures")
+        );
+        assert_eq!(
+            path("proj/tests/runner/util.rs").as_deref(),
+            Some("crate::util")
+        );
+        assert_eq!(
+            path("proj/tests/runner/util/mod.rs").as_deref(),
+            Some("crate::util")
+        );
+        assert_eq!(path("proj/examples/demo.rs").as_deref(), Some("crate"));
+        assert_eq!(
+            path("proj/benches/shared/mod.rs").as_deref(),
+            Some("crate::shared")
+        );
+        assert_eq!(path("proj/src/bin/tool/main.rs").as_deref(), Some("crate"));
+        assert_eq!(
+            path("proj/src/bin/tool/cli.rs").as_deref(),
+            Some("crate::cli")
+        );
+        assert_eq!(
+            path("proj/src/bin/helpers/mod.rs").as_deref(),
+            Some("crate::helpers")
+        );
+        assert_eq!(path("proj/build.rs").as_deref(), Some("crate"));
+        // A `tests/` inside `src/` is a module like any other.
+        assert_eq!(
+            path("proj/src/tests/mod.rs").as_deref(),
+            Some("crate::tests")
+        );
+    }
+
+    /// A git tree's paths are relative to the repository's root, which is the empty path: a
+    /// crate there still holds its tests.
+    #[test]
+    fn a_crate_at_the_repository_root_places_its_tests_and_build_script() {
+        let files = Files::of(&[("Cargo.toml", "")]);
+        let path = |p: &str| rust_module_path(Path::new(p), &files);
+        assert_eq!(path("tests/e2e.rs").as_deref(), Some("crate"));
+        assert_eq!(
+            path("tests/submodule/mod.rs").as_deref(),
+            Some("crate::submodule")
+        );
+        assert_eq!(path("build.rs").as_deref(), Some("crate"));
     }
 
     #[test]

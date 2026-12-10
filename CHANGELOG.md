@@ -5,6 +5,18 @@ All notable changes to OmniDiff.
 The format follows [Keep a Changelog](https://keepachangelog.com/), and the version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Library: a Rust file in `tests/`, `examples/`, `benches/` or `src/bin/` that is a module rather
+  than a crate root, such as `tests/common/mod.rs`, was named as a crate root: `crate::new`
+  instead of `crate::common::new`. Only the roots Cargo discovers (`<name>.rs` and
+  `<name>/main.rs`) start a crate of their own now
+  ([#141](https://github.com/ivankovic/omnidiff/issues/141)).
+- Library: in a git change set, the `tests/` and `build.rs` of a crate at the repository's root
+  got no `crate` prefix at all.
+
 ## [0.7.0] - 2026-12-07
 
 This is human written.
