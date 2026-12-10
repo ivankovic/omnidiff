@@ -278,8 +278,6 @@ CRATES="
 	numtoa@0.2.4
 	once_cell@1.21.4
 	once_cell_polyfill@1.70.2
-	onig@6.5.3
-	onig_sys@69.9.3
 	ordered-float@4.6.0
 	ordered-float@5.4.0
 	outref@0.5.2
