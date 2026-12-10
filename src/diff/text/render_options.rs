@@ -102,8 +102,12 @@ pub struct RenderOptions {
     /// indentation. One field for the first row and the interior rows because no painting ever
     /// wants them to differ.
     ///
-    /// `Move`/`Update` ranges are never split: their destinations are real positions, and a
-    /// per-row split would need a matching split on the other side.
+    /// A multi-row `Move` splits the same way, each piece keeping the whole destination for
+    /// navigation, so a moved block paints its rows without their indentation (`java-hunterhacker-
+    /// jdom-move-a-block`); its pieces then pass the structural-punctuation filter one by one, except
+    /// a row of nothing but brackets that pair up inside the move (the block's own `}`). `Update`
+    /// ranges are never split. On, the indentation of a row a new line break created is painted
+    /// `Insert` (see `new_line_breaks`).
     pub leading_whitespace: bool,
     /// Whether a `Move` or `Update` range of nothing but `STRUCTURAL_PUNCTUATION` is kept. Off in
     /// `MINIMAL`: the `Minimal` paintings leave a bracket or separator that merely shifted or sits
@@ -562,16 +566,48 @@ pub(crate) fn ranges_for_options_impl(
                 return vec![range_match.clone()];
             }
 
+            // Built only for a new line break's indentation; the option is what shows it.
+            if matches!(
+                range_match.operation,
+                TextOperation::Insert | TextOperation::Delete
+            ) && super::new_line_breaks::is_indentation_run(&lines, &range_match.source)
+            {
+                return if options.leading_whitespace {
+                    vec![range_match.clone()]
+                } else {
+                    Vec::new()
+                };
+            }
+
             if !options.leading_whitespace
                 && matches!(
                     range_match.operation,
-                    TextOperation::Insert | TextOperation::Delete
+                    TextOperation::Insert | TextOperation::Delete | TextOperation::Move
                 )
                 && range_match.source.start_row != range_match.source.end_row
             {
                 // Skips `narrow_one_range`, whose leading-whitespace extension would grow a piece
                 // back over the indentation this split drops.
-                return split_into_per_row_pieces(&lines, range_match);
+                let pieces = split_into_per_row_pieces(&lines, range_match);
+                if range_match.operation != TextOperation::Move {
+                    return pieces;
+                }
+                // A moved block's rows are filtered one by one, so a row holding only a bracket
+                // drops like a single-row move of it would - unless the bracket fills its row and
+                // pairs with one inside the move: a moved `for` keeps its closing `}` row, as an
+                // inserted block keeps its brace rows. A `}` closing a block opened outside the
+                // move, or a `(` ending a row the move only starts on, still drops.
+                let whole_block = brackets_pair_up(&lines, &range_match.source);
+                return pieces
+                    .iter()
+                    .filter_map(|piece| {
+                        if whole_block && fills_its_row(&lines, &piece.source) {
+                            Some(piece.clone())
+                        } else {
+                            narrow_one_range(&lines, &matched_rows, options, piece)
+                        }
+                    })
+                    .collect();
             }
 
             narrow_one_range(&lines, &matched_rows, options, range_match)
@@ -616,6 +652,57 @@ pub(crate) fn narrow_one_range(
         trimmed.source = trim_leading_whitespace(lines, &trimmed.source)?;
     }
     Some(trimmed)
+}
+
+/// Whether every bracket in `range` pairs with one inside it, read naively (brackets in strings
+/// and comments count too, which can only make a block read as unbalanced and so drop a row).
+fn brackets_pair_up(lines: &[&str], range: &TextRange) -> bool {
+    let mut open = Vec::new();
+    for row in range.start_row..=range.end_row {
+        let Some(line) = lines.get(row) else {
+            return false;
+        };
+        let from = if row == range.start_row {
+            range.start_column
+        } else {
+            0
+        }
+        .min(line.len());
+        let to = if row == range.end_row {
+            range.end_column
+        } else {
+            line.len()
+        }
+        .min(line.len());
+        for byte in line.as_bytes()[from..to.max(from)].iter() {
+            match byte {
+                b'(' | b'[' | b'{' => open.push(*byte),
+                b')' | b']' | b'}' => {
+                    let opener = match byte {
+                        b')' => b'(',
+                        b']' => b'[',
+                        _ => b'{',
+                    };
+                    if open.pop() != Some(opener) {
+                        return false;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    open.is_empty()
+}
+
+/// Whether a one-row `range` holds all of its row but the indentation and trailing blanks.
+fn fills_its_row(lines: &[&str], range: &TextRange) -> bool {
+    lines.get(range.start_row).is_some_and(|line| {
+        let content_start = line.len() - line.trim_start().len();
+        let content_end = line.trim_end().len();
+        range.start_row == range.end_row
+            && range.start_column == content_start
+            && range.end_column == content_end
+    })
 }
 
 /// A multi-row `Insert`/`Delete` as one piece per row, each trimmed to its own content; a blank row

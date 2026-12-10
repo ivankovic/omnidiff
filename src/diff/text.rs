@@ -28,6 +28,7 @@ use crate::{
 };
 
 mod edit_spacing;
+mod new_line_breaks;
 mod plain_text_diff;
 mod render_options;
 mod summary;
@@ -370,14 +371,48 @@ fn narrowing(
     {
         Narrowing::Whole
     } else if options.whole_word_updates
-        // Lowercased: XML's comment node is `Comment`.
+        // Lowercased: XML's comment node is `Comment`. An XML attribute value is a quoted
+        // value like a string's, though its kind does not say so.
         && (is_content_node(&kind.to_ascii_lowercase())
+            || kind == "AttValue"
             || is_number(source_text)
             || is_number(destination_text))
     {
         Narrowing::Parts
     } else {
         Narrowing::Characters
+    }
+}
+
+/// How far to slide an inserted or deleted middle `start..end` of `text` left so that neither of
+/// its edges cuts through a part, or `None` when no slide does. The other side has nothing there,
+/// so every slide is the same edit read another way, as in
+/// [`edit_spacing::slide_to_leading_spacing`]: `a,@x/ic_b,@x/ic_c` losing an item reads
+/// `@x/ic_b,`, not `b,@x/ic_`, which [`widened_to_whole_parts`] would otherwise grow into an
+/// `Update` of two items. Among the slides that cut no part, the first whose middle starts or ends
+/// at a list separator wins, as the paintings delimit an item; else the shortest. A middle that
+/// spans rows is left alone: whole inserted rows are placed by their line breaks, not by parts.
+fn slide_to_whole_parts(text: &[u8], start: usize, end: usize) -> Option<usize> {
+    if text[start..end].contains(&b'\n') {
+        return None;
+    }
+    let part_at = |at: usize| text.get(at).copied().is_some_and(is_part_byte);
+    let boundary = |at: usize| at == 0 || !(part_at(at - 1) && part_at(at));
+    let separator = |byte: u8| matches!(byte, b',' | b';');
+    let mut first = None;
+    let mut slid = 0;
+    loop {
+        let (from, to) = (start - slid, end - slid);
+        if boundary(from) && boundary(to) {
+            if separator(text[from]) || separator(text[to - 1]) {
+                return Some(slid);
+            }
+            first.get_or_insert(slid);
+        }
+        if from == 0 || text[from - 1] != text[to - 1] {
+            return first;
+        }
+        slid += 1;
     }
 }
 
@@ -421,6 +456,12 @@ fn widened_to_whole_parts(
     mut suffix_len: usize,
 ) -> (usize, usize) {
     let (a, b) = (a.as_bytes(), b.as_bytes());
+    if prefix_len + suffix_len == a.len().min(b.len()) && a.len() != b.len() {
+        let longer = if a.len() > b.len() { a } else { b };
+        if let Some(slid) = slide_to_whole_parts(longer, prefix_len, longer.len() - suffix_len) {
+            return (prefix_len - slid, suffix_len + slid);
+        }
+    }
     let part_at = |text: &[u8], at: usize| text.get(at).copied().is_some_and(is_part_byte);
     // The prefix ends inside a part when its last byte and either side's next byte are parts.
     while prefix_len > 0
@@ -1300,9 +1341,20 @@ impl RangeWalk<'_> {
     fn own_content_update_ranges(&mut self, node: Node, destination_node: Node) -> Vec<RangeMatch> {
         match (own_content_span(node), own_content_span(destination_node)) {
             (Some((s_start, s_from, s_to)), Some((d_start, d_from, d_to))) => {
+                // A gap between two children (an XML attribute value between its quotes) is the
+                // whole of what changed: the delimiters stay unpainted even when nothing of the
+                // text survived. A gap with a child on one side only (`1px`'s unit, a comment's
+                // `//`) still paints the node whole, as the paintings do.
+                let whole = if s_from > node.start_byte() && s_to < node.end_byte() {
+                    let s_text = &self.source.contents[s_from..s_to];
+                    let s_end = point_at_byte_offset(s_text, s_start, s_text.len());
+                    text_range_from_points(s_start, s_end, &self.source_columns)
+                } else {
+                    TextRange::from_treesitter_range(node.range(), &self.source_columns)
+                };
                 intra_node_update_ranges(
                     &mut self.last_non_move_range,
-                    TextRange::from_treesitter_range(node.range(), &self.source_columns),
+                    whole,
                     TextSpan {
                         text: &self.source.contents[s_from..s_to],
                         start: s_start,
@@ -2016,6 +2068,13 @@ impl TextDiff {
 
         let mut before_ranges = merge_ranges(&before_ranges_plain, &after_ranges_plain);
         let mut after_ranges = merge_ranges(&after_ranges_plain, &before_ranges_plain);
+        before_ranges = new_line_breaks::without_indentation_runs(before_ranges, &before.contents);
+        let after_breaks =
+            new_line_breaks::new_line_break_indentation(before, after, diff, node_cache);
+        after_ranges = trailing_whitespace::merged_by_position(
+            new_line_breaks::without_indentation_runs(after_ranges, &after.contents),
+            after_breaks,
+        );
         if options.changed_trailing_whitespace {
             let (before_extra, after_extra) =
                 trailing_whitespace::changed_trailing_whitespace(&before.contents, &after.contents);

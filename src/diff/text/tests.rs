@@ -3513,3 +3513,118 @@ fn whole_word_updates_paints_a_changed_year_whole() {
         updates[0]
     );
 }
+
+/// The ranges a reader sees on `side` under `options`: [`painted_texts`] after the display filter.
+fn displayed_texts(
+    language: crate::code::Language,
+    before_src: &str,
+    after_src: &str,
+    side: usize,
+    options: RenderOptions,
+) -> Vec<String> {
+    let mut before = crate::code::Code::from_string(before_src, &language);
+    let mut after = crate::code::Code::from_string(after_src, &language);
+    before.ensure_parsed().unwrap();
+    after.ensure_parsed().unwrap();
+    let ast = crate::diff::diff_code(&before, &after)
+        .ast
+        .expect("both sides parse");
+    let node_cache = NodeCache::build(&before, &after);
+    let text = TextDiff::from_with_options(&before, &after, &ast, &node_cache, options);
+    let source = if side == 0 { before_src } else { after_src };
+    let rows: Vec<&str> = source.split('\n').collect();
+    ranges_for_options(&text.all(side), source, options)
+        .iter()
+        .filter(|r| r.operation != TextOperation::Identical)
+        .map(|r| {
+            let s = &r.source;
+            assert_eq!(s.start_row, s.end_row, "one-row ranges only here: {r:?}");
+            rows[s.start_row][s.start_column..s.end_column].to_string()
+        })
+        .collect()
+}
+
+/// A deleted list item inside one changed value slides onto whole parts, ending at its separator,
+/// rather than being widened into an `Update` of two items
+/// (`xml-mozilla-firefox-firefox-update-value`).
+#[test]
+fn whole_parts_slide_a_deleted_item_onto_its_separator() {
+    assert_eq!(
+        whole_parts_middle("a,@x/ic_b,@x/ic_c", "a,@x/ic_c"),
+        ("@x/ic_b,", "")
+    );
+    assert_eq!(whole_parts_middle("a b", "a new b"), ("", "new "));
+}
+
+/// An XML attribute value that changed entirely paints only the text between its quotes, and
+/// under `EXTENDED` a changed hash is one part, its shared last digit included
+/// (`xml-gpuopen-drivers-amdvlk-version-update`).
+#[test]
+fn a_rewritten_attribute_value_leaves_its_quotes_alone() {
+    let before = "<p revision=\"12cbda84\"/>\n<p revision=\"dae7a686\"/>\n";
+    let after = "<p revision=\"3a283516\"/>\n<p revision=\"6173e2a6\"/>\n";
+    for (preset, last) in [
+        (RenderOptions::MINIMAL, "6173e2a"),
+        (RenderOptions::EXTENDED, "6173e2a6"),
+    ] {
+        assert_eq!(
+            displayed_texts(crate::code::Language::XML, before, after, 1, preset),
+            vec!["3a283516", last],
+        );
+    }
+}
+
+/// Under `MINIMAL` a moved multi-row block paints its rows without their indentation, and keeps
+/// a closing-brace row whose opening brace moved with it (`java-hunterhacker-jdom-move-a-block`).
+#[test]
+fn minimal_paints_a_moved_blocks_rows_without_their_indentation() {
+    let source = "    for (x) {\n        y();\n    }\n";
+    let range = RangeMatch {
+        source: TextRange::new(0, 4, 2, 5),
+        destination: TextRange::new(7, 4, 9, 5),
+        operation: TextOperation::Move,
+    };
+    let texts: Vec<String> =
+        ranges_for_options(std::slice::from_ref(&range), source, RenderOptions::MINIMAL)
+            .iter()
+            .map(|r| {
+                let row = source.split('\n').nth(r.source.start_row).unwrap();
+                row[r.source.start_column..r.source.end_column].to_string()
+            })
+            .collect();
+    assert_eq!(texts, vec!["for (x) {", "y();", "}"]);
+}
+
+/// A moved run whose last row is only a `}` closing a block opened outside the move drops that
+/// row under `MINIMAL`, as a single-row moved `}` drops (`java-defects4j-closure-44-codeconsumer`).
+#[test]
+fn minimal_drops_a_moved_runs_unpaired_closing_brace_row() {
+    let source = "      // note\n    }\n";
+    let range = RangeMatch {
+        source: TextRange::new(0, 6, 1, 5),
+        destination: TextRange::new(7, 6, 8, 5),
+        operation: TextOperation::Move,
+    };
+    let rows: Vec<usize> =
+        ranges_for_options(std::slice::from_ref(&range), source, RenderOptions::MINIMAL)
+            .iter()
+            .map(|r| r.source.start_row)
+            .collect();
+    assert_eq!(rows, vec![0]);
+}
+
+/// A kept token rewrapped onto a row of its own paints that row's indentation `Insert` under
+/// `EXTENDED` and nothing under `MINIMAL`; the joined side paints nothing
+/// (`rust-weggli-rs-weggli-move-import-around-and-formatting-change`).
+#[test]
+fn a_new_line_breaks_indentation_is_painted_inserted_under_extended() {
+    let before = "fn f() {\n    let p = tl.get_or(x).borrow();\n}\n";
+    let after = "fn f() {\n    let p = tl\n        .get_or(x)\n        .borrow();\n}\n";
+    let language = crate::code::Language::Rust;
+    assert_eq!(
+        displayed_texts(language, before, after, 1, RenderOptions::EXTENDED),
+        vec!["        ", "        "]
+    );
+    assert!(displayed_texts(language, before, after, 1, RenderOptions::MINIMAL).is_empty());
+    assert!(displayed_texts(language, after, before, 1, RenderOptions::EXTENDED).is_empty());
+}

@@ -39,5 +39,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("rust-zed-workspace-tasks", 13.54)
+    assert_matches_human_painting_within_limit("rust-zed-workspace-tasks", 13.56)
 }

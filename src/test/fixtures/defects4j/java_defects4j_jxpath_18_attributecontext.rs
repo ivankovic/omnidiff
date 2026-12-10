@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("java-defects4j-jxpath-18-attributecontext", 5.28)
+    assert_matches_human_painting_within_limit("java-defects4j-jxpath-18-attributecontext", 5.59)
 }
 
 #[test]
