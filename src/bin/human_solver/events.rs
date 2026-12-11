@@ -2611,7 +2611,7 @@ pub(crate) fn update_sample_csv_at(
     };
     row.promoted_to = new_name.to_string();
     row.status = "PROMOTED".to_string();
-    // The note has moved to the fixture's `description.md`; two copies would drift. A rejection
+    // The note lives in the fixture's `description.md`; two copies would drift. A rejection
     // keeps its reason here, as a rejected sample has no directory.
     row.comment.clear();
 

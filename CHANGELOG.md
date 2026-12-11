@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and the vers
 
 ## [Unreleased]
 
+### Removed
+
+- The settings from before the rename to OmniDiff are no longer read: `$CODEDIFF_CONFIG`,
+  `.codediff.toml`, and `~/.config/codediff/config.toml`, which was moved to
+  `~/.config/omnidiff/config.toml` the first time it was needed. Rename any that are left.
+- Library: `RenderOptions::FULL`, deprecated since 0.6.0. Use `RenderOptions::EXTENDED`.
+
 ### Fixed
 
 - Library: a Rust file in `tests/`, `examples/`, `benches/` or `src/bin/` that is a module rather

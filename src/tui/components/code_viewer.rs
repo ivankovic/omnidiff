@@ -109,10 +109,6 @@ impl CodeViewer {
         }
     }
 
-    pub fn scroll_to(&mut self, line: usize) {
-        self.state.scroll = line.min(self.line_count().saturating_sub(1));
-    }
-
     /// Set this side's ranges (as returned by `TextDiff::all`) and place the cursor on the first
     /// non-zero-width range.
     pub fn set_ranges(&mut self, ranges: Vec<RangeMatch>) {

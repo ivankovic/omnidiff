@@ -20,8 +20,8 @@ intra-fixture invariant rules in `src/test/helper/human_mapping/invariants.rs`
 
 ## Conventions answered both ways
 
-Each blocks a change that would otherwise be general. Numbers are from the 2026-10-13 fix work
-(AGENT_LOG.md), measured on main 3f7c2b64 or on the fix's own branch.
+Each blocks a change that would otherwise be general. Numbers are from the 2026-10-13 fix work,
+measured on main 3f7c2b64 or on the fix's own branch.
 
 ### 1. Stray renames: may a fragment of replaced code be relabelled into the new code?
 
