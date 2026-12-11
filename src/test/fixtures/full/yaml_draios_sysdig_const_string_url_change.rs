@@ -23,10 +23,8 @@ use anyhow::Result;
 fn mapping() -> Result<()> {
     // The reordered `kernelurls` list on row 8 now maps as moves (`ReorderedSequence`), but the
     // human mapping still pairs the strings by position. Recorded as found, not examined.
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
+    test::helper::human_mapping::assert_matches_human_mapping(
         "yaml-draios-sysdig-const-string-url-change",
-        8,
-        6,
     )
 }
 
