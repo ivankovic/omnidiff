@@ -121,6 +121,9 @@ pub struct App {
     diff_viewer: DiffViewer,
     file_dialog: Option<FileDialog>,
     settings_menu: Option<SettingsMenu>,
+    /// A construction-time render option changed while the settings menu was open; the re-diff
+    /// waits until the menu closes, so the menu does not vanish under the user's keys.
+    settings_reload_pending: bool,
     help_modal: Option<HelpModal>,
     search_modal: Option<SearchModal>,
     line_prompt: Option<LinePrompt>,
@@ -289,6 +292,7 @@ impl App {
             diff_viewer: DiffViewer::new(),
             file_dialog: None,
             settings_menu: None,
+            settings_reload_pending: false,
             help_modal: None,
             search_modal: None,
             review_dialog: None,
@@ -922,16 +926,27 @@ impl App {
     /// Applies and persists `options` at once, since every toggle in the panel is final. A
     /// construction-time option such as `whole_pair_updates` changes which ranges the diff has,
     /// which a re-filter cannot reach, so changing one reloads the diff; the post-filters stay
-    /// instant.
+    /// instant. While the settings menu is open the reload is deferred until the menu closes:
+    /// a re-diff switches the screen back to the viewer, which would close the menu mid-edit.
     fn apply_render_options(&mut self, options: RenderOptions) -> Result<()> {
         let previous = self.diff_viewer.render_options();
         let needs_reload = options.needs_rebuild_from(&previous);
         self.diff_viewer.set_render_options(options);
         theme::save_render_options(options);
-        if needs_reload
-            && let (Some(before), Some(after)) = (self.before_path.clone(), self.after_path.clone())
-        {
+        if needs_reload {
             self.remember_cursor_for_restore();
+            if self.settings_menu.is_some() {
+                self.settings_reload_pending = true;
+            } else {
+                self.reload_diff()?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Re-diffs the current pair, if both sides are set.
+    fn reload_diff(&mut self) -> Result<()> {
+        if let (Some(before), Some(after)) = (self.before_path.clone(), self.after_path.clone()) {
             self.action_tx.send(Action::StartDiff(before, after))?;
         }
         Ok(())
@@ -1113,6 +1128,9 @@ impl App {
         self.file_dialog = None;
         // The settings menu has nothing to restore: every change is final as made.
         self.settings_menu = None;
+        if std::mem::take(&mut self.settings_reload_pending) {
+            self.reload_diff()?;
+        }
         self.help_modal = None;
         self.search_modal = None;
         self.line_prompt = None;
@@ -1172,7 +1190,7 @@ impl App {
                 theme::save_wide_columns(*columns);
             }
             Action::RenderOptionsChanged(options) => self.apply_render_options(*options)?,
-            Action::SettingsClosed => self.close_settings(),
+            Action::SettingsClosed => self.close_settings()?,
             _ => {}
         }
         Ok(())
@@ -1216,10 +1234,15 @@ impl App {
         self.screen = AppScreen::Settings;
     }
 
-    /// `Enter` or `Esc`: closing is all that is left (see `settings_menu`).
-    fn close_settings(&mut self) {
+    /// `Enter` or `Esc`: closing is all that is left (see `settings_menu`). A render option
+    /// changed while the menu was open re-diffs now, once, instead of on every toggle.
+    fn close_settings(&mut self) -> Result<()> {
         self.settings_menu = None;
         self.screen = AppScreen::Viewer;
+        if std::mem::take(&mut self.settings_reload_pending) {
+            self.reload_diff()?;
+        }
+        Ok(())
     }
 
     /// Reports back as `Action::DiffComputed` tagged with a fresh generation; the computation
@@ -2747,7 +2770,7 @@ mod tests {
         assert!(app.settings_menu.is_none());
 
         app.open_settings(SettingsTab::Layout);
-        app.close_settings();
+        app.close_settings()?;
         assert_eq!(app.diff_viewer.render_options(), RenderOptions::MINIMAL);
         assert_eq!(theme::load_render_options(), RenderOptions::MINIMAL);
         assert!(app.settings_menu.is_none());
@@ -2794,6 +2817,42 @@ mod tests {
                     if before == Path::new("before.rs") && after == Path::new("after.rs")
             ),
             "expected exactly one StartDiff reload, got {queued:?}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_construction_time_change_in_the_settings_menu_reloads_only_on_close() -> Result<()> {
+        let config = tempfile::NamedTempFile::new().expect("temp config");
+        let _config = theme::use_config_for_this_thread(config.path());
+
+        let mut app = App::new(4.0, 60.0)?;
+        app.before_path = Some(PathBuf::from("before.rs"));
+        app.after_path = Some(PathBuf::from("after.rs"));
+        app.open_settings(SettingsTab::Highlighting);
+
+        // Two construction-time toggles while the menu is open: no re-diff, the menu stays up.
+        for enabled in [true, false] {
+            app.apply_render_options(RenderOptions {
+                whole_pair_updates: enabled,
+                ..RenderOptions::default()
+            })?;
+            assert_eq!(app.screen, AppScreen::Settings);
+            assert!(app.settings_menu.is_some());
+            assert!(
+                app.action_rx.try_recv().is_err(),
+                "no StartDiff while the settings menu is open"
+            );
+        }
+
+        // Closing the menu re-diffs once, back on the viewer.
+        app.close_settings()?;
+        assert!(app.settings_menu.is_none());
+        assert_eq!(app.screen, AppScreen::Viewer);
+        let queued: Vec<_> = std::iter::from_fn(|| app.action_rx.try_recv().ok()).collect();
+        assert!(
+            matches!(queued.as_slice(), [Action::StartDiff(_, _)]),
+            "expected exactly one StartDiff on close, got {queued:?}"
         );
         Ok(())
     }
