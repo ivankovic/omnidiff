@@ -27,12 +27,11 @@
 //! and GumTree and BDiff each get a second, warm-process timing that excludes JVM or interpreter
 //! startup (`gumtree_warm_batch`, `bdiff_warm_batch`).
 //!
-//! **OmniDiff is timed as a whole process, like every other tool** (`omnidiff_ms`, since
-//! 2026-11-24). Each repeat writes the pair to files named as the fixture's are (`before.rs`),
+//! **OmniDiff is timed as a whole process, like every other tool** (`omnidiff_ms`). Each repeat writes the pair to files named as the fixture's are (`before.rs`),
 //! runs `omnidiff --headless --extended --color never BEFORE AFTER` and reads its output back from
 //! a pipe (`omnidiff_process_command`): process start, both parses, the diff and the plain-text
-//! rendering a script, a pager or git's `diff.external` gets. Before, OmniDiff was timed in-process
-//! on pre-parsed code and paid no startup, which every external tool pays. The binary is built by
+//! rendering a script, a pager or git's `diff.external` gets. Timed in-process on pre-parsed code
+//! it would pay no startup, which every external tool pays. The binary is built by
 //! the run itself (`build_omnidiff_binary`, `cargo build --release --bin omnidiff`), so what is
 //! timed is always the current tree. The in-process time is still recorded, as
 //! `omnidiff_inprocess_ms`: `diff_code` and the line projection alone, no parse, no rendering.

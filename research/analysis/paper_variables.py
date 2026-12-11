@@ -264,7 +264,7 @@ PROJECT = {
 # The ground truth's invariant violations before and after the repair of 2026-11-09, over every
 # fixture of the corpus, `handmade` included (the `invariant_violations` test,
 # `cargo test --profile ci --lib --features test-fixtures invariant_violations -- --ignored
-# --nocapture`). Before: at 6cfd22d4, recorded in AGENT_LOG.md. After: re-run 2026-11-10 at
+# --nocapture`). Before: at 6cfd22d4. After: re-run 2026-11-10 at
 # b87928e8. Authored because the "before" state is a commit, not a file; the paper-scope count
 # of what is left is generated (`InvariantHumanAll*`, analysis/invariants_report.py).
 INVARIANT_REPAIR = {

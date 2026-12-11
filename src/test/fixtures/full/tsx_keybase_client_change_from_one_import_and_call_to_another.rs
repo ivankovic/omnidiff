@@ -22,7 +22,7 @@ use anyhow::Result;
 #[test]
 fn mapping() -> Result<()> {
     // Stray renames (phase 9b) unpairs an Update whose parents changed kind; the ground truth
-    // keeps it a rename. A convention for Marko to settle (AGENT_LOG, 2026-09-30).
+    // keeps it a rename. An unsettled convention: research/data/quality/ground_truth_conflicts.md.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "tsx-keybase-client-change-from-one-import-and-call-to-another",
         1,

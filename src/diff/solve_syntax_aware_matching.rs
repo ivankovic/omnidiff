@@ -325,8 +325,7 @@ fn is_strict_descendant(
 /// [`apted::SEGMENT_MUTUAL_SIMILARITY_MIN`] (every renamed method in the ground truth scores 0.56
 /// or more; the jxpath replacements 0.25 or less), each pair through its own APTED call. The rest
 /// of those are deleted or inserted whole, which leaves them to phase 7 to move if they only
-/// moved. An orphan with no same-kind rival is left to the pair's APTED call, as before.
-#[allow(clippy::too_many_arguments)]
+/// moved. An orphan with no same-kind rival is left to the pair's APTED call.
 fn resolve_orphan_members(
     before_id: usize,
     after_id: usize,

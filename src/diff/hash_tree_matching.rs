@@ -24,7 +24,10 @@
 //! exactly (a member's index in the bucket breaks every tie), so the choices are unchanged. Small
 //! buckets, nearly all of them, are still filtered per visit, which costs less than the lists.
 
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
+
+use rustc_hash::FxHashMap;
 
 use crate::code::metadata::metadata_of;
 use crate::code::{ASTMetadata, Code};
@@ -108,13 +111,9 @@ fn shift_at(anchors: &ShiftAnchors, byte: usize) -> i64 {
         .map_or(0, |(_, &shift)| shift)
 }
 
-/// The node of `kind` in `index` (see `solve_with_hash_map`) whose start is nearest `byte`, the
+/// The node of `kind` in `index` whose start is nearest `byte`, the
 /// earlier on a tie.
-fn nearest_of_kind(
-    index: &rustc_hash::FxHashMap<String, BTreeMap<(usize, usize), usize>>,
-    kind: &str,
-    byte: i64,
-) -> Option<usize> {
+fn nearest_of_kind(index: &KindIndex, kind: &str, byte: i64) -> Option<usize> {
     let same_kind = index.get(kind)?;
     let byte = byte.max(0) as usize;
     let earlier = same_kind.range(..(byte, usize::MAX)).next_back();
@@ -182,26 +181,197 @@ pub(crate) fn solve_with_hash_map(
 ) {
     let before_metadata = metadata_of(before);
     let after_metadata = metadata_of(after);
+    let descent = HashDescent {
+        before_metadata: &before_metadata,
+        after_metadata: &after_metadata,
+        root_reason,
+        descendant_reason,
+        before_by_kind: OnceCell::new(),
+        after_by_kind: OnceCell::new(),
+    };
 
-    let classify = |before_id: usize, after_id: usize| -> (ASTMappingOperation, u64) {
-        let before_kv = before_metadata.node_to_kind_and_value_hash.get(&before_id);
-        let after_kv = after_metadata.node_to_kind_and_value_hash.get(&after_id);
-        if before_kv.is_some() && before_kv == after_kv {
+    let before_node_ids = node_list_selector(&before_metadata);
+    // A bucket's members share a hash, hence a size: they sit together in the largest-first order,
+    // and nothing processed between them can match inside one.
+    let mut bucket_of: rustc_hash::FxHashMap<u64, Vec<usize>> = rustc_hash::FxHashMap::default();
+    for &id in &before_node_ids {
+        if let Some(&hash) = before_hash.get(&id) {
+            bucket_of.entry(hash).or_default().push(id);
+        }
+    }
+
+    let mut free = FreeBuckets::default();
+    let mut mapped: Vec<(usize, usize)> = Vec::new();
+    for &before_node_id in &before_node_ids {
+        if diff.before_node_map.contains_key(&before_node_id) {
+            continue;
+        }
+        let Some(&before_node) = node_cache.before.get(&before_node_id) else {
+            continue;
+        };
+        let Some(before_hash_value) = before_hash.get(&before_node_id) else {
+            continue;
+        };
+        let Some(after_candidates) = after_hash_to_nodes.get(before_hash_value) else {
+            continue;
+        };
+        let before_bucket = bucket_of
+            .get(before_hash_value)
+            .map_or(&[][..], Vec::as_slice);
+        // Small buckets, nearly all of them, are filtered per visit: cheaper than keeping lists.
+        let small = after_candidates.len() < FREE_BUCKETS_MIN_SIZE
+            && before_bucket.len() < FREE_BUCKETS_MIN_SIZE;
+        let (free_before, free_after, use_assignment) = if small {
+            filtered_bucket(after_candidates, before_bucket, node_cache, diff)
+        } else {
+            free.listed_for_assignment(
+                *before_hash_value,
+                after_candidates,
+                &bucket_of,
+                node_cache,
+                diff,
+            )
+        };
+
+        let assigned = use_assignment
+            .then(|| descent.assign(free_before.clone(), free_after.clone(), anchors))
+            .flatten();
+        let pairs = match assigned {
+            Some(pairs) => pairs,
+            None => {
+                // Proximity in the file, not discovery order, tells true duplicates from
+                // coincidences.
+                let nearest = if small {
+                    free_after
+                        .iter()
+                        .min_by_key(|n| n.start_byte().abs_diff(before_node.start_byte()))
+                        .copied()
+                } else {
+                    free.nearest_after(*before_hash_value, before_node.start_byte())
+                };
+                let Some(after_node) = nearest else {
+                    continue;
+                };
+                vec![(before_node, after_node)]
+            }
+        };
+
+        for (b, a) in pairs {
+            if descent.vetoed(diff, anchors, b, a) {
+                continue;
+            }
+            descent.map_pair(diff, &mut mapped, b, a);
+            if free.is_empty() {
+                mapped.clear();
+            }
+            for (before_id, after_id) in mapped.drain(..) {
+                free.remove(before_id, after_id);
+            }
+            record_anchors(anchors, b, a);
+        }
+    }
+}
+
+/// A small bucket's free members, filtered from the whole bucket on this visit, and whether to pair
+/// them all at once. The before side is listed only when there is a choice of after node.
+fn filtered_bucket<'t>(
+    after_candidates: &[usize],
+    before_bucket: &[usize],
+    node_cache: &NodeCache<'t>,
+    diff: &ASTDiff,
+) -> (Vec<tree_sitter::Node<'t>>, Vec<tree_sitter::Node<'t>>, bool) {
+    let free_after: Vec<tree_sitter::Node> = after_candidates
+        .iter()
+        .filter(|&&id| !diff.after_node_map.contains_key(&id))
+        .filter_map(|id| node_cache.after.get(id).copied())
+        .collect();
+    let free_before: Vec<tree_sitter::Node> = if free_after.len() > 1 {
+        before_bucket
+            .iter()
+            .filter(|&&id| !diff.before_node_map.contains_key(&id))
+            .filter_map(|id| node_cache.before.get(id).copied())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let use_assignment = free_after.len() > 1
+        && free_before.len() * free_after.len() <= SEGMENT_SIMILARITY_MAX_CELLS;
+    (free_before, free_after, use_assignment)
+}
+
+/// The shift a matched pair shows at its start and its end, unless an anchor is already there.
+fn record_anchors(anchors: &mut ShiftAnchors, before: tree_sitter::Node, after: tree_sitter::Node) {
+    for (before_byte, after_byte) in [
+        (before.start_byte(), after.start_byte()),
+        (before.end_byte(), after.end_byte()),
+    ] {
+        anchors
+            .entry(before_byte)
+            .or_insert(after_byte as i64 - before_byte as i64);
+    }
+}
+
+/// Nodes by kind, then `(start byte, preorder index)`, of one side.
+type KindIndex = FxHashMap<String, BTreeMap<(usize, usize), usize>>;
+
+fn kind_index(meta: &ASTMetadata) -> KindIndex {
+    let mut index = KindIndex::default();
+    for (&id, info) in &meta.node_info {
+        index
+            .entry(info.kind.clone())
+            .or_default()
+            .insert((info.start_byte, info.preorder_index), id);
+    }
+    index
+}
+
+fn preorder_index(meta: &ASTMetadata, id: usize) -> usize {
+    meta.node_info
+        .get(&id)
+        .map_or(usize::MAX, |info| info.preorder_index)
+}
+
+/// What one [`solve_with_hash_map`] run reads of the two trees as it maps pairs.
+struct HashDescent<'m> {
+    before_metadata: &'m ASTMetadata,
+    after_metadata: &'m ASTMetadata,
+    /// The reason recorded on a matched root, and on the descendants mapped in lockstep under it.
+    root_reason: ASTMappingReason,
+    descendant_reason: ASTMappingReason,
+    /// For [`Self::vetoed`]'s positional counterparts, built on first use.
+    before_by_kind: OnceCell<KindIndex>,
+    after_by_kind: OnceCell<KindIndex>,
+}
+
+impl HashDescent<'_> {
+    /// Whether the two subtrees are the same by kind and value.
+    fn is_identical(&self, before_id: usize, after_id: usize) -> bool {
+        self.before_metadata
+            .node_to_kind_and_value_hash
+            .get(&before_id)
+            .is_some_and(|hash| {
+                self.after_metadata
+                    .node_to_kind_and_value_hash
+                    .get(&after_id)
+                    == Some(hash)
+            })
+    }
+
+    /// The operation and cost of mapping `before_id` to `after_id` on their own, descendants aside.
+    fn classify(&self, before_id: usize, after_id: usize) -> (ASTMappingOperation, u64) {
+        if self.is_identical(before_id, after_id) {
             return (ASTMappingOperation::Identical, 0);
         }
         // As in `apted::common::classify_match`, `Update` is a leaf's own value. An interior node
         // differs only through descendants that carry their own cost; labelling it `Update` would
         // turn one renamed leaf into a mismatch at every ancestor.
-        if before_metadata.is_leaf(before_id) && after_metadata.is_leaf(after_id) {
-            (ASTMappingOperation::Update, crate::diff::COST_UPDATE)
-        } else if before_metadata
-            .node_info
-            .get(&before_id)
-            .map(|info| info.owned_text_hash)
-            != after_metadata
-                .node_info
-                .get(&after_id)
-                .map(|info| info.owned_text_hash)
+        if self.before_metadata.is_leaf(before_id) && self.after_metadata.is_leaf(after_id) {
+            return (ASTMappingOperation::Update, crate::diff::COST_UPDATE);
+        }
+        let owned_text = |meta: &ASTMetadata, id: usize| {
+            meta.node_info.get(&id).map(|info| info.owned_text_hash)
+        };
+        if owned_text(self.before_metadata, before_id) != owned_text(self.after_metadata, after_id)
         {
             // Its own gap text differs, which no descendant entry carries (see `operation_cost`).
             (
@@ -211,23 +381,26 @@ pub(crate) fn solve_with_hash_map(
         } else {
             (ASTMappingOperation::MatchButNotIdentical, 0)
         }
-    };
+    }
 
-    // Every pair it maps, root and descendants, goes into `mapped` for `FreeBuckets::remove`.
-    let map_pair = |diff: &mut ASTDiff,
-                    mapped: &mut Vec<(usize, usize)>,
-                    before_node: tree_sitter::Node,
-                    after_node: tree_sitter::Node| {
-        let before_node_id = before_node.id();
-        let (operation, cost) = classify(before_node_id, after_node.id());
-        mapped.push((before_node_id, after_node.id()));
+    /// Maps `before_node` to `after_node` and their subtrees in lockstep. Every pair it maps, root
+    /// and descendants, goes into `mapped` for `FreeBuckets::remove`.
+    fn map_pair(
+        &self,
+        diff: &mut ASTDiff,
+        mapped: &mut Vec<(usize, usize)>,
+        before_node: tree_sitter::Node,
+        after_node: tree_sitter::Node,
+    ) {
+        let (operation, cost) = self.classify(before_node.id(), after_node.id());
+        mapped.push((before_node.id(), after_node.id()));
         diff.add_mapping(
-            before_node_id,
+            before_node.id(),
             after_node.id(),
             ASTMapping {
                 cost,
                 operation,
-                reason: root_reason,
+                reason: self.root_reason,
             },
         );
 
@@ -238,8 +411,8 @@ pub(crate) fn solve_with_hash_map(
             let (pairs, reordered) = pair_children_for_descent(
                 before_parent,
                 after_parent,
-                &before_metadata,
-                &after_metadata,
+                self.before_metadata,
+                self.after_metadata,
             );
 
             // The parent's mapping is already recorded, so patch it. A pure reorder is not a no-op:
@@ -265,7 +438,7 @@ pub(crate) fn solve_with_hash_map(
                 {
                     continue;
                 }
-                let (operation, cost) = classify(before_child.id(), after_child.id());
+                let (operation, cost) = self.classify(before_child.id(), after_child.id());
                 mapped.push((before_child.id(), after_child.id()));
                 diff.add_mapping(
                     before_child.id(),
@@ -273,124 +446,94 @@ pub(crate) fn solve_with_hash_map(
                     ASTMapping {
                         cost,
                         operation,
-                        reason: descendant_reason,
+                        reason: self.descendant_reason,
                     },
                 );
                 stack.push((before_child, after_child));
             }
         }
 
-        // A container is not a no-op if anything inside it was reordered, up to this match's root.
-        // The ancestors keep their reason: only the reordered container itself reordered.
         for reordered_id in reordered_ids {
-            let mut cur = reordered_id;
-            while let Some(&parent_id) = before_metadata.node_to_parent.get(&cur) {
-                let Some(&after_parent_id) = diff.before_node_map.get(&parent_id) else {
-                    break;
-                };
-                if let Some(mapping) = diff.mapping.get_mut(&(parent_id, after_parent_id))
-                    && mapping.operation == ASTMappingOperation::Identical
-                {
-                    mapping.operation = ASTMappingOperation::MatchButNotIdentical;
-                    mapping.cost = crate::diff::COST_UPDATE;
-                }
-                if parent_id == before_node_id {
-                    break;
-                }
-                cur = parent_id;
-            }
+            self.mark_ancestors_changed(diff, reordered_id, before_node.id());
         }
-    };
+    }
 
-    // What the lockstep descent from a root pair would cost (`classify` over every pair
-    // `pair_children_for_descent` makes): how far two same-shaped subtrees differ in content.
-    let descent_cost = |before_node: tree_sitter::Node, after_node: tree_sitter::Node| -> u64 {
-        let identical = before_metadata
-            .node_to_kind_and_value_hash
-            .get(&before_node.id())
-            .is_some_and(|hash| {
-                after_metadata
-                    .node_to_kind_and_value_hash
-                    .get(&after_node.id())
-                    == Some(hash)
-            });
-        if identical {
+    /// A container is not a no-op if anything inside it was reordered: every `Identical` ancestor
+    /// of `reordered_id`, up to `root_id`, becomes `MatchButNotIdentical`. The ancestors keep their
+    /// reason: only the reordered container itself reordered.
+    fn mark_ancestors_changed(&self, diff: &mut ASTDiff, reordered_id: usize, root_id: usize) {
+        let mut current = reordered_id;
+        while let Some(&parent_id) = self.before_metadata.node_to_parent.get(&current) {
+            let Some(&after_parent_id) = diff.before_node_map.get(&parent_id) else {
+                break;
+            };
+            if let Some(mapping) = diff.mapping.get_mut(&(parent_id, after_parent_id))
+                && mapping.operation == ASTMappingOperation::Identical
+            {
+                mapping.operation = ASTMappingOperation::MatchButNotIdentical;
+                mapping.cost = crate::diff::COST_UPDATE;
+            }
+            if parent_id == root_id {
+                break;
+            }
+            current = parent_id;
+        }
+    }
+
+    /// What the lockstep descent from a root pair would cost ([`Self::classify`] over every pair
+    /// `pair_children_for_descent` makes): how far two same-shaped subtrees differ in content.
+    fn descent_cost(&self, before_node: tree_sitter::Node, after_node: tree_sitter::Node) -> u64 {
+        if self.is_identical(before_node.id(), after_node.id()) {
             return 0;
         }
-        let mut total = classify(before_node.id(), after_node.id()).1;
+        let mut total = self.classify(before_node.id(), after_node.id()).1;
         let mut stack = vec![(before_node, after_node)];
         while let Some((before_parent, after_parent)) = stack.pop() {
             let (pairs, _) = pair_children_for_descent(
                 before_parent,
                 after_parent,
-                &before_metadata,
-                &after_metadata,
+                self.before_metadata,
+                self.after_metadata,
             );
             for (before_child, after_child) in pairs {
-                total += classify(before_child.id(), after_child.id()).1;
+                total += self.classify(before_child.id(), after_child.id()).1;
                 stack.push((before_child, after_child));
             }
         }
         total
-    };
-
-    let before_node_ids = node_list_selector(&before_metadata);
-    // A bucket's members share a hash, hence a size: they sit together in the largest-first order,
-    // and nothing processed between them can match inside one.
-    let mut bucket_of: rustc_hash::FxHashMap<u64, Vec<usize>> = rustc_hash::FxHashMap::default();
-    for &id in &before_node_ids {
-        if let Some(&hash) = before_hash.get(&id) {
-            bucket_of.entry(hash).or_default().push(id);
-        }
     }
-    let preorder = |meta: &ASTMetadata, id: usize| {
-        meta.node_info
-            .get(&id)
-            .map_or(usize::MAX, |info| info.preorder_index)
-    };
 
-    // Nodes by kind, then start, per side, for a shape-only pair's positional counterparts.
-    let by_kind = |meta: &ASTMetadata| {
-        let mut index: rustc_hash::FxHashMap<String, BTreeMap<(usize, usize), usize>> =
-            rustc_hash::FxHashMap::default();
-        for (&id, info) in &meta.node_info {
-            index
-                .entry(info.kind.clone())
-                .or_default()
-                .insert((info.start_byte, info.preorder_index), id);
-        }
-        index
-    };
-    let before_by_kind = std::cell::OnceCell::new();
-    let after_by_kind = std::cell::OnceCell::new();
-    // A shape-only pair is refused when, on either side, the same-kind node where the other one
-    // lands under the shift is free and more alike in content: its own counterpart lost its shape
-    // to an edit, and a far twin of the old shape took its place
-    // (`css-madmaxms-theme-obsidian-2-add-gnome-44-and-a-few-changes`: a rule that gained a
-    // selector, and a new rule 400 lines down with the old one's shape).
-    let vetoed = |diff: &ASTDiff,
-                  anchors: &ShiftAnchors,
-                  before_node: tree_sitter::Node,
-                  after_node: tree_sitter::Node| {
-        let identical = before_metadata
-            .node_to_kind_and_value_hash
-            .get(&before_node.id())
-            .is_some_and(|hash| {
-                after_metadata
-                    .node_to_kind_and_value_hash
-                    .get(&after_node.id())
-                    == Some(hash)
-            });
-        if identical {
+    /// Whether a shape-only pair is refused: on either side, the same-kind node where the other one
+    /// lands under the shift is free and more alike in content. Its own counterpart lost its shape
+    /// to an edit, and a far twin of the old shape took its place
+    /// (`css-madmaxms-theme-obsidian-2-add-gnome-44-and-a-few-changes`: a rule that gained a
+    /// selector, and a new rule 400 lines down with the old one's shape).
+    fn vetoed(
+        &self,
+        diff: &ASTDiff,
+        anchors: &ShiftAnchors,
+        before_node: tree_sitter::Node,
+        after_node: tree_sitter::Node,
+    ) -> bool {
+        if self.is_identical(before_node.id(), after_node.id()) {
             return false;
         }
-        let similarity =
-            |b: usize, a: usize| entry_similarity(&before_metadata, b, &after_metadata, a);
+        let similarity = |before_id: usize, after_id: usize| {
+            entry_similarity(
+                self.before_metadata,
+                before_id,
+                self.after_metadata,
+                after_id,
+            )
+        };
         let pair = similarity(before_node.id(), after_node.id());
+
         // Where the before node lands on the after side.
         let after_byte =
             before_node.start_byte() as i64 + shift_at(anchors, before_node.start_byte());
-        let after_index = after_by_kind.get_or_init(|| by_kind(&after_metadata));
+        let after_index = self
+            .after_by_kind
+            .get_or_init(|| kind_index(self.after_metadata));
         if let Some(counterpart) = nearest_of_kind(after_index, before_node.kind(), after_byte)
             && counterpart != after_node.id()
             && !diff.after_node_map.contains_key(&counterpart)
@@ -398,6 +541,7 @@ pub(crate) fn solve_with_hash_map(
         {
             return true;
         }
+
         // Where the after node comes from on the before side: the inverse of the shift of the
         // last anchor that lands above it.
         let inverse = anchors
@@ -406,186 +550,82 @@ pub(crate) fn solve_with_hash_map(
             .find(|&(&byte, &shift)| byte as i64 + shift <= after_node.start_byte() as i64)
             .map_or(0, |(_, &shift)| shift);
         let before_byte = after_node.start_byte() as i64 - inverse;
-        let before_index = before_by_kind.get_or_init(|| by_kind(&before_metadata));
-        if let Some(counterpart) = nearest_of_kind(before_index, after_node.kind(), before_byte)
-            && counterpart != before_node.id()
-            && !diff.before_node_map.contains_key(&counterpart)
-            && similarity(counterpart, after_node.id()) > pair
-        {
-            return true;
-        }
-        false
-    };
+        let before_index = self
+            .before_by_kind
+            .get_or_init(|| kind_index(self.before_metadata));
+        nearest_of_kind(before_index, after_node.kind(), before_byte).is_some_and(|counterpart| {
+            counterpart != before_node.id()
+                && !diff.before_node_map.contains_key(&counterpart)
+                && similarity(counterpart, after_node.id()) > pair
+        })
+    }
 
-    let mut free = FreeBuckets::default();
-    let mut mapped: Vec<(usize, usize)> = Vec::new();
-    for &before_node_id in &before_node_ids {
-        if diff.before_node_map.contains_key(&before_node_id) {
-            continue;
-        }
-        let Some(&before_node) = node_cache.before.get(&before_node_id) else {
-            continue;
-        };
-        let Some(before_hash_value) = before_hash.get(&before_node_id) else {
-            continue;
-        };
-        let Some(after_candidates) = after_hash_to_nodes.get(before_hash_value) else {
-            continue;
-        };
-        let before_bucket = bucket_of
-            .get(before_hash_value)
-            .map_or(&[][..], Vec::as_slice);
-        // Small buckets, nearly all of them, are filtered per visit: cheaper than keeping lists.
-        let small = after_candidates.len() < FREE_BUCKETS_MIN_SIZE
-            && before_bucket.len() < FREE_BUCKETS_MIN_SIZE;
-        let (free_before, free_after, use_assignment): (
-            Vec<tree_sitter::Node>,
-            Vec<tree_sitter::Node>,
-            bool,
-        ) = if small {
-            let free_after: Vec<tree_sitter::Node> = after_candidates
-                .iter()
-                .filter(|&&id| !diff.after_node_map.contains_key(&id))
-                .filter_map(|id| node_cache.after.get(id).copied())
-                .collect();
-            let free_before: Vec<tree_sitter::Node> = if free_after.len() > 1 {
-                before_bucket
+    /// Pairs a bucket's free members all at once: cheapest content ([`Self::descent_cost`]) first;
+    /// within one cost, in document order at the least distance from where each before node lands
+    /// under the shift ([`ordered_assignment`]), and again for pairs that cross the ones taken (two
+    /// same-shaped functions swapped). `None` when there are more before nodes than after nodes and
+    /// neither content nor position tells them apart: the caller then picks per node.
+    fn assign<'t>(
+        &self,
+        mut free_before: Vec<tree_sitter::Node<'t>>,
+        mut free_after: Vec<tree_sitter::Node<'t>>,
+        anchors: &ShiftAnchors,
+    ) -> Option<Vec<(tree_sitter::Node<'t>, tree_sitter::Node<'t>)>> {
+        free_before.sort_by_key(|n| preorder_index(self.before_metadata, n.id()));
+        free_after.sort_by_key(|n| preorder_index(self.after_metadata, n.id()));
+        let distance: Vec<Vec<u64>> = free_before
+            .iter()
+            .map(|b| {
+                let expected = b.start_byte() as i64 + shift_at(anchors, b.start_byte());
+                free_after
                     .iter()
-                    .filter(|&&id| !diff.before_node_map.contains_key(&id))
-                    .filter_map(|id| node_cache.before.get(id).copied())
+                    .map(|a| (a.start_byte() as i64).abs_diff(expected))
                     .collect()
-            } else {
-                Vec::new()
-            };
-            let use_assignment = free_after.len() > 1
-                && free_before.len() * free_after.len() <= SEGMENT_SIMILARITY_MAX_CELLS;
-            (free_before, free_after, use_assignment)
-        } else {
-            let free_after_count = free
-                .after_bucket(*before_hash_value, after_candidates, node_cache, diff)
-                .len();
-            let free_before_count = if free_after_count > 1 {
-                free.before_bucket(*before_hash_value, &bucket_of, node_cache, diff)
-                    .len()
-            } else {
-                0
-            };
-            // Listed only for the assignment, which `SEGMENT_SIMILARITY_MAX_CELLS` keeps small.
-            let use_assignment = free_after_count > 1
-                && free_before_count * free_after_count <= SEGMENT_SIMILARITY_MAX_CELLS;
-            if use_assignment {
-                (
-                    free.before[before_hash_value].values().copied().collect(),
-                    free.after_in_bucket_order(*before_hash_value),
-                    true,
-                )
-            } else {
-                (Vec::new(), Vec::new(), false)
-            }
-        };
-
-        let assigned = use_assignment
-            .then(|| {
-                let mut free_before = free_before.clone();
-                let mut free_after = free_after.clone();
-                free_before.sort_by_key(|n| preorder(&before_metadata, n.id()));
-                free_after.sort_by_key(|n| preorder(&after_metadata, n.id()));
-                let distance: Vec<Vec<u64>> = free_before
-                    .iter()
-                    .map(|b| {
-                        let expected = b.start_byte() as i64 + shift_at(anchors, b.start_byte());
-                        free_after
-                            .iter()
-                            .map(|a| (a.start_byte() as i64).abs_diff(expected))
-                            .collect()
-                    })
-                    .collect();
-                let content: Vec<Vec<u64>> = free_before
-                    .iter()
-                    .map(|&b| free_after.iter().map(|&a| descent_cost(b, a)).collect())
-                    .collect();
-                let mut levels: Vec<u64> = content.iter().flatten().copied().collect();
-                levels.sort_unstable();
-                levels.dedup();
-                if free_before.len() > free_after.len()
-                    && levels.len() == 1
-                    && !shifts_differ(&free_before, anchors)
-                {
-                    return None;
-                }
-                let mut used_before = vec![false; free_before.len()];
-                let mut used_after = vec![false; free_after.len()];
-                let mut pairs = Vec::new();
-                // Cheapest content first; within one cost, in document order, and again for pairs
-                // that cross the ones taken (two same-shaped functions swapped).
-                for level in levels {
-                    loop {
-                        let cells: Vec<Vec<Option<u64>>> = (0..free_before.len())
-                            .map(|bi| {
-                                (0..free_after.len())
-                                    .map(|ai| {
-                                        (!used_before[bi]
-                                            && !used_after[ai]
-                                            && content[bi][ai] == level)
-                                            .then_some(distance[bi][ai])
-                                    })
-                                    .collect()
-                            })
-                            .collect();
-                        let round = ordered_assignment(&cells);
-                        if round.is_empty() {
-                            break;
-                        }
-                        for (bi, ai) in round {
-                            used_before[bi] = true;
-                            used_after[ai] = true;
-                            pairs.push((free_before[bi], free_after[ai]));
-                        }
-                    }
-                }
-                Some(pairs)
             })
-            .flatten();
-        let pairs = match assigned {
-            Some(pairs) => pairs,
-            None => {
-                // Proximity in the file, not discovery order, tells true duplicates from
-                // coincidences.
-                let nearest = if small {
-                    free_after
-                        .iter()
-                        .min_by_key(|n| n.start_byte().abs_diff(before_node.start_byte()))
-                        .copied()
-                } else {
-                    free.nearest_after(*before_hash_value, before_node.start_byte())
-                };
-                let Some(after_node) = nearest else {
-                    continue;
-                };
-                vec![(before_node, after_node)]
-            }
-        };
+            .collect();
+        let content: Vec<Vec<u64>> = free_before
+            .iter()
+            .map(|&b| {
+                free_after
+                    .iter()
+                    .map(|&a| self.descent_cost(b, a))
+                    .collect()
+            })
+            .collect();
+        let mut levels: Vec<u64> = content.iter().flatten().copied().collect();
+        levels.sort_unstable();
+        levels.dedup();
+        if free_before.len() > free_after.len()
+            && levels.len() == 1
+            && !shifts_differ(&free_before, anchors)
+        {
+            return None;
+        }
 
-        for (b, a) in pairs {
-            if vetoed(diff, anchors, b, a) {
-                continue;
-            }
-            map_pair(diff, &mut mapped, b, a);
-            if free.is_empty() {
-                mapped.clear();
-            }
-            for (before_id, after_id) in mapped.drain(..) {
-                free.remove(before_id, after_id);
-            }
-            for (before_byte, after_byte) in [
-                (b.start_byte(), a.start_byte()),
-                (b.end_byte(), a.end_byte()),
-            ] {
-                anchors
-                    .entry(before_byte)
-                    .or_insert(after_byte as i64 - before_byte as i64);
+        let mut used_before = vec![false; free_before.len()];
+        let mut used_after = vec![false; free_after.len()];
+        let mut pairs = Vec::new();
+        for level in levels {
+            loop {
+                let cell = |bi: usize, ai: usize| {
+                    (!used_before[bi] && !used_after[ai] && content[bi][ai] == level)
+                        .then_some(distance[bi][ai])
+                };
+                let cells: Vec<Vec<Option<u64>>> = (0..free_before.len())
+                    .map(|bi| (0..free_after.len()).map(|ai| cell(bi, ai)).collect())
+                    .collect();
+                let round = ordered_assignment(&cells);
+                if round.is_empty() {
+                    break;
+                }
+                for (bi, ai) in round {
+                    used_before[bi] = true;
+                    used_after[ai] = true;
+                    pairs.push((free_before[bi], free_after[ai]));
+                }
             }
         }
+        Some(pairs)
     }
 }
 
@@ -608,6 +648,38 @@ struct FreeBuckets<'t> {
 const FREE_BUCKETS_MIN_SIZE: usize = 16;
 
 impl<'t> FreeBuckets<'t> {
+    /// A large bucket's free members, and whether to pair them all at once. Listed only for that
+    /// assignment, which `SEGMENT_SIMILARITY_MAX_CELLS` keeps small; otherwise both are empty and
+    /// the caller picks with [`Self::nearest_after`].
+    fn listed_for_assignment(
+        &mut self,
+        hash: u64,
+        after_candidates: &[usize],
+        bucket_of: &rustc_hash::FxHashMap<u64, Vec<usize>>,
+        node_cache: &NodeCache<'t>,
+        diff: &ASTDiff,
+    ) -> (Vec<tree_sitter::Node<'t>>, Vec<tree_sitter::Node<'t>>, bool) {
+        let free_after_count = self
+            .after_bucket(hash, after_candidates, node_cache, diff)
+            .len();
+        let free_before_count = if free_after_count > 1 {
+            self.before_bucket(hash, bucket_of, node_cache, diff).len()
+        } else {
+            0
+        };
+        let use_assignment = free_after_count > 1
+            && free_before_count * free_after_count <= SEGMENT_SIMILARITY_MAX_CELLS;
+        if use_assignment {
+            (
+                self.before[&hash].values().copied().collect(),
+                self.after_in_bucket_order(hash),
+                true,
+            )
+        } else {
+            (Vec::new(), Vec::new(), false)
+        }
+    }
+
     /// No bucket kept yet, so nothing to tell about a mapping.
     fn is_empty(&self) -> bool {
         self.after.is_empty() && self.before.is_empty()

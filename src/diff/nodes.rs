@@ -199,8 +199,6 @@ pub fn is_reference(node_kind: &str, language: &Language) -> bool {
         }
         Language::R => node_kind == "program" || node_kind == "function_definition",
         Language::ShellScript => node_kind == "program" || node_kind == "function_definition",
-        // Unvalidated: no Perl fixture yet.
-        // Unvalidated: no SQL fixture yet.
         Language::SQL => matches!(
             node_kind,
             "program"
@@ -213,6 +211,7 @@ pub fn is_reference(node_kind: &str, language: &Language) -> bool {
                 | "create_type"
                 | "alter_table"
         ),
+        // Unvalidated: no Perl fixture yet.
         Language::Perl => {
             node_kind == "source_file"
                 || node_kind == "package_statement"
@@ -596,6 +595,51 @@ fn named_child_text(
     Some((node.kind().to_string(), text.to_string()))
 }
 
+/// A Kotlin function's identity: `Receiver.name(T1,T2)`. An extension function's receiver is the
+/// `user_type` before the name, without its type arguments; parameter types disambiguate
+/// overloads.
+fn kotlin_function_identity(node: &Node, bytes: &[u8]) -> Option<String> {
+    let name_node = node
+        .child_by_field_name("name")
+        .filter(|n| n.kind() == "identifier")?;
+    let name = name_node.utf8_text(bytes).ok()?;
+
+    let mut cursor = node.walk();
+    let receiver = node
+        .named_children(&mut cursor)
+        .find(|c| c.kind() == "user_type" && c.start_byte() < name_node.start_byte())
+        .and_then(|receiver| receiver.utf8_text(bytes).ok())
+        .map(|text| format!("{}.", text.split('<').next().unwrap_or(text).trim()))
+        .unwrap_or_default();
+
+    let mut cursor = node.walk();
+    let parameters = node
+        .named_children(&mut cursor)
+        .find(|c| c.kind() == "function_value_parameters");
+    let parameter_types = match parameters {
+        None => String::new(),
+        Some(list) => {
+            let mut cursor = list.walk();
+            list.named_children(&mut cursor)
+                .filter(|c| c.kind() == "parameter")
+                .filter_map(|parameter| kotlin_parameter_type(parameter, bytes))
+                .collect::<Vec<_>>()
+                .join(",")
+        }
+    };
+    Some(format!("{receiver}{name}({parameter_types})"))
+}
+
+/// The text of a Kotlin parameter's type: its first named child that is not the name.
+fn kotlin_parameter_type(parameter: Node, bytes: &[u8]) -> Option<String> {
+    let mut cursor = parameter.walk();
+    parameter
+        .named_children(&mut cursor)
+        .find(|c| c.kind() != "identifier")
+        .and_then(|ty| ty.utf8_text(bytes).ok())
+        .map(str::to_string)
+}
+
 /// `(node_kind, identity)` for a declaration whose name the language makes (nearly) unique, such
 /// as the one `fn main()` in a Rust crate, so the pipeline can match it by name at once.
 pub fn is_semantically_structural<'a>(
@@ -608,127 +652,17 @@ pub fn is_semantically_structural<'a>(
     let bytes = code.contents.as_bytes();
 
     match language {
-        Language::Rust => match node_kind {
-            // A `const` or `static` is named like a function, and often holds a large literal
-            // whose edits would otherwise leave it to the whole-file fallback.
-            "function_item" | "mod_item" | "const_item" | "static_item" => {
-                named_child_text(node, bytes, "name", Some("identifier"))
-            }
-            "struct_item" | "enum_item" | "trait_item" => {
-                named_child_text(node, bytes, "name", Some("type_identifier"))
-            }
-            "impl_item" => {
-                let type_name = node
-                    .child_by_field_name("type")
-                    .and_then(|n| n.utf8_text(bytes).ok())?;
-                let trait_name = node
-                    .child_by_field_name("trait")
-                    .and_then(|n| n.utf8_text(bytes).ok());
-                let key = match trait_name {
-                    Some(t) => format!("{t} for {type_name}"),
-                    None => type_name.to_string(),
-                };
-                Some((node_kind.to_string(), key))
-            }
-            _ => None,
-        },
+        Language::Rust => rust_structural_identity(node, bytes),
         Language::Python => match node_kind {
             "function_definition" | "class_definition" => {
                 named_child_text(node, bytes, "name", Some("identifier"))
             }
             _ => None,
         },
-        Language::Go => match node_kind {
-            "function_declaration" => named_child_text(node, bytes, "name", Some("identifier")),
-            "method_declaration" => {
-                let method_name = node
-                    .child_by_field_name("name")
-                    .and_then(|n| n.utf8_text(bytes).ok())?;
-                let receiver = node.child_by_field_name("receiver")?;
-                let mut rc = receiver.walk();
-                let param_decl = receiver.named_children(&mut rc).next()?;
-                let type_node = param_decl.child_by_field_name("type")?;
-                let type_text = type_node.utf8_text(bytes).ok()?;
-                let receiver_type = type_text.trim_start_matches('*');
-                Some((
-                    node_kind.to_string(),
-                    format!("{receiver_type}.{method_name}"),
-                ))
-            }
-            "type_spec" | "type_alias" => {
-                named_child_text(node, bytes, "name", Some("type_identifier"))
-            }
-            // A top-level `var`/`const` often holds a large table-driven literal. The declaration
-            // is keyed (by its first name) for `top_level_identities`, which sees only the root's
-            // direct children; the specs are keyed too, for the any-depth name walk.
-            "var_declaration" | "const_declaration" => {
-                let mut cursor = node.walk();
-                let spec = node
-                    .named_children(&mut cursor)
-                    .find(|c| c.kind() == "var_spec" || c.kind() == "const_spec")?;
-                go_spec_identifier_name(spec, bytes)
-                    .map(|name| (node_kind.to_string(), name.to_string()))
-            }
-            "var_spec" | "const_spec" => go_spec_identifier_name(*node, bytes)
-                .map(|name| (node_kind.to_string(), name.to_string())),
-            "call_expression" => {
-                go_subtest_call_name(node, bytes).map(|name| (node_kind.to_string(), name))
-            }
-            _ => None,
-        },
+        Language::Go => go_structural_identity(node, bytes),
         Language::Kotlin => match node_kind {
-            "function_declaration" => {
-                let name_node = node
-                    .child_by_field_name("name")
-                    .filter(|n| n.kind() == "identifier")?;
-                let func_name = name_node.utf8_text(bytes).ok()?;
-                let name_start = name_node.start_byte();
-
-                // An extension function's receiver is the `user_type` before the name.
-                let receiver_prefix: String = {
-                    let mut cur = node.walk();
-                    node.named_children(&mut cur)
-                        .find(|c| c.kind() == "user_type" && c.start_byte() < name_start)
-                        .and_then(|r| r.utf8_text(bytes).ok())
-                        .map(|s| {
-                            let base = s.split('<').next().unwrap_or(s).trim();
-                            format!("{}.", base)
-                        })
-                        .unwrap_or_default()
-                };
-
-                // Parameter types disambiguate overloads.
-                let param_sig: String = {
-                    let mut cur = node.walk();
-                    let fvp_opt = node
-                        .named_children(&mut cur)
-                        .find(|c| c.kind() == "function_value_parameters");
-                    match fvp_opt {
-                        None => "()".to_string(),
-                        Some(fvp) => {
-                            let mut c2 = fvp.walk();
-                            let types: Vec<String> = fvp
-                                .named_children(&mut c2)
-                                .filter(|c| c.kind() == "parameter")
-                                .filter_map(|param| {
-                                    let mut pc = param.walk();
-                                    param
-                                        .named_children(&mut pc)
-                                        .find(|c| c.kind() != "identifier")
-                                        .and_then(|t| t.utf8_text(bytes).ok())
-                                        .map(|s| s.to_string())
-                                })
-                                .collect();
-                            format!("({})", types.join(","))
-                        }
-                    }
-                };
-
-                Some((
-                    node_kind.to_string(),
-                    format!("{}{}{}", receiver_prefix, func_name, param_sig),
-                ))
-            }
+            "function_declaration" => kotlin_function_identity(node, bytes)
+                .map(|identity| (node_kind.to_string(), identity)),
             "class_declaration" | "object_declaration" => {
                 named_child_text(node, bytes, "name", Some("identifier"))
             }
@@ -737,31 +671,7 @@ pub fn is_semantically_structural<'a>(
             "type_alias" => named_child_text(node, bytes, "type", Some("identifier")),
             _ => None,
         },
-        Language::CSharp => match node_kind {
-            "class_declaration"
-            | "struct_declaration"
-            | "interface_declaration"
-            | "enum_declaration"
-            | "record_declaration"
-            | "method_declaration"
-            | "namespace_declaration" => named_child_text(node, bytes, "name", None),
-            // `int a, b;` is one declaration; keyed by its first name, like Go's grouped `var`.
-            "field_declaration" => {
-                let mut cursor = node.walk();
-                let variable_declaration = node
-                    .named_children(&mut cursor)
-                    .find(|c| c.kind() == "variable_declaration")?;
-                let mut declarator_cursor = variable_declaration.walk();
-                let declarator = variable_declaration
-                    .named_children(&mut declarator_cursor)
-                    .find(|c| c.kind() == "variable_declarator")?;
-                declarator
-                    .child_by_field_name("name")
-                    .and_then(|n| n.utf8_text(bytes).ok())
-                    .map(|name| (node_kind.to_string(), name.to_string()))
-            }
-            _ => None,
-        },
+        Language::CSharp => csharp_structural_identity(node, bytes),
         Language::C => match node_kind {
             "function_definition" => node
                 .child_by_field_name("declarator")
@@ -772,89 +682,11 @@ pub fn is_semantically_structural<'a>(
             }
             _ => None,
         },
-        Language::CPP => match node_kind {
-            "function_definition" => c_family_test_macro_name(node, bytes)
-                .map(|name| (node_kind.to_string(), name))
-                .or_else(|| {
-                    node.child_by_field_name("declarator")
-                        .and_then(|d| c_family_declarator_name(d, bytes))
-                        .map(|name| (node_kind.to_string(), name.to_string()))
-                }),
-            "class_specifier" | "struct_specifier" | "enum_specifier" | "union_specifier" => {
-                named_child_text(node, bytes, "name", None)
-            }
-            // `namespace A::B` yields the fully qualified name as is.
-            "namespace_definition" => named_child_text(node, bytes, "name", None),
-            _ => None,
-        },
-        Language::Java => match node_kind {
-            "class_declaration"
-            | "interface_declaration"
-            | "enum_declaration"
-            | "record_declaration"
-            | "method_declaration" => named_child_text(node, bytes, "name", None),
-            // Keyed by the first declarator, as in C#.
-            "field_declaration" => {
-                let mut cursor = node.walk();
-                let declarator = node
-                    .named_children(&mut cursor)
-                    .find(|c| c.kind() == "variable_declarator")?;
-                declarator
-                    .child_by_field_name("name")
-                    .and_then(|n| n.utf8_text(bytes).ok())
-                    .map(|name| (node_kind.to_string(), name.to_string()))
-            }
-            _ => None,
-        },
-        Language::JavaScript | Language::TypeScript | Language::TSX => match node_kind {
-            "function_declaration"
-            | "class_declaration"
-            | "method_definition"
-            | "interface_declaration"
-            | "type_alias_declaration" => named_child_text(node, bytes, "name", None),
-            // `const f = () => ...` takes the declarator's name; a callback argument has no
-            // identity of its own.
-            "arrow_function" | "function_expression" => {
-                let parent = node.parent()?;
-                (parent.kind() == "variable_declarator")
-                    .then(|| parent.child_by_field_name("name"))
-                    .flatten()
-                    .and_then(|n| n.utf8_text(bytes).ok())
-                    .map(|name| (node_kind.to_string(), name.to_string()))
-            }
-            // A top-level `const X = <non-function value>`. Keyed on the declaration, not the
-            // declarator, because `top_level_identities` sees only the root's direct children, and
-            // only that lets `solve_large_flat_subtrees` Myers-diff a huge literal instead of
-            // sending it to APTED (`typescript-excalidraw-excalidraw-add-values-to-lists`).
-            // Top-level, single-declarator, plain-identifier only: a local name is not reliably
-            // unique in a file.
-            "lexical_declaration" | "variable_declaration" => {
-                let mut cursor = node.walk();
-                let mut declarators = node
-                    .children(&mut cursor)
-                    .filter(|c| c.kind() == "variable_declarator");
-                let declarator = declarators.next()?;
-                if declarators.next().is_some() {
-                    return None;
-                }
-                let name_node = declarator
-                    .child_by_field_name("name")
-                    .filter(|n| n.kind() == "identifier")?;
-                let is_function_or_class_value =
-                    declarator.child_by_field_name("value").is_some_and(|v| {
-                        matches!(v.kind(), "arrow_function" | "function_expression" | "class")
-                    });
-                let parent = node.parent()?;
-                let is_top_level = parent.kind() == "program"
-                    || (parent.kind() == "export_statement"
-                        && parent.parent().is_some_and(|pp| pp.kind() == "program"));
-                (!is_function_or_class_value && is_top_level)
-                    .then(|| name_node.utf8_text(bytes).ok())
-                    .flatten()
-                    .map(|name| (node_kind.to_string(), name.to_string()))
-            }
-            _ => None,
-        },
+        Language::CPP => cpp_structural_identity(node, bytes),
+        Language::Java => java_structural_identity(node, bytes),
+        Language::JavaScript | Language::TypeScript | Language::TSX => {
+            javascript_family_structural_identity(node, bytes)
+        }
         // tree-sitter-php names these `function_definition` and `method_declaration`, unlike
         // `is_reference`'s spelling.
         Language::PHP => match node_kind {
@@ -889,19 +721,7 @@ pub fn is_semantically_structural<'a>(
         },
         // Tables, views and types by their (schema-qualified) name, which a schema declares once.
         // Functions are left out: PostgreSQL overloads them by argument types.
-        Language::SQL => match node_kind {
-            "create_table" | "create_view" | "create_materialized_view" | "create_type" => {
-                let mut cursor = node.walk();
-                let name = node
-                    .named_children(&mut cursor)
-                    .find(|child| child.kind() == "object_reference")?;
-                Some((
-                    node_kind.to_string(),
-                    name.utf8_text(bytes).ok()?.to_string(),
-                ))
-            }
-            _ => None,
-        },
+        Language::SQL => sql_structural_identity(node, bytes),
         // `package Foo;` is left out: a file may switch back to a package it already named.
         Language::Perl => match node_kind {
             "subroutine_declaration_statement" | "method_declaration_statement" => {
@@ -921,6 +741,224 @@ pub fn is_semantically_structural<'a>(
         // are safe: identities are resolved through the whole ancestor key path.
         Language::YAML if node_kind == "block_mapping_pair" => {
             named_child_text(node, bytes, "key", None)
+        }
+        _ => None,
+    }
+}
+
+/// [`is_semantically_structural`] for Rust.
+fn rust_structural_identity(node: &Node, bytes: &[u8]) -> Option<(String, String)> {
+    let node_kind = node.kind();
+    match node_kind {
+        // A `const` or `static` is named like a function, and often holds a large literal
+        // whose edits would otherwise leave it to the whole-file fallback.
+        "function_item" | "mod_item" | "const_item" | "static_item" => {
+            named_child_text(node, bytes, "name", Some("identifier"))
+        }
+        "struct_item" | "enum_item" | "trait_item" => {
+            named_child_text(node, bytes, "name", Some("type_identifier"))
+        }
+        "impl_item" => {
+            let type_name = node
+                .child_by_field_name("type")
+                .and_then(|n| n.utf8_text(bytes).ok())?;
+            let trait_name = node
+                .child_by_field_name("trait")
+                .and_then(|n| n.utf8_text(bytes).ok());
+            let key = match trait_name {
+                Some(t) => format!("{t} for {type_name}"),
+                None => type_name.to_string(),
+            };
+            Some((node_kind.to_string(), key))
+        }
+        _ => None,
+    }
+}
+
+/// [`is_semantically_structural`] for Go.
+fn go_structural_identity(node: &Node, bytes: &[u8]) -> Option<(String, String)> {
+    let node_kind = node.kind();
+    match node_kind {
+        "function_declaration" => named_child_text(node, bytes, "name", Some("identifier")),
+        "method_declaration" => {
+            let method_name = node
+                .child_by_field_name("name")
+                .and_then(|n| n.utf8_text(bytes).ok())?;
+            let receiver = node.child_by_field_name("receiver")?;
+            let mut rc = receiver.walk();
+            let param_decl = receiver.named_children(&mut rc).next()?;
+            let type_node = param_decl.child_by_field_name("type")?;
+            let type_text = type_node.utf8_text(bytes).ok()?;
+            let receiver_type = type_text.trim_start_matches('*');
+            Some((
+                node_kind.to_string(),
+                format!("{receiver_type}.{method_name}"),
+            ))
+        }
+        "type_spec" | "type_alias" => {
+            named_child_text(node, bytes, "name", Some("type_identifier"))
+        }
+        // A top-level `var`/`const` often holds a large table-driven literal. The declaration
+        // is keyed (by its first name) for `top_level_identities`, which sees only the root's
+        // direct children; the specs are keyed too, for the any-depth name walk.
+        "var_declaration" | "const_declaration" => {
+            let mut cursor = node.walk();
+            let spec = node
+                .named_children(&mut cursor)
+                .find(|c| c.kind() == "var_spec" || c.kind() == "const_spec")?;
+            go_spec_identifier_name(spec, bytes)
+                .map(|name| (node_kind.to_string(), name.to_string()))
+        }
+        "var_spec" | "const_spec" => go_spec_identifier_name(*node, bytes)
+            .map(|name| (node_kind.to_string(), name.to_string())),
+        "call_expression" => {
+            go_subtest_call_name(node, bytes).map(|name| (node_kind.to_string(), name))
+        }
+        _ => None,
+    }
+}
+
+/// [`is_semantically_structural`] for C#.
+fn csharp_structural_identity(node: &Node, bytes: &[u8]) -> Option<(String, String)> {
+    let node_kind = node.kind();
+    match node_kind {
+        "class_declaration"
+        | "struct_declaration"
+        | "interface_declaration"
+        | "enum_declaration"
+        | "record_declaration"
+        | "method_declaration"
+        | "namespace_declaration" => named_child_text(node, bytes, "name", None),
+        // `int a, b;` is one declaration; keyed by its first name, like Go's grouped `var`.
+        "field_declaration" => {
+            let mut cursor = node.walk();
+            let variable_declaration = node
+                .named_children(&mut cursor)
+                .find(|c| c.kind() == "variable_declaration")?;
+            let mut declarator_cursor = variable_declaration.walk();
+            let declarator = variable_declaration
+                .named_children(&mut declarator_cursor)
+                .find(|c| c.kind() == "variable_declarator")?;
+            declarator
+                .child_by_field_name("name")
+                .and_then(|n| n.utf8_text(bytes).ok())
+                .map(|name| (node_kind.to_string(), name.to_string()))
+        }
+        _ => None,
+    }
+}
+
+/// [`is_semantically_structural`] for C++.
+fn cpp_structural_identity(node: &Node, bytes: &[u8]) -> Option<(String, String)> {
+    let node_kind = node.kind();
+    match node_kind {
+        "function_definition" => c_family_test_macro_name(node, bytes)
+            .map(|name| (node_kind.to_string(), name))
+            .or_else(|| {
+                node.child_by_field_name("declarator")
+                    .and_then(|d| c_family_declarator_name(d, bytes))
+                    .map(|name| (node_kind.to_string(), name.to_string()))
+            }),
+        "class_specifier" | "struct_specifier" | "enum_specifier" | "union_specifier" => {
+            named_child_text(node, bytes, "name", None)
+        }
+        // `namespace A::B` yields the fully qualified name as is.
+        "namespace_definition" => named_child_text(node, bytes, "name", None),
+        _ => None,
+    }
+}
+
+/// [`is_semantically_structural`] for Java.
+fn java_structural_identity(node: &Node, bytes: &[u8]) -> Option<(String, String)> {
+    let node_kind = node.kind();
+    match node_kind {
+        "class_declaration"
+        | "interface_declaration"
+        | "enum_declaration"
+        | "record_declaration"
+        | "method_declaration" => named_child_text(node, bytes, "name", None),
+        // Keyed by the first declarator, as in C#.
+        "field_declaration" => {
+            let mut cursor = node.walk();
+            let declarator = node
+                .named_children(&mut cursor)
+                .find(|c| c.kind() == "variable_declarator")?;
+            declarator
+                .child_by_field_name("name")
+                .and_then(|n| n.utf8_text(bytes).ok())
+                .map(|name| (node_kind.to_string(), name.to_string()))
+        }
+        _ => None,
+    }
+}
+
+/// [`is_semantically_structural`] for JavaScript, TypeScript and TSX.
+fn javascript_family_structural_identity(node: &Node, bytes: &[u8]) -> Option<(String, String)> {
+    let node_kind = node.kind();
+    match node_kind {
+        "function_declaration"
+        | "class_declaration"
+        | "method_definition"
+        | "interface_declaration"
+        | "type_alias_declaration" => named_child_text(node, bytes, "name", None),
+        // `const f = () => ...` takes the declarator's name; a callback argument has no
+        // identity of its own.
+        "arrow_function" | "function_expression" => {
+            let parent = node.parent()?;
+            (parent.kind() == "variable_declarator")
+                .then(|| parent.child_by_field_name("name"))
+                .flatten()
+                .and_then(|n| n.utf8_text(bytes).ok())
+                .map(|name| (node_kind.to_string(), name.to_string()))
+        }
+        // A top-level `const X = <non-function value>`. Keyed on the declaration, not the
+        // declarator, because `top_level_identities` sees only the root's direct children, and
+        // only that lets `solve_large_flat_subtrees` Myers-diff a huge literal instead of
+        // sending it to APTED (`typescript-excalidraw-excalidraw-add-values-to-lists`).
+        // Top-level, single-declarator, plain-identifier only: a local name is not reliably
+        // unique in a file.
+        "lexical_declaration" | "variable_declaration" => {
+            let mut cursor = node.walk();
+            let mut declarators = node
+                .children(&mut cursor)
+                .filter(|c| c.kind() == "variable_declarator");
+            let declarator = declarators.next()?;
+            if declarators.next().is_some() {
+                return None;
+            }
+            let name_node = declarator
+                .child_by_field_name("name")
+                .filter(|n| n.kind() == "identifier")?;
+            let is_function_or_class_value =
+                declarator.child_by_field_name("value").is_some_and(|v| {
+                    matches!(v.kind(), "arrow_function" | "function_expression" | "class")
+                });
+            let parent = node.parent()?;
+            let is_top_level = parent.kind() == "program"
+                || (parent.kind() == "export_statement"
+                    && parent.parent().is_some_and(|pp| pp.kind() == "program"));
+            (!is_function_or_class_value && is_top_level)
+                .then(|| name_node.utf8_text(bytes).ok())
+                .flatten()
+                .map(|name| (node_kind.to_string(), name.to_string()))
+        }
+        _ => None,
+    }
+}
+
+/// [`is_semantically_structural`] for SQL.
+fn sql_structural_identity(node: &Node, bytes: &[u8]) -> Option<(String, String)> {
+    let node_kind = node.kind();
+    match node_kind {
+        "create_table" | "create_view" | "create_materialized_view" | "create_type" => {
+            let mut cursor = node.walk();
+            let name = node
+                .named_children(&mut cursor)
+                .find(|child| child.kind() == "object_reference")?;
+            Some((
+                node_kind.to_string(),
+                name.utf8_text(bytes).ok()?.to_string(),
+            ))
         }
         _ => None,
     }
@@ -1446,7 +1484,6 @@ fn families_for_language(language: &Language) -> &'static [&'static [&'static st
             NUMERIC_LITERAL_KINDS,
         ],
         Language::ShellScript => &[SHELL_TEST_OPS, SHELL_STRING_BODY_KINDS],
-        // Unvalidated: no SQL fixture yet.
         Language::SQL => &[SQL_COMPARISON_OPS, ARITHMETIC_OPS, SQL_LOGICAL_OPS],
         // `.` is concatenation, as in PHP. Unvalidated: no Perl fixture yet.
         Language::Perl => &[

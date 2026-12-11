@@ -448,13 +448,6 @@ pub const WIDE_COLUMNS_RANGE: std::ops::RangeInclusive<u16> = 40..=1000;
 /// The project-level config file's name, looked for at or above the current directory.
 const PROJECT_CONFIG: &str = ".omnidiff.toml";
 
-/// The names from before the rename to OmniDiff (v0.2.0), still read for one release so an
-/// upgrade keeps its settings: the variable and the project file as fallbacks, the user config
-/// moved to the new directory the first time it is needed. Remove in v0.3.
-const LEGACY_CONFIG_ENV: &str = "CODEDIFF_CONFIG";
-const LEGACY_PROJECT_CONFIG: &str = ".codediff.toml";
-const LEGACY_CONFIG_DIR: &str = "codediff";
-
 /// The config file to read and write, resolved in this order:
 ///
 /// 1. `$OMNIDIFF_CONFIG`, if set and non-empty. Authoritative: no walk-up, no fallback.
@@ -462,8 +455,6 @@ const LEGACY_CONFIG_DIR: &str = "codediff";
 ///    It is never created, so omnidiff does not litter the directories it runs in. The walk-up
 ///    matters because git runs difftools from the repository root.
 /// 3. `$XDG_CONFIG_HOME/omnidiff/config.toml`, else `$HOME/.config/omnidiff/config.toml`.
-///
-/// Each layer also accepts its pre-rename name (see [`LEGACY_CONFIG_ENV`]).
 pub(crate) fn config_path() -> PathBuf {
     config_file().path
 }
@@ -517,49 +508,18 @@ fn config_file_from(lookup: impl Fn(&str) -> Option<String>) -> ConfigFile {
                 project: true,
             },
             None => ConfigFile {
-                path: user_config_file(),
+                path: user_config_path(),
                 project: false,
             },
         }
     }
 }
 
-/// Layer 1: `$OMNIDIFF_CONFIG` (or its legacy name), if set and non-empty.
+/// Layer 1: `$OMNIDIFF_CONFIG`, if set and non-empty.
 fn explicit_config(lookup: &impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
-    [CONFIG_ENV, LEGACY_CONFIG_ENV]
-        .into_iter()
-        .filter_map(lookup)
-        .find(|explicit| !explicit.is_empty())
+    lookup(CONFIG_ENV)
+        .filter(|explicit| !explicit.is_empty())
         .map(PathBuf::from)
-}
-
-/// Layer 3, with a pre-rename user config moved into place first.
-#[cfg_attr(test, allow(dead_code))]
-fn user_config_file() -> PathBuf {
-    let path = user_config_path();
-    adopt_legacy_user_config(&path);
-    path
-}
-
-/// Moves a pre-rename `.../codediff/config.toml` to `path`, when `path` is `.../omnidiff/config.toml`
-/// and does not exist yet. Best effort: a failure leaves the defaults, as a fresh machine has.
-fn adopt_legacy_user_config(path: &Path) {
-    if path.exists() {
-        return;
-    }
-    let Some(directory) = path.parent() else {
-        return;
-    };
-    let Some(config_home) = directory.parent() else {
-        return;
-    };
-    if directory.file_name() != Some("omnidiff".as_ref()) {
-        return;
-    }
-    let legacy = config_home.join(LEGACY_CONFIG_DIR).join("config.toml");
-    if legacy.is_file() && std::fs::create_dir_all(directory).is_ok() {
-        let _ = std::fs::rename(&legacy, path);
-    }
 }
 
 /// A throwaway config for the test build. Many tests reach the persisting setters incidentally,
@@ -626,12 +586,10 @@ fn nearest_project_config() -> Option<PathBuf> {
 }
 
 fn nearest_project_config_from(start: &Path) -> Option<PathBuf> {
-    start.ancestors().find_map(|directory| {
-        [PROJECT_CONFIG, LEGACY_PROJECT_CONFIG]
-            .into_iter()
-            .map(|name| directory.join(name))
-            .find(|candidate| candidate.is_file())
-    })
+    start
+        .ancestors()
+        .map(|directory| directory.join(PROJECT_CONFIG))
+        .find(|candidate| candidate.is_file())
 }
 
 /// Resolved from the environment rather than a `dirs` crate: a new dependency costs every Gentoo
@@ -860,7 +818,7 @@ fn recent_pairs_path() -> PathBuf {
     }
     #[cfg(not(test))]
     {
-        user_config_file()
+        user_config_path()
     }
 }
 
@@ -1235,40 +1193,6 @@ mod tests {
             "config was not written to {}",
             path.display()
         );
-        assert!(load_from(path).node_highlight);
-    }
-
-    #[test]
-    fn a_pre_rename_project_config_is_still_found_but_the_new_name_wins() {
-        let root = tempfile::tempdir().expect("temp dir");
-        let nested = root.path().join("a").join("b");
-        std::fs::create_dir_all(&nested).expect("mkdir");
-        let legacy = root.path().join(LEGACY_PROJECT_CONFIG);
-        std::fs::write(&legacy, "").expect("write");
-        assert_eq!(nearest_project_config_from(&nested), Some(legacy));
-
-        let current = root.path().join(PROJECT_CONFIG);
-        std::fs::write(&current, "").expect("write");
-        assert_eq!(nearest_project_config_from(&nested), Some(current));
-    }
-
-    #[test]
-    fn a_pre_rename_user_config_moves_to_the_new_directory_once() {
-        let home = tempfile::tempdir().expect("temp dir");
-        let legacy = home.path().join(LEGACY_CONFIG_DIR).join("config.toml");
-        std::fs::create_dir_all(legacy.parent().unwrap()).expect("mkdir");
-        std::fs::write(&legacy, "node_highlight = true\n").expect("write");
-        let path = home.path().join("omnidiff").join("config.toml");
-
-        adopt_legacy_user_config(&path);
-        assert!(!legacy.exists(), "the old file was moved, not copied");
-        assert!(load_from(path.clone()).node_highlight);
-
-        // Once the new file exists, a stray old one is left alone.
-        std::fs::create_dir_all(legacy.parent().unwrap()).expect("mkdir");
-        std::fs::write(&legacy, "").expect("write");
-        adopt_legacy_user_config(&path);
-        assert!(legacy.exists());
         assert!(load_from(path).node_highlight);
     }
 

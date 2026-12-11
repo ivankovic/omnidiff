@@ -328,9 +328,6 @@ impl RenderOptions {
         changed_trailing_whitespace: true,
         whole_word_updates: true,
     };
-    /// The name [`Self::EXTENDED`] had up to v0.5.
-    #[deprecated(since = "0.6.0", note = "renamed to `RenderOptions::EXTENDED`")]
-    pub const FULL: Self = Self::EXTENDED;
     /// The name [`Self::EXTENDED`] had in v0.6.
     #[deprecated(since = "0.7.0", note = "renamed to `RenderOptions::EXTENDED`")]
     pub const MAXIMAL: Self = Self::EXTENDED;

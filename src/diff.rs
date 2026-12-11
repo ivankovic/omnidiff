@@ -44,9 +44,8 @@
 //! holds a *representative* partner inside its group, so every pass that reads "has a key" as
 //! "decided", and every caller of [`ASTDiff::mapping_for_node`], keeps working. Whoever needs all
 //! of a node's partners asks [`ASTDiff::before_partners`] / [`ASTDiff::after_partners`]. The pipeline
-//! does not produce groups yet: the ground truth does not yet tell a copy from identical new code
-//! in a way a pass could detect (AGENT_LOG, N:M Phase 0), so today only a human mapping's
-//! all-to-all groups arrive here, through `test::helper::human_mapping`.
+//! makes groups in one pass, `solve_multi_maps`, for an identical copy of a node that is otherwise
+//! paired; a human mapping's all-to-all groups arrive through `test::helper::human_mapping`.
 //!
 //! **Stack.** Several passes walk the trees recursively, one frame per level, and tree-sitter
 //! builds trees as deep as the input nests: 100,000 nested JSON arrays overflowed an 8 MB stack in

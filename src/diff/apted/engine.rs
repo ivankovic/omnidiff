@@ -589,11 +589,189 @@ fn update_ft_array(fna: &[i64], fta: &mut [i64], ln_for_node: i64, node: i64) {
     }
 }
 
+/// Where `spf_a` reads a cell's `sp1` or `sp3` term from: the paper's `sp1source`/`sp3source`.
+/// The paper numbers them differently for the two terms (`sp1source` 1/2/3 is `s`/`t`/forest cost,
+/// `sp3source` 1/2/3 is `s`/forest cost/`t`), hence names.
+#[derive(Clone, Copy)]
+enum SpSource {
+    /// A row of the `s` table.
+    S,
+    /// A row of the `t` table.
+    T,
+    /// The cost of the current forest alone.
+    ForestCost,
+}
+
+/// Stands for the index of a node that does not exist (the path's start before the walk begins,
+/// the root's parent): past any real index, with room left to subtract one from another.
+const PAST_ANY_INDEX: i64 = i64::MAX / 4;
+
+/// One `spf_a` cell: the cheapest of `sp1` (delete), `sp2` (insert) and `sp3` (rename). `sp3` is
+/// summed lazily, `sp3_rest` and then `sp3_ren`, and dropped as soon as it cannot win, which
+/// skips the table lookups behind it.
+#[inline(always)]
+fn cheapest(
+    sp1: i64,
+    sp2: i64,
+    sp3: i64,
+    sp3_rest: impl FnOnce() -> i64,
+    sp3_ren: impl FnOnce() -> i64,
+) -> i64 {
+    let min_cost = sp1.min(sp2);
+    if sp3 >= min_cost {
+        return min_cost;
+    }
+    let sp3 = sp3 + sp3_rest();
+    if sp3 >= min_cost {
+        return min_cost;
+    }
+    min_cost.min(sp3 + sp3_ren())
+}
+
+/// One of `spf_a`'s four `delta` writes, `label` naming it under `APTED_DEBUG`.
+fn write_delta(delta: &mut DeltaTable, label: &str, b: usize, a: usize, v: u64) {
+    if apted_debug() {
+        eprintln!("spfA write-{label}: delta[{b}][{a}] = {v}");
+    }
+    delta.set(b, a, v);
+}
+
+/// What `spf_a` reads and never changes: the two subtrees, and their costs as seen from the path's
+/// side. F is `path_idx`'s side, G is `other_idx`'s.
+#[derive(Clone, Copy)]
+struct SpfInputs<'c, 'a> {
+    ctx: &'c EngineCtx<'a>,
+    /// Which of the two trees holds the path.
+    path_is_before: bool,
+    path_idx: &'a AptedIndexer,
+    other_idx: &'a AptedIndexer,
+    current_subtree_pre_l2: i64,
+    subtree_size2: i64,
+    /// G's offsets into `s` and `t`, in left and right preorder.
+    it2_pre_l_off: i64,
+    it2_pre_r_off: i64,
+}
+
+impl SpfInputs<'_, '_> {
+    /// `delta` is always indexed `(before, after)`.
+    #[inline]
+    fn delta_order(&self, path_pre: i64, other_pre: i64) -> (usize, usize) {
+        if self.path_is_before {
+            (path_pre as usize, other_pre as usize)
+        } else {
+            (other_pre as usize, path_pre as usize)
+        }
+    }
+
+    #[inline]
+    fn path_del_cost(&self, pre: i64) -> i64 {
+        let n = self.ctx.node(self.path_is_before, pre as usize);
+        (if self.path_is_before {
+            vdel(self.ctx.cost_model, n)
+        } else {
+            vins(self.ctx.cost_model, n)
+        }) as i64
+    }
+
+    #[inline]
+    fn other_ins_cost(&self, pre: i64) -> i64 {
+        let n = self.ctx.node(!self.path_is_before, pre as usize);
+        (if self.path_is_before {
+            vins(self.ctx.cost_model, n)
+        } else {
+            vdel(self.ctx.cost_model, n)
+        }) as i64
+    }
+
+    #[inline]
+    fn ren_cost(&self, path_pre: i64, other_pre: i64) -> i64 {
+        let (before_pre, after_pre) = self.delta_order(path_pre, other_pre);
+        self.ctx.ren_adjusted(before_pre, after_pre) as i64
+    }
+
+    #[inline]
+    fn path_subtree_del_cost(&self, pre: i64) -> i64 {
+        (if self.path_is_before {
+            self.path_idx.sum_del_cost[pre as usize]
+        } else {
+            self.path_idx.sum_ins_cost[pre as usize]
+        }) as i64
+    }
+
+    #[inline]
+    fn other_subtree_ins_cost(&self, pre: i64) -> i64 {
+        (if self.path_is_before {
+            self.other_idx.sum_ins_cost[pre as usize]
+        } else {
+            self.other_idx.sum_del_cost[pre as usize]
+        }) as i64
+    }
+}
+
+/// What `spf_a` carries from one block to the next: the paper's `s`, `t` and `q` tables, the
+/// `fn`/`ft` arrays, F's forest cost so far, and the last cell's cost, which is the result.
+struct SpfTables {
+    s: Mat,
+    t: Mat,
+    q: Vec<i64>,
+    fna: Vec<i64>,
+    fta: Vec<i64>,
+    current_forest_cost1: i64,
+    min_cost: i64,
+}
+
+/// One step of Loop A: the path node `end_path_node` and the one below it, `start_path_node`
+/// (-1 at the first step), with the positions both blocks read.
+#[derive(Clone, Copy)]
+struct PathStep {
+    start_path_node: i64,
+    end_path_node: i64,
+    start_path_node_in_pre_r: i64,
+    end_path_node_in_pre_r: i64,
+    parent_of_end_path_node: i64,
+    parent_of_end_path_node_in_pre_r: i64,
+    /// Whether there are nodes to the left, and to the right, of the path below `end_path_node`.
+    left_part: bool,
+    right_part: bool,
+    /// F's offsets into `s`, in left and right preorder.
+    it1_pre_l_off: i64,
+    it1_pre_r_off: i64,
+}
+
+impl PathStep {
+    fn new(path_idx: &AptedIndexer, start_path_node: i64, end_path_node: i64) -> Self {
+        let end_path_node_in_pre_r = path_idx.pre_to_pre_r[end_path_node as usize] as i64;
+        let start_path_node_in_pre_r = if start_path_node == -1 {
+            PAST_ANY_INDEX
+        } else {
+            path_idx.pre_to_pre_r[start_path_node as usize] as i64
+        };
+        let parent_of_end_path_node = path_idx.parents[end_path_node as usize];
+        let parent_of_end_path_node_in_pre_r = if parent_of_end_path_node == -1 {
+            PAST_ANY_INDEX
+        } else {
+            path_idx.pre_to_pre_r[parent_of_end_path_node as usize] as i64
+        };
+        PathStep {
+            start_path_node,
+            end_path_node,
+            start_path_node_in_pre_r,
+            end_path_node_in_pre_r,
+            parent_of_end_path_node,
+            parent_of_end_path_node_in_pre_r,
+            left_part: start_path_node - end_path_node > 1,
+            right_part: start_path_node >= 0
+                && start_path_node_in_pre_r - end_path_node_in_pre_r > 1,
+            it1_pre_l_off: end_path_node,
+            it1_pre_r_off: end_path_node_in_pre_r,
+        }
+    }
+}
+
 /// `spfA` (Algorithm 3 of the APTED paper), specialized to inner paths: `gted` routes LEFT/RIGHT
 /// paths to `spf_path`, so those branches are omitted and their guards simplified.
 /// `path_is_before` says which of the two trees holds the path. Costs are `i64` because several
 /// `sp3` intermediates are differences.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn spf_a(
     ctx: &EngineCtx,
     delta: &mut DeltaTable,
@@ -603,556 +781,531 @@ pub(crate) fn spf_a(
     path_id: usize,
 ) -> u64 {
     let (path_idx, other_idx) = ctx.sides(path_is_before);
-    // `delta` is always indexed `(before, after)`.
-    let delta_order = |path_pre: i64, other_pre: i64| -> (usize, usize) {
-        if path_is_before {
-            (path_pre as usize, other_pre as usize)
-        } else {
-            (other_pre as usize, path_pre as usize)
-        }
-    };
-
-    let path_del_cost = |pre: i64| -> i64 {
-        let n = ctx.node(path_is_before, pre as usize);
-        (if path_is_before {
-            vdel(ctx.cost_model, n)
-        } else {
-            vins(ctx.cost_model, n)
-        }) as i64
-    };
-    let other_ins_cost = |pre: i64| -> i64 {
-        let n = ctx.node(!path_is_before, pre as usize);
-        (if path_is_before {
-            vins(ctx.cost_model, n)
-        } else {
-            vdel(ctx.cost_model, n)
-        }) as i64
-    };
-    let ren_cost = |path_pre: i64, other_pre: i64| -> i64 {
-        let (before_pre, after_pre) = delta_order(path_pre, other_pre);
-        ctx.ren_adjusted(before_pre, after_pre) as i64
-    };
-    let path_subtree_del_cost = |pre: i64| -> i64 {
-        (if path_is_before {
-            path_idx.sum_del_cost[pre as usize]
-        } else {
-            path_idx.sum_ins_cost[pre as usize]
-        }) as i64
-    };
-    let other_subtree_ins_cost = |pre: i64| -> i64 {
-        (if path_is_before {
-            other_idx.sum_ins_cost[pre as usize]
-        } else {
-            other_idx.sum_del_cost[pre as usize]
-        }) as i64
-    };
-
     let current_subtree_pre_l1 = path_subtree as i64;
     let current_subtree_pre_l2 = other_subtree as i64;
     let subtree_size1 = path_idx.sizes[path_subtree] as i64;
     let subtree_size2 = other_idx.sizes[other_subtree] as i64;
-
-    let mut t = Mat::new(subtree_size2 as usize + 1, subtree_size2 as usize + 1, 0);
-    let mut s = Mat::new(subtree_size1 as usize + 1, subtree_size2 as usize + 1, 0);
-    let mut min_cost: i64 = -1;
-    let max_size = (path_idx.size.max(other_idx.size)) as i64;
-    let mut fna = vec![-1i64; max_size as usize + 1];
-    let mut fta = vec![-1i64; max_size as usize + 1];
-    let mut q = vec![0i64; max_size as usize + 1];
-    // F is `path_idx`'s side, G is `other_idx`'s.
-    let mut current_forest_size1: i64 = 0;
-    let mut current_forest_size2: i64;
-    let mut current_forest_cost1: i64 = 0;
-    let mut current_forest_cost2: i64;
+    let inputs = SpfInputs {
+        ctx,
+        path_is_before,
+        path_idx,
+        other_idx,
+        current_subtree_pre_l2,
+        subtree_size2,
+        it2_pre_l_off: current_subtree_pre_l2,
+        it2_pre_r_off: other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64,
+    };
+    let max_size = path_idx.size.max(other_idx.size);
+    let mut tables = SpfTables {
+        t: Mat::new(subtree_size2 as usize + 1, subtree_size2 as usize + 1, 0),
+        s: Mat::new(subtree_size1 as usize + 1, subtree_size2 as usize + 1, 0),
+        q: vec![0i64; max_size + 1],
+        fna: vec![-1i64; max_size + 1],
+        fta: vec![-1i64; max_size + 1],
+        current_forest_cost1: 0,
+        min_cost: -1,
+    };
 
     let mut start_path_node: i64 = -1;
     let mut end_path_node = path_id as i64;
-    let mut it1_pre_l_off;
-    let it2_pre_l_off = current_subtree_pre_l2;
-    let mut it1_pre_r_off;
-    let it2_pre_r_off = other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64;
-
     // Loop A [1, Algorithm 3] - walk up the path.
     while end_path_node >= current_subtree_pre_l1 {
-        it1_pre_l_off = end_path_node;
-        it1_pre_r_off = path_idx.pre_to_pre_r[end_path_node as usize] as i64;
-        let mut r_f_last: i64 = -1;
-        let mut l_f_last: i64;
-        let end_path_node_in_pre_r = path_idx.pre_to_pre_r[end_path_node as usize] as i64;
-        let start_path_node_in_pre_r = if start_path_node == -1 {
-            i64::MAX / 4
-        } else {
-            path_idx.pre_to_pre_r[start_path_node as usize] as i64
-        };
-        let parent_of_end_path_node = path_idx.parents[end_path_node as usize];
-        let parent_of_end_path_node_in_pre_r = if parent_of_end_path_node == -1 {
-            i64::MAX / 4
-        } else {
-            path_idx.pre_to_pre_r[parent_of_end_path_node as usize] as i64
-        };
-
-        let left_part = start_path_node - end_path_node > 1;
-        let right_part =
-            start_path_node >= 0 && start_path_node_in_pre_r - end_path_node_in_pre_r > 1;
-
-        // Nodes to the left of the path.
-        if left_part {
-            let (r_f_first, l_f_first);
-            if start_path_node == -1 {
-                r_f_first = end_path_node_in_pre_r;
-                l_f_first = end_path_node;
-            } else {
-                r_f_first = start_path_node_in_pre_r;
-                l_f_first = start_path_node - 1;
-            }
-            if !right_part {
-                r_f_last = end_path_node_in_pre_r;
-            }
-            let r_g_last = other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64;
-            let r_g_first = r_g_last + subtree_size2 - 1;
-            l_f_last = if right_part {
-                end_path_node + 1
-            } else {
-                end_path_node
-            };
-            let fna_last = fna.len() - 1;
-            fna[fna_last] = -1;
-            for i in current_subtree_pre_l2..(current_subtree_pre_l2 + subtree_size2) {
-                fna[i as usize] = -1;
-                fta[i as usize] = -1;
-            }
-            let tmp_forest_size1 = current_forest_size1;
-            let tmp_forest_cost1 = current_forest_cost1;
-            // Loop B [1, Algorithm 3] - for all nodes in G (right-hand input tree).
-            let mut r_g = r_g_first;
-            while r_g >= r_g_last {
-                let l_g_first = other_idx.pre_r_to_pre_l[r_g as usize] as i64;
-                let r_g_in_pre_l = l_g_first;
-                let r_g_minus1_in_pre_l =
-                    if r_g <= other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64 {
-                        i64::MAX / 4
-                    } else {
-                        other_idx.pre_r_to_pre_l[(r_g - 1) as usize] as i64
-                    };
-                let parent_of_r_g_in_pre_l = other_idx.parents[r_g_in_pre_l as usize];
-                let l_g_last = if l_g_first == current_subtree_pre_l2 {
-                    l_g_first
-                } else {
-                    current_subtree_pre_l2 + 1
-                };
-                update_fn_array(
-                    &mut fna,
-                    other_idx.pre_to_ln[l_g_first as usize],
-                    l_g_first,
-                    current_subtree_pre_l2,
-                );
-                update_ft_array(
-                    &fna,
-                    &mut fta,
-                    other_idx.pre_to_ln[l_g_first as usize],
-                    l_g_first,
-                );
-                let mut r_f = r_f_first;
-                current_forest_size1 = tmp_forest_size1;
-                current_forest_cost1 = tmp_forest_cost1;
-                // Loop C [1, Algorithm 3] - for all nodes to the left of the path node.
-                let mut l_f = l_f_first;
-                while l_f >= l_f_last {
-                    if l_f == l_f_last && !right_part {
-                        r_f = r_f_last;
-                    }
-                    let l_f_node = l_f;
-                    current_forest_size1 += 1;
-                    current_forest_cost1 += path_del_cost(l_f_node);
-                    current_forest_size2 = other_idx.sizes[l_g_first as usize] as i64;
-                    current_forest_cost2 = other_subtree_ins_cost(l_g_first);
-                    let l_f_in_pre_r = path_idx.pre_to_pre_r[l_f as usize] as i64;
-                    let f_forest_is_tree = l_f_in_pre_r == r_f;
-                    let l_f_subtree_size = path_idx.sizes[l_f as usize] as i64;
-                    let l_f_is_consecutive_node_of_current_path_node = start_path_node - l_f == 1;
-                    let l_f_is_left_sibling_of_current_path_node =
-                        l_f + l_f_subtree_size == start_path_node;
-                    let sp1s_row = (l_f + 1) - it1_pre_l_off;
-                    let sp2s_row = l_f - it1_pre_l_off;
-                    let mut sp3s_row = 0i64;
-                    let swrite_row = l_f - it1_pre_l_off;
-                    let mut sp1source = 1u8;
-                    let mut sp3source = 1u8;
-                    let mut sp3: i64;
-                    if f_forest_is_tree {
-                        if l_f_subtree_size == 1 {
-                            sp1source = 3;
-                        } else if l_f_is_consecutive_node_of_current_path_node {
-                            sp1source = 2;
-                        }
-                        sp3 = 0;
-                        sp3source = 2;
-                    } else {
-                        if l_f_is_consecutive_node_of_current_path_node {
-                            sp1source = 2;
-                        }
-                        sp3 = current_forest_cost1 - path_subtree_del_cost(l_f);
-                        if l_f_is_left_sibling_of_current_path_node {
-                            sp3source = 3;
-                        }
-                    }
-                    if sp3source == 1 {
-                        sp3s_row = (l_f + l_f_subtree_size) - it1_pre_l_off;
-                    }
-
-                    let mut l_g = l_g_first;
-                    let mut sp1 = match sp1source {
-                        1 => s[(sp1s_row, l_g - it2_pre_l_off)],
-                        2 => t[(l_g - it2_pre_l_off, r_g - it2_pre_r_off)],
-                        _ => current_forest_cost2,
-                    };
-                    sp1 += path_del_cost(l_f_node);
-                    min_cost = sp1;
-                    let mut sp2 = if current_forest_size2 == 1 {
-                        current_forest_cost1
-                    } else {
-                        q[l_f as usize]
-                    };
-                    sp2 += other_ins_cost(l_g);
-                    if sp2 < min_cost {
-                        min_cost = sp2;
-                    }
-                    if sp3 < min_cost {
-                        let (b, a) = delta_order(l_f_node, l_g);
-                        sp3 += delta.get(b, a) as i64;
-                        if sp3 < min_cost {
-                            sp3 += ren_cost(l_f_node, l_g);
-                            if sp3 < min_cost {
-                                min_cost = sp3;
-                            }
-                        }
-                    }
-                    s[(swrite_row, l_g - it2_pre_l_off)] = min_cost;
-                    l_g = fta[l_g as usize];
-
-                    // Loop D [1, Algorithm 3] - for all nodes to the left of rG.
-                    while l_g >= l_g_last {
-                        // The paper increments `current_forest_size2` here; nothing reads it.
-                        current_forest_cost2 += other_ins_cost(l_g);
-                        sp1 = match sp1source {
-                            1 => s[(sp1s_row, l_g - it2_pre_l_off)] + path_del_cost(l_f_node),
-                            2 => {
-                                t[(l_g - it2_pre_l_off, r_g - it2_pre_r_off)]
-                                    + path_del_cost(l_f_node)
-                            }
-                            _ => current_forest_cost2 + path_del_cost(l_f_node),
-                        };
-                        let sp2_row_col = fna[l_g as usize] - it2_pre_l_off;
-                        sp2 = s[(sp2s_row, sp2_row_col)] + other_ins_cost(l_g);
-                        min_cost = sp1;
-                        if sp2 < min_cost {
-                            min_cost = sp2;
-                        }
-                        let (b, a) = delta_order(l_f_node, l_g);
-                        sp3 = delta.get(b, a) as i64;
-                        if sp3 < min_cost {
-                            let fna_target =
-                                fna[(l_g + other_idx.sizes[l_g as usize] as i64 - 1) as usize];
-                            sp3 += match sp3source {
-                                1 => s[(sp3s_row, fna_target - it2_pre_l_off)],
-                                2 => current_forest_cost2 - other_subtree_ins_cost(l_g),
-                                _ => t[(fna_target - it2_pre_l_off, r_g - it2_pre_r_off)],
-                            };
-                            if sp3 < min_cost {
-                                sp3 += ren_cost(l_f_node, l_g);
-                                if sp3 < min_cost {
-                                    min_cost = sp3;
-                                }
-                            }
-                        }
-                        s[(swrite_row, l_g - it2_pre_l_off)] = min_cost;
-                        l_g = fta[l_g as usize];
-                    }
-                    l_f -= 1;
-                }
-                if r_g_minus1_in_pre_l == parent_of_r_g_in_pre_l {
-                    if !right_part {
-                        if left_part {
-                            // The `+ 1` belongs to the `s` lookup only; `delta` takes the
-                            // bare index.
-                            let (b, a) = delta_order(end_path_node, parent_of_r_g_in_pre_l);
-                            let v = s[(
-                                l_f_last + 1 - it1_pre_l_off,
-                                r_g_minus1_in_pre_l + 1 - it2_pre_l_off,
-                            )] as u64;
-                            if apted_debug() {
-                                eprintln!("spfA write-A: delta[{b}][{a}] = {v}");
-                            }
-                            delta.set(b, a, v);
-                        }
-                        if end_path_node > 0
-                            && end_path_node == parent_of_end_path_node + 1
-                            && end_path_node_in_pre_r == parent_of_end_path_node_in_pre_r + 1
-                        {
-                            let (b, a) =
-                                delta_order(parent_of_end_path_node, parent_of_r_g_in_pre_l);
-                            let v = s[(
-                                l_f_last - it1_pre_l_off,
-                                r_g_minus1_in_pre_l + 1 - it2_pre_l_off,
-                            )] as u64;
-                            if apted_debug() {
-                                eprintln!("spfA write-B: delta[{b}][{a}] = {v}");
-                            }
-                            delta.set(b, a, v);
-                        }
-                    }
-                    let mut l_f2 = l_f_first;
-                    while l_f2 >= l_f_last {
-                        q[l_f2 as usize] = s[(
-                            l_f2 - it1_pre_l_off,
-                            parent_of_r_g_in_pre_l + 1 - it2_pre_l_off,
-                        )];
-                        l_f2 -= 1;
-                    }
-                }
-                let mut l_g_iter = l_g_first;
-                while l_g_iter >= l_g_last {
-                    t[(l_g_iter - it2_pre_l_off, r_g - it2_pre_r_off)] =
-                        s[(l_f_last - it1_pre_l_off, l_g_iter - it2_pre_l_off)];
-                    l_g_iter = fta[l_g_iter as usize];
-                }
-                r_g -= 1;
-            }
+        let step = PathStep::new(path_idx, start_path_node, end_path_node);
+        if step.left_part {
+            spf_a_left_of_path(&inputs, &mut tables, delta, &step);
         }
-
-        // Nodes to the right of the path.
-        if right_part || !left_part {
-            let (l_f_first, r_f_first);
-            if start_path_node == -1 {
-                l_f_first = end_path_node;
-                r_f_first = end_path_node_in_pre_r;
-            } else {
-                r_f_first = start_path_node_in_pre_r - 1;
-                l_f_first = end_path_node + 1;
-            }
-            l_f_last = end_path_node;
-            let l_g_last = current_subtree_pre_l2;
-            let l_g_first = l_g_last + subtree_size2 - 1;
-            r_f_last = end_path_node_in_pre_r;
-            let fna_last = fna.len() - 1;
-            fna[fna_last] = -1;
-            for i in current_subtree_pre_l2..(current_subtree_pre_l2 + subtree_size2) {
-                fna[i as usize] = -1;
-                fta[i as usize] = -1;
-            }
-            let tmp_forest_size1 = current_forest_size1;
-            let tmp_forest_cost1 = current_forest_cost1;
-            // Loop B' [1, Algorithm 3] - for all nodes in G.
-            let mut l_g = l_g_first;
-            while l_g >= l_g_last {
-                let r_g_first2 = other_idx.pre_to_pre_r[l_g as usize] as i64;
-                update_fn_array(
-                    &mut fna,
-                    other_idx.pre_r_to_ln[r_g_first2 as usize],
-                    r_g_first2,
-                    other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64,
-                );
-                update_ft_array(
-                    &fna,
-                    &mut fta,
-                    other_idx.pre_r_to_ln[r_g_first2 as usize],
-                    r_g_first2,
-                );
-                let mut l_f = l_f_first;
-                let l_g_minus1_in_pre_r = if l_g <= current_subtree_pre_l2 {
-                    i64::MAX / 4
-                } else {
-                    other_idx.pre_to_pre_r[(l_g - 1) as usize] as i64
-                };
-                let parent_of_l_g = other_idx.parents[l_g as usize];
-                let parent_of_l_g_in_pre_r = if parent_of_l_g == -1 {
-                    -1
-                } else {
-                    other_idx.pre_to_pre_r[parent_of_l_g as usize] as i64
-                };
-                current_forest_size1 = tmp_forest_size1;
-                current_forest_cost1 = tmp_forest_cost1;
-                let r_g_last2 = if r_g_first2
-                    == other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64
-                {
-                    r_g_first2
-                } else {
-                    other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64
-                };
-                // Loop C' [1, Algorithm 3] - for all nodes to the right of the path node.
-                let mut r_f = r_f_first;
-                while r_f >= r_f_last {
-                    if r_f == r_f_last {
-                        l_f = l_f_last;
-                    }
-                    let r_f_in_pre_l = path_idx.pre_r_to_pre_l[r_f as usize] as i64;
-                    current_forest_size1 += 1;
-                    current_forest_cost1 += path_del_cost(r_f_in_pre_l);
-                    current_forest_size2 = other_idx.sizes[l_g as usize] as i64;
-                    current_forest_cost2 = other_subtree_ins_cost(l_g);
-                    let r_f_subtree_size = path_idx.sizes[r_f_in_pre_l as usize] as i64;
-                    let (
-                        r_f_is_consecutive_node_of_current_path_node,
-                        r_f_is_right_sibling_of_current_path_node,
-                    ) = if start_path_node > 0 {
-                        (
-                            start_path_node_in_pre_r - r_f == 1,
-                            r_f + r_f_subtree_size == start_path_node_in_pre_r,
-                        )
-                    } else {
-                        (false, false)
-                    };
-                    let f_forest_is_tree = r_f_in_pre_l == l_f;
-                    let r_f_node = r_f_in_pre_l;
-                    let sp1s_row = (r_f + 1) - it1_pre_r_off;
-                    let sp2s_row = r_f - it1_pre_r_off;
-                    let mut sp3s_row = 0i64;
-                    let swrite_row = r_f - it1_pre_r_off;
-                    let sp1t_row = l_g - it2_pre_l_off;
-                    let sp3t_row = l_g - it2_pre_l_off;
-                    let mut sp1source = 1u8;
-                    let mut sp3source = 1u8;
-                    let mut sp3;
-                    if f_forest_is_tree {
-                        if r_f_subtree_size == 1 {
-                            sp1source = 3;
-                        } else if r_f_is_consecutive_node_of_current_path_node {
-                            sp1source = 2;
-                        }
-                        sp3 = 0;
-                        sp3source = 2;
-                    } else {
-                        if r_f_is_consecutive_node_of_current_path_node {
-                            sp1source = 2;
-                        }
-                        sp3 = current_forest_cost1 - path_subtree_del_cost(r_f_in_pre_l);
-                        if r_f_is_right_sibling_of_current_path_node {
-                            sp3source = 3;
-                        }
-                    }
-                    if sp3source == 1 {
-                        sp3s_row = (r_f + r_f_subtree_size) - it1_pre_r_off;
-                    }
-                    let mut sp2 = if current_forest_size2 == 1 {
-                        current_forest_cost1
-                    } else {
-                        q[r_f as usize]
-                    };
-
-                    let mut r_g = r_g_first2;
-                    let r_g_first_in_pre_l = other_idx.pre_r_to_pre_l[r_g_first2 as usize] as i64;
-                    let mut sp1 = match sp1source {
-                        1 => s[(sp1s_row, r_g - it2_pre_r_off)],
-                        2 => t[(sp1t_row, r_g - it2_pre_r_off)],
-                        _ => current_forest_cost2,
-                    };
-                    sp1 += path_del_cost(r_f_node);
-                    min_cost = sp1;
-                    sp2 += other_ins_cost(r_g_first_in_pre_l);
-                    if sp2 < min_cost {
-                        min_cost = sp2;
-                    }
-                    if sp3 < min_cost {
-                        let (b, a) = delta_order(r_f_node, r_g_first_in_pre_l);
-                        sp3 += delta.get(b, a) as i64;
-                        if sp3 < min_cost {
-                            sp3 += ren_cost(r_f_node, r_g_first_in_pre_l);
-                            if sp3 < min_cost {
-                                min_cost = sp3;
-                            }
-                        }
-                    }
-                    s[(swrite_row, r_g - it2_pre_r_off)] = min_cost;
-                    r_g = fta[r_g as usize];
-
-                    // Loop D' [1, Algorithm 3] - for all nodes to the right of lG.
-                    while r_g >= r_g_last2 {
-                        let r_g_in_pre_l = other_idx.pre_r_to_pre_l[r_g as usize] as i64;
-                        current_forest_cost2 += other_ins_cost(r_g_in_pre_l);
-                        sp1 = match sp1source {
-                            1 => s[(sp1s_row, r_g - it2_pre_r_off)] + path_del_cost(r_f_node),
-                            2 => t[(sp1t_row, r_g - it2_pre_r_off)] + path_del_cost(r_f_node),
-                            _ => current_forest_cost2 + path_del_cost(r_f_node),
-                        };
-                        let sp2_row_col = fna[r_g as usize] - it2_pre_r_off;
-                        sp2 = s[(sp2s_row, sp2_row_col)] + other_ins_cost(r_g_in_pre_l);
-                        min_cost = sp1;
-                        if sp2 < min_cost {
-                            min_cost = sp2;
-                        }
-                        let (b, a) = delta_order(r_f_node, r_g_in_pre_l);
-                        sp3 = delta.get(b, a) as i64;
-                        if sp3 < min_cost {
-                            let fna_target = fna[(r_g
-                                + other_idx.sizes[r_g_in_pre_l as usize] as i64
-                                - 1) as usize];
-                            sp3 += match sp3source {
-                                1 => s[(sp3s_row, fna_target - it2_pre_r_off)],
-                                2 => current_forest_cost2 - other_subtree_ins_cost(r_g_in_pre_l),
-                                _ => t[(sp3t_row, fna_target - it2_pre_r_off)],
-                            };
-                            if sp3 < min_cost {
-                                sp3 += ren_cost(r_f_node, r_g_in_pre_l);
-                                if sp3 < min_cost {
-                                    min_cost = sp3;
-                                }
-                            }
-                        }
-                        s[(swrite_row, r_g - it2_pre_r_off)] = min_cost;
-                        r_g = fta[r_g as usize];
-                    }
-                    r_f -= 1;
-                }
-                if l_g > current_subtree_pre_l2 && l_g - 1 == parent_of_l_g {
-                    if right_part {
-                        let (b, a) = delta_order(end_path_node, parent_of_l_g);
-                        let v = s[(
-                            r_f_last + 1 - it1_pre_r_off,
-                            l_g_minus1_in_pre_r + 1 - it2_pre_r_off,
-                        )] as u64;
-                        if apted_debug() {
-                            eprintln!("spfA write-C: delta[{b}][{a}] = {v}");
-                        }
-                        delta.set(b, a, v);
-                    }
-                    if end_path_node > 0
-                        && end_path_node == parent_of_end_path_node + 1
-                        && end_path_node_in_pre_r == parent_of_end_path_node_in_pre_r + 1
-                    {
-                        let (b, a) = delta_order(parent_of_end_path_node, parent_of_l_g);
-                        let v = s[(
-                            r_f_last - it1_pre_r_off,
-                            l_g_minus1_in_pre_r + 1 - it2_pre_r_off,
-                        )] as u64;
-                        if apted_debug() {
-                            eprintln!("spfA write-D: delta[{b}][{a}] = {v}");
-                        }
-                        delta.set(b, a, v);
-                    }
-                    let mut r_f2 = r_f_first;
-                    while r_f2 >= r_f_last {
-                        q[r_f2 as usize] = s[(
-                            r_f2 - it1_pre_r_off,
-                            parent_of_l_g_in_pre_r + 1 - it2_pre_r_off,
-                        )];
-                        r_f2 -= 1;
-                    }
-                }
-                let mut r_g_iter = r_g_first2;
-                while r_g_iter >= r_g_last2 {
-                    t[(l_g - it2_pre_l_off, r_g_iter - it2_pre_r_off)] =
-                        s[(r_f_last - it1_pre_r_off, r_g_iter - it2_pre_r_off)];
-                    r_g_iter = fta[r_g_iter as usize];
-                }
-                l_g -= 1;
-            }
+        if step.right_part || !step.left_part {
+            spf_a_right_of_path(&inputs, &mut tables, delta, &step);
         }
-
         start_path_node = end_path_node;
         end_path_node = path_idx.parents[end_path_node as usize];
     }
 
-    min_cost as u64
+    tables.min_cost as u64
+}
+
+/// `spf_a`'s nodes to the left of the path at one step of Loop A: Loops B, C and D.
+fn spf_a_left_of_path(
+    inputs: &SpfInputs,
+    tables: &mut SpfTables,
+    delta: &mut DeltaTable,
+    step: &PathStep,
+) {
+    let SpfInputs {
+        path_idx,
+        other_idx,
+        current_subtree_pre_l2,
+        subtree_size2,
+        it2_pre_l_off,
+        it2_pre_r_off,
+        ..
+    } = *inputs;
+    let PathStep {
+        start_path_node,
+        end_path_node,
+        start_path_node_in_pre_r,
+        end_path_node_in_pre_r,
+        parent_of_end_path_node,
+        parent_of_end_path_node_in_pre_r,
+        right_part,
+        it1_pre_l_off,
+        ..
+    } = *step;
+    let SpfTables {
+        ref mut s,
+        ref mut t,
+        ref mut q,
+        ref mut fna,
+        ref mut fta,
+        ..
+    } = *tables;
+    let mut current_forest_cost1 = tables.current_forest_cost1;
+    let mut min_cost = tables.min_cost;
+    let mut current_forest_size2: i64;
+    let mut current_forest_cost2: i64;
+    let left_part = true;
+    let mut r_f_last: i64 = -1;
+    let (r_f_first, l_f_first);
+    if start_path_node == -1 {
+        r_f_first = end_path_node_in_pre_r;
+        l_f_first = end_path_node;
+    } else {
+        r_f_first = start_path_node_in_pre_r;
+        l_f_first = start_path_node - 1;
+    }
+    if !right_part {
+        r_f_last = end_path_node_in_pre_r;
+    }
+    let r_g_last = other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64;
+    let r_g_first = r_g_last + subtree_size2 - 1;
+    let l_f_last = if right_part {
+        end_path_node + 1
+    } else {
+        end_path_node
+    };
+    let fna_last = fna.len() - 1;
+    fna[fna_last] = -1;
+    for i in current_subtree_pre_l2..(current_subtree_pre_l2 + subtree_size2) {
+        fna[i as usize] = -1;
+        fta[i as usize] = -1;
+    }
+    let tmp_forest_cost1 = current_forest_cost1;
+    // Loop B [1, Algorithm 3] - for all nodes in G (right-hand input tree).
+    let mut r_g = r_g_first;
+    while r_g >= r_g_last {
+        let l_g_first = other_idx.pre_r_to_pre_l[r_g as usize] as i64;
+        let r_g_in_pre_l = l_g_first;
+        let r_g_minus1_in_pre_l =
+            if r_g <= other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64 {
+                PAST_ANY_INDEX
+            } else {
+                other_idx.pre_r_to_pre_l[(r_g - 1) as usize] as i64
+            };
+        let parent_of_r_g_in_pre_l = other_idx.parents[r_g_in_pre_l as usize];
+        let l_g_last = if l_g_first == current_subtree_pre_l2 {
+            l_g_first
+        } else {
+            current_subtree_pre_l2 + 1
+        };
+        update_fn_array(
+            fna,
+            other_idx.pre_to_ln[l_g_first as usize],
+            l_g_first,
+            current_subtree_pre_l2,
+        );
+        update_ft_array(fna, fta, other_idx.pre_to_ln[l_g_first as usize], l_g_first);
+        let mut r_f = r_f_first;
+        current_forest_cost1 = tmp_forest_cost1;
+        // Loop C [1, Algorithm 3] - for all nodes to the left of the path node.
+        let mut l_f = l_f_first;
+        while l_f >= l_f_last {
+            if l_f == l_f_last && !right_part {
+                r_f = r_f_last;
+            }
+            current_forest_cost1 += inputs.path_del_cost(l_f);
+            current_forest_size2 = other_idx.sizes[l_g_first as usize] as i64;
+            current_forest_cost2 = inputs.other_subtree_ins_cost(l_g_first);
+            let l_f_in_pre_r = path_idx.pre_to_pre_r[l_f as usize] as i64;
+            let f_forest_is_tree = l_f_in_pre_r == r_f;
+            let l_f_subtree_size = path_idx.sizes[l_f as usize] as i64;
+            let l_f_is_consecutive_node_of_current_path_node = start_path_node - l_f == 1;
+            let l_f_is_left_sibling_of_current_path_node =
+                l_f + l_f_subtree_size == start_path_node;
+            let sp1s_row = (l_f + 1) - it1_pre_l_off;
+            let sp2s_row = l_f - it1_pre_l_off;
+            let mut sp3s_row = 0i64;
+            let swrite_row = l_f - it1_pre_l_off;
+            let mut sp1source = SpSource::S;
+            let mut sp3source = SpSource::S;
+            let sp3: i64;
+            if f_forest_is_tree {
+                if l_f_subtree_size == 1 {
+                    sp1source = SpSource::ForestCost;
+                } else if l_f_is_consecutive_node_of_current_path_node {
+                    sp1source = SpSource::T;
+                }
+                sp3 = 0;
+                sp3source = SpSource::ForestCost;
+            } else {
+                if l_f_is_consecutive_node_of_current_path_node {
+                    sp1source = SpSource::T;
+                }
+                sp3 = current_forest_cost1 - inputs.path_subtree_del_cost(l_f);
+                if l_f_is_left_sibling_of_current_path_node {
+                    sp3source = SpSource::T;
+                }
+            }
+            if matches!(sp3source, SpSource::S) {
+                sp3s_row = (l_f + l_f_subtree_size) - it1_pre_l_off;
+            }
+
+            let mut l_g = l_g_first;
+            let sp1 = match sp1source {
+                SpSource::S => s[(sp1s_row, l_g - it2_pre_l_off)],
+                SpSource::T => t[(l_g - it2_pre_l_off, r_g - it2_pre_r_off)],
+                SpSource::ForestCost => current_forest_cost2,
+            } + inputs.path_del_cost(l_f);
+            let sp2 = if current_forest_size2 == 1 {
+                current_forest_cost1
+            } else {
+                q[l_f as usize]
+            } + inputs.other_ins_cost(l_g);
+            min_cost = cheapest(
+                sp1,
+                sp2,
+                sp3,
+                || {
+                    let (b, a) = inputs.delta_order(l_f, l_g);
+                    delta.get(b, a) as i64
+                },
+                || inputs.ren_cost(l_f, l_g),
+            );
+            s[(swrite_row, l_g - it2_pre_l_off)] = min_cost;
+            l_g = fta[l_g as usize];
+
+            // Loop D [1, Algorithm 3] - for all nodes to the left of rG.
+            while l_g >= l_g_last {
+                // The paper increments `current_forest_size2` here; nothing reads it.
+                current_forest_cost2 += inputs.other_ins_cost(l_g);
+                let sp1 = match sp1source {
+                    SpSource::S => s[(sp1s_row, l_g - it2_pre_l_off)],
+                    SpSource::T => t[(l_g - it2_pre_l_off, r_g - it2_pre_r_off)],
+                    SpSource::ForestCost => current_forest_cost2,
+                } + inputs.path_del_cost(l_f);
+                let sp2_row_col = fna[l_g as usize] - it2_pre_l_off;
+                let sp2 = s[(sp2s_row, sp2_row_col)] + inputs.other_ins_cost(l_g);
+                let (b, a) = inputs.delta_order(l_f, l_g);
+                min_cost = cheapest(
+                    sp1,
+                    sp2,
+                    delta.get(b, a) as i64,
+                    || {
+                        let fna_target =
+                            fna[(l_g + other_idx.sizes[l_g as usize] as i64 - 1) as usize];
+                        match sp3source {
+                            SpSource::S => s[(sp3s_row, fna_target - it2_pre_l_off)],
+                            SpSource::ForestCost => {
+                                current_forest_cost2 - inputs.other_subtree_ins_cost(l_g)
+                            }
+                            SpSource::T => t[(fna_target - it2_pre_l_off, r_g - it2_pre_r_off)],
+                        }
+                    },
+                    || inputs.ren_cost(l_f, l_g),
+                );
+                s[(swrite_row, l_g - it2_pre_l_off)] = min_cost;
+                l_g = fta[l_g as usize];
+            }
+            l_f -= 1;
+        }
+        if r_g_minus1_in_pre_l == parent_of_r_g_in_pre_l {
+            if !right_part {
+                if left_part {
+                    // The `+ 1` belongs to the `s` lookup only; `delta` takes the
+                    // bare index.
+                    let (b, a) = inputs.delta_order(end_path_node, parent_of_r_g_in_pre_l);
+                    let v = s[(
+                        l_f_last + 1 - it1_pre_l_off,
+                        r_g_minus1_in_pre_l + 1 - it2_pre_l_off,
+                    )] as u64;
+                    write_delta(delta, "A", b, a, v);
+                }
+                if end_path_node > 0
+                    && end_path_node == parent_of_end_path_node + 1
+                    && end_path_node_in_pre_r == parent_of_end_path_node_in_pre_r + 1
+                {
+                    let (b, a) =
+                        inputs.delta_order(parent_of_end_path_node, parent_of_r_g_in_pre_l);
+                    let v = s[(
+                        l_f_last - it1_pre_l_off,
+                        r_g_minus1_in_pre_l + 1 - it2_pre_l_off,
+                    )] as u64;
+                    write_delta(delta, "B", b, a, v);
+                }
+            }
+            let mut l_f2 = l_f_first;
+            while l_f2 >= l_f_last {
+                q[l_f2 as usize] = s[(
+                    l_f2 - it1_pre_l_off,
+                    parent_of_r_g_in_pre_l + 1 - it2_pre_l_off,
+                )];
+                l_f2 -= 1;
+            }
+        }
+        let mut l_g_iter = l_g_first;
+        while l_g_iter >= l_g_last {
+            t[(l_g_iter - it2_pre_l_off, r_g - it2_pre_r_off)] =
+                s[(l_f_last - it1_pre_l_off, l_g_iter - it2_pre_l_off)];
+            l_g_iter = fta[l_g_iter as usize];
+        }
+        r_g -= 1;
+    }
+    tables.current_forest_cost1 = current_forest_cost1;
+    tables.min_cost = min_cost;
+}
+
+/// `spf_a`'s nodes to the right of the path at one step of Loop A: Loops B', C' and D'.
+fn spf_a_right_of_path(
+    inputs: &SpfInputs,
+    tables: &mut SpfTables,
+    delta: &mut DeltaTable,
+    step: &PathStep,
+) {
+    let SpfInputs {
+        path_idx,
+        other_idx,
+        current_subtree_pre_l2,
+        subtree_size2,
+        it2_pre_l_off,
+        it2_pre_r_off,
+        ..
+    } = *inputs;
+    let PathStep {
+        start_path_node,
+        end_path_node,
+        start_path_node_in_pre_r,
+        end_path_node_in_pre_r,
+        parent_of_end_path_node,
+        parent_of_end_path_node_in_pre_r,
+        right_part,
+        it1_pre_r_off,
+        ..
+    } = *step;
+    let SpfTables {
+        ref mut s,
+        ref mut t,
+        ref mut q,
+        ref mut fna,
+        ref mut fta,
+        ..
+    } = *tables;
+    let mut current_forest_cost1 = tables.current_forest_cost1;
+    let mut min_cost = tables.min_cost;
+    let mut current_forest_size2: i64;
+    let mut current_forest_cost2: i64;
+    let (l_f_first, r_f_first);
+    if start_path_node == -1 {
+        l_f_first = end_path_node;
+        r_f_first = end_path_node_in_pre_r;
+    } else {
+        r_f_first = start_path_node_in_pre_r - 1;
+        l_f_first = end_path_node + 1;
+    }
+    let l_f_last = end_path_node;
+    let l_g_last = current_subtree_pre_l2;
+    let l_g_first = l_g_last + subtree_size2 - 1;
+    let r_f_last = end_path_node_in_pre_r;
+    let fna_last = fna.len() - 1;
+    fna[fna_last] = -1;
+    for i in current_subtree_pre_l2..(current_subtree_pre_l2 + subtree_size2) {
+        fna[i as usize] = -1;
+        fta[i as usize] = -1;
+    }
+    let tmp_forest_cost1 = current_forest_cost1;
+    // Loop B' [1, Algorithm 3] - for all nodes in G.
+    let mut l_g = l_g_first;
+    while l_g >= l_g_last {
+        let r_g_first2 = other_idx.pre_to_pre_r[l_g as usize] as i64;
+        update_fn_array(
+            fna,
+            other_idx.pre_r_to_ln[r_g_first2 as usize],
+            r_g_first2,
+            other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64,
+        );
+        update_ft_array(
+            fna,
+            fta,
+            other_idx.pre_r_to_ln[r_g_first2 as usize],
+            r_g_first2,
+        );
+        let mut l_f = l_f_first;
+        let l_g_minus1_in_pre_r = if l_g <= current_subtree_pre_l2 {
+            PAST_ANY_INDEX
+        } else {
+            other_idx.pre_to_pre_r[(l_g - 1) as usize] as i64
+        };
+        let parent_of_l_g = other_idx.parents[l_g as usize];
+        let parent_of_l_g_in_pre_r = if parent_of_l_g == -1 {
+            -1
+        } else {
+            other_idx.pre_to_pre_r[parent_of_l_g as usize] as i64
+        };
+        current_forest_cost1 = tmp_forest_cost1;
+        let r_g_last2 =
+            if r_g_first2 == other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64 {
+                r_g_first2
+            } else {
+                other_idx.pre_to_pre_r[current_subtree_pre_l2 as usize] as i64
+            };
+        // Loop C' [1, Algorithm 3] - for all nodes to the right of the path node.
+        let mut r_f = r_f_first;
+        while r_f >= r_f_last {
+            if r_f == r_f_last {
+                l_f = l_f_last;
+            }
+            let r_f_in_pre_l = path_idx.pre_r_to_pre_l[r_f as usize] as i64;
+            current_forest_cost1 += inputs.path_del_cost(r_f_in_pre_l);
+            current_forest_size2 = other_idx.sizes[l_g as usize] as i64;
+            current_forest_cost2 = inputs.other_subtree_ins_cost(l_g);
+            let r_f_subtree_size = path_idx.sizes[r_f_in_pre_l as usize] as i64;
+            let (
+                r_f_is_consecutive_node_of_current_path_node,
+                r_f_is_right_sibling_of_current_path_node,
+            ) = if start_path_node > 0 {
+                (
+                    start_path_node_in_pre_r - r_f == 1,
+                    r_f + r_f_subtree_size == start_path_node_in_pre_r,
+                )
+            } else {
+                (false, false)
+            };
+            let f_forest_is_tree = r_f_in_pre_l == l_f;
+            let sp1s_row = (r_f + 1) - it1_pre_r_off;
+            let sp2s_row = r_f - it1_pre_r_off;
+            let mut sp3s_row = 0i64;
+            let swrite_row = r_f - it1_pre_r_off;
+            let t_row = l_g - it2_pre_l_off;
+            let mut sp1source = SpSource::S;
+            let mut sp3source = SpSource::S;
+            let sp3;
+            if f_forest_is_tree {
+                if r_f_subtree_size == 1 {
+                    sp1source = SpSource::ForestCost;
+                } else if r_f_is_consecutive_node_of_current_path_node {
+                    sp1source = SpSource::T;
+                }
+                sp3 = 0;
+                sp3source = SpSource::ForestCost;
+            } else {
+                if r_f_is_consecutive_node_of_current_path_node {
+                    sp1source = SpSource::T;
+                }
+                sp3 = current_forest_cost1 - inputs.path_subtree_del_cost(r_f_in_pre_l);
+                if r_f_is_right_sibling_of_current_path_node {
+                    sp3source = SpSource::T;
+                }
+            }
+            if matches!(sp3source, SpSource::S) {
+                sp3s_row = (r_f + r_f_subtree_size) - it1_pre_r_off;
+            }
+            let sp2 = if current_forest_size2 == 1 {
+                current_forest_cost1
+            } else {
+                q[r_f as usize]
+            };
+
+            let mut r_g = r_g_first2;
+            let r_g_first_in_pre_l = other_idx.pre_r_to_pre_l[r_g_first2 as usize] as i64;
+            let sp1 = match sp1source {
+                SpSource::S => s[(sp1s_row, r_g - it2_pre_r_off)],
+                SpSource::T => t[(t_row, r_g - it2_pre_r_off)],
+                SpSource::ForestCost => current_forest_cost2,
+            } + inputs.path_del_cost(r_f_in_pre_l);
+            min_cost = cheapest(
+                sp1,
+                sp2 + inputs.other_ins_cost(r_g_first_in_pre_l),
+                sp3,
+                || {
+                    let (b, a) = inputs.delta_order(r_f_in_pre_l, r_g_first_in_pre_l);
+                    delta.get(b, a) as i64
+                },
+                || inputs.ren_cost(r_f_in_pre_l, r_g_first_in_pre_l),
+            );
+            s[(swrite_row, r_g - it2_pre_r_off)] = min_cost;
+            r_g = fta[r_g as usize];
+
+            // Loop D' [1, Algorithm 3] - for all nodes to the right of lG.
+            while r_g >= r_g_last2 {
+                let r_g_in_pre_l = other_idx.pre_r_to_pre_l[r_g as usize] as i64;
+                current_forest_cost2 += inputs.other_ins_cost(r_g_in_pre_l);
+                let sp1 = match sp1source {
+                    SpSource::S => s[(sp1s_row, r_g - it2_pre_r_off)],
+                    SpSource::T => t[(t_row, r_g - it2_pre_r_off)],
+                    SpSource::ForestCost => current_forest_cost2,
+                } + inputs.path_del_cost(r_f_in_pre_l);
+                let sp2_row_col = fna[r_g as usize] - it2_pre_r_off;
+                let sp2 = s[(sp2s_row, sp2_row_col)] + inputs.other_ins_cost(r_g_in_pre_l);
+                let (b, a) = inputs.delta_order(r_f_in_pre_l, r_g_in_pre_l);
+                min_cost = cheapest(
+                    sp1,
+                    sp2,
+                    delta.get(b, a) as i64,
+                    || {
+                        let fna_target =
+                            fna[(r_g + other_idx.sizes[r_g_in_pre_l as usize] as i64 - 1) as usize];
+                        match sp3source {
+                            SpSource::S => s[(sp3s_row, fna_target - it2_pre_r_off)],
+                            SpSource::ForestCost => {
+                                current_forest_cost2 - inputs.other_subtree_ins_cost(r_g_in_pre_l)
+                            }
+                            SpSource::T => t[(t_row, fna_target - it2_pre_r_off)],
+                        }
+                    },
+                    || inputs.ren_cost(r_f_in_pre_l, r_g_in_pre_l),
+                );
+                s[(swrite_row, r_g - it2_pre_r_off)] = min_cost;
+                r_g = fta[r_g as usize];
+            }
+            r_f -= 1;
+        }
+        if l_g > current_subtree_pre_l2 && l_g - 1 == parent_of_l_g {
+            if right_part {
+                let (b, a) = inputs.delta_order(end_path_node, parent_of_l_g);
+                let v = s[(
+                    r_f_last + 1 - it1_pre_r_off,
+                    l_g_minus1_in_pre_r + 1 - it2_pre_r_off,
+                )] as u64;
+                write_delta(delta, "C", b, a, v);
+            }
+            if end_path_node > 0
+                && end_path_node == parent_of_end_path_node + 1
+                && end_path_node_in_pre_r == parent_of_end_path_node_in_pre_r + 1
+            {
+                let (b, a) = inputs.delta_order(parent_of_end_path_node, parent_of_l_g);
+                let v = s[(
+                    r_f_last - it1_pre_r_off,
+                    l_g_minus1_in_pre_r + 1 - it2_pre_r_off,
+                )] as u64;
+                write_delta(delta, "D", b, a, v);
+            }
+            let mut r_f2 = r_f_first;
+            while r_f2 >= r_f_last {
+                q[r_f2 as usize] = s[(
+                    r_f2 - it1_pre_r_off,
+                    parent_of_l_g_in_pre_r + 1 - it2_pre_r_off,
+                )];
+                r_f2 -= 1;
+            }
+        }
+        let mut r_g_iter = r_g_first2;
+        while r_g_iter >= r_g_last2 {
+            t[(l_g - it2_pre_l_off, r_g_iter - it2_pre_r_off)] =
+                s[(r_f_last - it1_pre_r_off, r_g_iter - it2_pre_r_off)];
+            r_g_iter = fta[r_g_iter as usize];
+        }
+        l_g -= 1;
+    }
+    tables.current_forest_cost1 = current_forest_cost1;
+    tables.min_cost = min_cost;
 }
 
 /// `spf1`: closed-form distance when either subtree is a single node. Writes nothing into
@@ -1263,7 +1416,6 @@ pub(crate) fn collect_key_roots(
 /// The core of `spfL`/`spfR`: the same recurrence as `forest_dist`, over `dir`'s postorder,
 /// writing `delta` at every aligned (tree-vs-tree) point. `path_is_before` says which of the two
 /// trees holds the path.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn sweep_forest_distances(
     ctx: &EngineCtx,
     delta: &mut DeltaTable,

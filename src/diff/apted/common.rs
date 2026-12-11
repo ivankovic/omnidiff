@@ -465,7 +465,7 @@ pub(crate) fn forest_dist(
     );
 }
 
-/// [`forest_dist`] over the forests between boundaries `(lld_i, lld_j)` and `(i, j)`, which need
+/// `forest_dist` over the forests between boundaries `(lld_i, lld_j)` and `(i, j)`, which need
 /// not be one subtree each: from `(0, 0)` it is the distance between two whole forests. `ren`
 /// prices the pair at boundaries `(di, dj)`, containment applied.
 #[allow(clippy::too_many_arguments)]

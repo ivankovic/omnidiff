@@ -396,8 +396,8 @@ mod tests {
 
     #[test]
     fn xml_formats_keep_the_category_of_what_they_hold() {
-        // Diffed with the XML grammar since 2026-10-02, filed as before: the corpus figures and
-        // the change census must not move because the grammar did.
+        // Diffed with the XML grammar but filed by what they hold: the corpus figures and the
+        // change census must not move with the grammar.
         assert_eq!(type_from_extension("svg"), Some(Type::Data("Image".into())));
         for ext in crate::code::language::XML_FORMAT_EXTENSIONS {
             assert_ne!(

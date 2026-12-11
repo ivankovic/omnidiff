@@ -408,185 +408,16 @@ impl App {
 
     /// One input, tick or render event. `area` is the whole terminal, for a dialog it opens.
     fn handle_event(&mut self, event: Event, area: Rect) -> Result<()> {
-        let action_tx = self.action_tx.clone();
+        self.note_input(&event);
 
         // A keystroke that opened a screen must not also reach it: `?` is also HelpModal's close
         // key, and `/` would seed SearchModal's query.
-        let mut globally_handled = false;
+        let globally_handled = match &event {
+            Event::Key(key) => self.handle_global_key(key, area)?,
+            _ => false,
+        };
 
-        // Input may change anything on screen, whether or not it turns into an action: a
-        // component that handles a key itself only mutates its own state.
-        if matches!(event, Event::Key(_) | Event::Mouse(_) | Event::Resize(..)) {
-            self.needs_redraw = true;
-        }
-
-        // Before dispatch, so the same key still does its own job (see `summary_toast_ticks`).
-        if matches!(event, Event::Key(_)) {
-            self.dismiss_summary_toast();
-            self.copied_chars = None;
-        }
-
-        if let Event::Key(key) = &event {
-            // Raw mode turns off ISIG, so Ctrl-Z arrives as an ordinary `Char('z')`; checked
-            // before the match so no `z` arm has to exclude it.
-            if is_suspend_key(key) {
-                action_tx.send(Action::Suspend)?;
-                return Ok(());
-            }
-            if is_interrupt_key(key) {
-                action_tx.send(Action::Quit)?;
-                return Ok(());
-            }
-            let bare_key = if has_command_modifier(key) {
-                KeyCode::Null
-            } else {
-                key.code
-            };
-            match bare_key {
-                KeyCode::Char('q') if q_should_quit(self.screen) => {
-                    action_tx.send(Action::Quit)?;
-                }
-                KeyCode::Esc if esc_should_quit(self.screen) => {
-                    action_tx.send(Action::Quit)?;
-                }
-                KeyCode::Esc if self.screen == AppScreen::Diffing => {
-                    self.diff_generation += 1;
-                    self.restore_after_reload = None;
-                    self.screen = AppScreen::Viewer;
-                    self.diff_started_at = None;
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                code if self.screen == AppScreen::Viewer
-                    && self
-                        .content_viewer
-                        .as_mut()
-                        .is_some_and(|viewer| viewer.handle_key(code)) =>
-                {
-                    if let Some(request) = self
-                        .content_viewer
-                        .as_mut()
-                        .and_then(ContentViewer::take_open_request)
-                        && let Err(err) = self.open_member(request)
-                    {
-                        self.last_error = Some(format!("{err:#}"));
-                    }
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                KeyCode::Backspace
-                    if self.screen == AppScreen::Viewer
-                        && self.content_viewer.is_none()
-                        && self.parked_content.is_some() =>
-                {
-                    let (viewer, before, after) =
-                        self.parked_content.take().expect("checked just above");
-                    self.content_viewer = Some(viewer);
-                    self.before_path = before;
-                    self.after_path = after;
-                    self.last_error = None;
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                KeyCode::Char('r') if self.screen == AppScreen::Viewer => {
-                    if let Some(position) = self.review_position.clone() {
-                        // Re-materialized: the index and HEAD blobs are snapshots, and `r`
-                        // is for seeing what changed since.
-                        self.remember_cursor_for_restore();
-                        self.open_review_position(position)?;
-                    } else if let (Some(before), Some(after)) =
-                        (self.before_path.clone(), self.after_path.clone())
-                    {
-                        self.remember_cursor_for_restore();
-                        action_tx.send(Action::StartDiff(before, after))?;
-                    }
-                    globally_handled = true;
-                }
-                KeyCode::Char('g') if self.screen == AppScreen::Viewer => {
-                    self.line_prompt = Some(LinePrompt::new());
-                    self.screen = AppScreen::JumpToLine;
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                // Only on the empty-start screen, so digits stay free once a diff is up.
-                KeyCode::Char(c @ '1'..='9')
-                    if self.screen == AppScreen::Viewer
-                        && self.before_path.is_none()
-                        && self.after_path.is_none() =>
-                {
-                    let index = (c as usize) - ('1' as usize);
-                    if let Some((before, after)) = self.recent_pairs.get(index).cloned() {
-                        self.open_files(before, after)?;
-                        action_tx.send(Action::Render)?;
-                    }
-                    globally_handled = true;
-                }
-                KeyCode::Char('e') if self.screen == AppScreen::Viewer => {
-                    let path = match self.diff_viewer.active_panel() {
-                        Panel::Before => self.before_path.clone(),
-                        Panel::After => self.after_path.clone(),
-                    };
-                    if let (Some(path), Some((row, _col))) =
-                        (path, self.diff_viewer.focused_cursor_position())
-                    {
-                        self.pending_editor = Some((path, row + 1));
-                    }
-                    globally_handled = true;
-                }
-                KeyCode::Char('o') if self.screen == AppScreen::Viewer => {
-                    let panel = self.diff_viewer.active_panel();
-                    self.dialog_target = Some(panel);
-                    self.last_error = None;
-                    self.screen = AppScreen::SelectFile;
-                    let title = match panel {
-                        Panel::Before => "Select the BEFORE file",
-                        Panel::After => "Select the AFTER file",
-                    };
-                    self.open_file_dialog(title, area)?;
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                KeyCode::Char('c') if self.screen == AppScreen::Viewer => {
-                    self.open_settings(SettingsTab::Colors);
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                KeyCode::Char('M') if self.screen == AppScreen::Viewer => {
-                    self.open_settings(SettingsTab::Highlighting);
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                KeyCode::Char('G') if self.screen == AppScreen::Viewer => {
-                    self.open_review();
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                KeyCode::Char(']') if self.screen == AppScreen::Viewer => {
-                    self.step_review_file(1)?;
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                KeyCode::Char('[') if self.screen == AppScreen::Viewer => {
-                    self.step_review_file(-1)?;
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                KeyCode::Char('?') if self.screen == AppScreen::Viewer => {
-                    self.help_modal = Some(HelpModal::new(self.current_theme));
-                    self.screen = AppScreen::Help;
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                KeyCode::Char('/') if self.screen == AppScreen::Viewer => {
-                    self.search_modal = Some(SearchModal::new(self.last_search_query.clone()));
-                    self.screen = AppScreen::Search;
-                    action_tx.send(Action::Render)?;
-                    globally_handled = true;
-                }
-                _ => {}
-            }
-        }
-
+        let action_tx = self.action_tx.clone();
         match event {
             Event::Tick => action_tx.send(Action::Tick)?,
             Event::Render if self.frame_needed() => action_tx.send(Action::Render)?,
@@ -599,6 +430,187 @@ impl App {
             action_tx.send(action)?;
         }
         Ok(())
+    }
+
+    /// What every event does before it is handled.
+    fn note_input(&mut self, event: &Event) {
+        // Input may change anything on screen, whether or not it turns into an action: a
+        // component that handles a key itself only mutates its own state.
+        if matches!(event, Event::Key(_) | Event::Mouse(_) | Event::Resize(..)) {
+            self.needs_redraw = true;
+        }
+        // Before dispatch, so the same key still does its own job (see `summary_toast_ticks`).
+        if matches!(event, Event::Key(_)) {
+            self.dismiss_summary_toast();
+            self.copied_chars = None;
+        }
+    }
+
+    /// The keys the app answers on any screen, or on the viewer before its component: quitting,
+    /// suspending, reloading, and opening the other screens. Returns whether the key was used up;
+    /// a quitting `q` or `Esc` still reaches the screen.
+    fn handle_global_key(&mut self, key: &crossterm::event::KeyEvent, area: Rect) -> Result<bool> {
+        let action_tx = self.action_tx.clone();
+        // Raw mode turns off ISIG, so Ctrl-Z arrives as an ordinary `Char('z')`; checked before
+        // the match so no `z` arm has to exclude it.
+        if is_suspend_key(key) {
+            action_tx.send(Action::Suspend)?;
+            return Ok(true);
+        }
+        if is_interrupt_key(key) {
+            action_tx.send(Action::Quit)?;
+            return Ok(true);
+        }
+        let bare_key = if has_command_modifier(key) {
+            KeyCode::Null
+        } else {
+            key.code
+        };
+        Ok(match bare_key {
+            KeyCode::Char('q') if q_should_quit(self.screen) => {
+                action_tx.send(Action::Quit)?;
+                false
+            }
+            KeyCode::Esc if esc_should_quit(self.screen) => {
+                action_tx.send(Action::Quit)?;
+                false
+            }
+            KeyCode::Esc if self.screen == AppScreen::Diffing => {
+                self.diff_generation += 1;
+                self.restore_after_reload = None;
+                self.screen = AppScreen::Viewer;
+                self.diff_started_at = None;
+                action_tx.send(Action::Render)?;
+                true
+            }
+            code if self.screen == AppScreen::Viewer
+                && self
+                    .content_viewer
+                    .as_mut()
+                    .is_some_and(|viewer| viewer.handle_key(code)) =>
+            {
+                if let Some(request) = self
+                    .content_viewer
+                    .as_mut()
+                    .and_then(ContentViewer::take_open_request)
+                    && let Err(err) = self.open_member(request)
+                {
+                    self.last_error = Some(format!("{err:#}"));
+                }
+                action_tx.send(Action::Render)?;
+                true
+            }
+            KeyCode::Backspace
+                if self.screen == AppScreen::Viewer
+                    && self.content_viewer.is_none()
+                    && self.parked_content.is_some() =>
+            {
+                let (viewer, before, after) =
+                    self.parked_content.take().expect("checked just above");
+                self.content_viewer = Some(viewer);
+                self.before_path = before;
+                self.after_path = after;
+                self.last_error = None;
+                action_tx.send(Action::Render)?;
+                true
+            }
+            KeyCode::Char('r') if self.screen == AppScreen::Viewer => {
+                if let Some(position) = self.review_position.clone() {
+                    // Re-materialized: the index and HEAD blobs are snapshots, and `r`
+                    // is for seeing what changed since.
+                    self.remember_cursor_for_restore();
+                    self.open_review_position(position)?;
+                } else if let (Some(before), Some(after)) =
+                    (self.before_path.clone(), self.after_path.clone())
+                {
+                    self.remember_cursor_for_restore();
+                    action_tx.send(Action::StartDiff(before, after))?;
+                }
+                true
+            }
+            KeyCode::Char('g') if self.screen == AppScreen::Viewer => {
+                self.line_prompt = Some(LinePrompt::new());
+                self.screen = AppScreen::JumpToLine;
+                action_tx.send(Action::Render)?;
+                true
+            }
+            // Only on the empty-start screen, so digits stay free once a diff is up.
+            KeyCode::Char(c @ '1'..='9')
+                if self.screen == AppScreen::Viewer
+                    && self.before_path.is_none()
+                    && self.after_path.is_none() =>
+            {
+                let index = (c as usize) - ('1' as usize);
+                if let Some((before, after)) = self.recent_pairs.get(index).cloned() {
+                    self.open_files(before, after)?;
+                    action_tx.send(Action::Render)?;
+                }
+                true
+            }
+            KeyCode::Char('e') if self.screen == AppScreen::Viewer => {
+                let path = match self.diff_viewer.active_panel() {
+                    Panel::Before => self.before_path.clone(),
+                    Panel::After => self.after_path.clone(),
+                };
+                if let (Some(path), Some((row, _col))) =
+                    (path, self.diff_viewer.focused_cursor_position())
+                {
+                    self.pending_editor = Some((path, row + 1));
+                }
+                true
+            }
+            KeyCode::Char('o') if self.screen == AppScreen::Viewer => {
+                let panel = self.diff_viewer.active_panel();
+                self.dialog_target = Some(panel);
+                self.last_error = None;
+                self.screen = AppScreen::SelectFile;
+                let title = match panel {
+                    Panel::Before => "Select the BEFORE file",
+                    Panel::After => "Select the AFTER file",
+                };
+                self.open_file_dialog(title, area)?;
+                action_tx.send(Action::Render)?;
+                true
+            }
+            KeyCode::Char('c') if self.screen == AppScreen::Viewer => {
+                self.open_settings(SettingsTab::Colors);
+                action_tx.send(Action::Render)?;
+                true
+            }
+            KeyCode::Char('M') if self.screen == AppScreen::Viewer => {
+                self.open_settings(SettingsTab::Highlighting);
+                action_tx.send(Action::Render)?;
+                true
+            }
+            KeyCode::Char('G') if self.screen == AppScreen::Viewer => {
+                self.open_review();
+                action_tx.send(Action::Render)?;
+                true
+            }
+            KeyCode::Char(']') if self.screen == AppScreen::Viewer => {
+                self.step_review_file(1)?;
+                action_tx.send(Action::Render)?;
+                true
+            }
+            KeyCode::Char('[') if self.screen == AppScreen::Viewer => {
+                self.step_review_file(-1)?;
+                action_tx.send(Action::Render)?;
+                true
+            }
+            KeyCode::Char('?') if self.screen == AppScreen::Viewer => {
+                self.help_modal = Some(HelpModal::new(self.current_theme));
+                self.screen = AppScreen::Help;
+                action_tx.send(Action::Render)?;
+                true
+            }
+            KeyCode::Char('/') if self.screen == AppScreen::Viewer => {
+                self.search_modal = Some(SearchModal::new(self.last_search_query.clone()));
+                self.screen = AppScreen::Search;
+                action_tx.send(Action::Render)?;
+                true
+            }
+            _ => false,
+        })
     }
 
     /// Only the active screen's component sees the event, so an open dialog does not also feed
@@ -1702,7 +1714,6 @@ fn parse_before_after(before: &Path, after: &Path) -> Result<(Code, Code)> {
     Ok((before_code, after_code))
 }
 
-#[allow(clippy::too_many_arguments)]
 fn assemble_diff_session_data(
     before_path: &Path,
     after_path: &Path,

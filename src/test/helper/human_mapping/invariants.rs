@@ -2639,8 +2639,8 @@ pub(crate) fn pinned_removed_lexemes<'tree>(
 /// comments share no role), and arity *one* (a removed flag beside an added subcommand in one
 /// argument list is not a pair). `LeafStatus::Undecided` is not a violation.
 ///
-/// Wrappers count since 2026-09-30: C's `nullptr` is a `null` node around the token, so `0` ->
-/// `nullptr` escaped a leaf-only test, as did Java's `?` (a `wildcard`). Two wrappers against each
+/// Wrappers count: C's `nullptr` is a `null` node around the token, so a leaf-only test would miss
+/// `0` -> `nullptr`, and Java's `?` (a `wildcard`). Two wrappers against each
 /// other are not this rule's: see invariant 20.
 fn single_valued_fields_hold_a_pair(
     context: &TreeContext,
@@ -2715,8 +2715,7 @@ fn single_valued_fields_hold_a_pair(
 /// for. What makes a same-kind delete+insert a judgment there (a renamed field of `a.b`) is a name
 /// the author may call unrelated; a node that is only a keyword-like token has no identity beside
 /// its position. Nodes of that shape: C/C++ `null`, Rust `boolean_literal`, C++
-/// `access_specifier`. The corpus had none of either break when this was added (2026-09-30,
-/// `pinned_lexeme_census`); a leaf against a wrapped token (`0` -> `nullptr`) is invariant 18's.
+/// `access_specifier`. A leaf against a wrapped token (`0` -> `nullptr`) is invariant 18's.
 ///
 /// **Same kind only.** Two wrappers of different kinds are two different roles, not one element:
 /// `static auto width{...}` -> `const auto w = ...` removes a storage class and adds a type
@@ -2866,8 +2865,7 @@ impl Tally {
 /// (`&` -> `*`, `as` -> `as_if`, `cpp-ladybird-refactor-variables-if-changes`).
 ///
 /// Only a span that is exactly the token: a byte of a larger edited span may well be new - `val` in
-/// `width: Double` -> `val width: Double` (`kotlin-refactor-function`). Punctuation included; the
-/// corpus had no false hit when this was added (2026-10-01, `mapping_painting_census`).
+/// `width: Double` -> `val width: Double` (`kotlin-refactor-function`). Punctuation included.
 fn painted_updates_are_not_removed(
     named: &NamedTextMapping,
     labels: &PaintedLabels,

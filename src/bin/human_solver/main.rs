@@ -1386,7 +1386,7 @@ fn ensure_diff_column_data(app: &mut App, column: DiffColumn) {
                 app.diff_sizes = Some(compute_diff_sizes());
             }
         }
-        // Read on every `o` (`read_picture_verdicts`, `review::load_queue`): small files.
+        // Read on every `o` (`read_content_rows`, `review::load_queue`): small files.
         DiffColumn::Name | DiffColumn::Dataset | DiffColumn::Verdict | DiffColumn::Review => {}
     }
 }
