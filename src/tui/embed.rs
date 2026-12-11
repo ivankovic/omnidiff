@@ -117,7 +117,7 @@ impl DiffView {
         self.viewer.search(query);
         self.viewer
             .focused_search_match_count_and_index()
-            .map_or(0, |(count, _)| count)
+            .map_or(0, |(_, total)| total)
     }
 
     /// The next or previous match of the last search.
@@ -228,5 +228,32 @@ mod tests {
         assert!(1 <= at && at <= of, "change {at} of {of}");
         view.go_to_after_row(3);
         assert_eq!(view.cursor(), Some((Side::After, 3)));
+    }
+
+    #[test]
+    fn the_host_moves_the_cursor_between_sides_and_search_matches() {
+        let text = "let x = 1;\nlet y = 2;\nlet z = x;\n";
+        let mut view = DiffView::from_texts("a.rs".as_ref(), text, "a.rs".as_ref(), text).unwrap();
+        let mut terminal = Terminal::new(TestBackend::new(100, 12)).unwrap();
+        terminal.draw(|f| view.render(f, f.area())).unwrap();
+
+        view.focus_side(Side::After);
+        assert_eq!(view.cursor().map(|(side, _)| side), Some(Side::After));
+        view.focus_side(Side::After);
+        assert_eq!(
+            view.cursor().map(|(side, _)| side),
+            Some(Side::After),
+            "focusing the side it is on keeps it"
+        );
+        view.focus_side(Side::Before);
+        assert_eq!(view.cursor().map(|(side, _)| side), Some(Side::Before));
+
+        assert_eq!(view.search("x"), 2);
+        let first = view.cursor();
+        view.next_match(true);
+        let second = view.cursor();
+        assert_ne!(first, second, "the next match is on another row");
+        view.next_match(false);
+        assert_eq!(view.cursor(), first, "and the previous one is back");
     }
 }
