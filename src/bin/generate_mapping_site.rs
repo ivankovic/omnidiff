@@ -1022,7 +1022,6 @@ fn code_counterparts(
 ///
 /// Only `Identical`, `Move` and `Update` ranges within a member's extent qualify: a descendant
 /// deleted or inserted inside a member is not part of what the group asserts.
-#[allow(clippy::too_many_arguments)]
 fn share_all_to_all_ids(
     ranges: &mut [RangeMatch],
     ids: &mut [String],

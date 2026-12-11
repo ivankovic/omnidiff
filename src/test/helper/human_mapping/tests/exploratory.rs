@@ -3570,7 +3570,6 @@ fn move_cost_model_census() -> Result<()> {
         }
         kept
     }
-    #[allow(clippy::too_many_arguments)]
     fn score(
         before_root: Node,
         after_root: Node,
