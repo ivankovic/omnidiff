@@ -103,7 +103,7 @@ const LAYOUT_CORRELATION: f64 = 0.6;
 pub const REGION_GAP: u32 = 2;
 
 /// The share of pixels above which a change reads as a different picture rather than an edit of
-/// the same one ([`Verdict::Replaced`]): the human's rule too, who calls a picture more than half
+/// the same one ([`Level::Replaced`]): the human's rule too, who calls a picture more than half
 /// edited replaced. The human judges the area that looks changed and this counts changed pixels;
 /// the picture fixtures measure how far the two agree.
 pub const REPLACED_SHARE: f64 = 0.5;

@@ -35,8 +35,8 @@ use crate::diff::text_range::{TextRange, floor_char_boundary};
 use crate::tui::actions::DiffSessionData;
 use crate::tui::widgets::code_viewer::{language_to_syntect, syntax_set, theme_set};
 
-/// syntect's own fallback, the one `tui::widgets::code_viewer::CodeViewerWidget::get_theme` also
-/// reaches for when the configured name is unknown.
+/// syntect's own fallback, the one `tui::widgets::code_viewer::syntax_theme` also reaches for when
+/// the configured name is unknown.
 pub const DEFAULT_SYNTAX_THEME: &str = "base16-ocean.dark";
 
 /// The UTF-16 index of `byte_column` in `line`. Past the end clamps to the line's length; inside a
