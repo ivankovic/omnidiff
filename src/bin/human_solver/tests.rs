@@ -11804,7 +11804,7 @@ fn m_over_a_minimal_vertical_selection_is_untouched() {
     state.anchor = [Some((1, 4)), Some((2, 8))];
     state.cursor = [(2, 9), (3, 13)];
     let (app, _) = press_in_text_view_painting("Minimal", before, after, state, KeyCode::Char('m'));
-    // The old path: a vertical selection is one entry with a span per row, kept as drawn. `let a`
+    // A vertical selection takes the general path: one entry with a span per row, kept as drawn. `let a`
     // and `let b` read differently, so the match is an update as a whole.
     let entries = solution_entries(&app.mapping, &app.text_solution);
     assert_eq!(entries.len(), 1, "{:?}", app.status);

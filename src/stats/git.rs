@@ -18,11 +18,11 @@
 //! diffs as [`Delta`]s, blob reads, and the test repositories the tools' tests build.
 //!
 //! **gix, as the library's `git` feature uses** (see `src/library/git.rs`): pure Rust, no C build,
-//! and 7-16x faster at a history walk than git2, which these tools used until 2026-11. What
-//! moved with it: rename pairing is gix's (50% similarity, the first candidate where libgit2
-//! weighs several, binary renames missed), which differs on a few files in a thousand; commits
-//! with the same commit time may be walked in another order. Neither changes what a sampled
-//! fixture is, which names its commits by id.
+//! and 7-16x faster at a history walk than git2. Rename pairing is gix's (50% similarity, the
+//! first candidate where libgit2 weighs several, binary renames missed), which differs from
+//! libgit2's on a few files in a thousand, and commits with the same commit time may be walked in
+//! another order than libgit2 walks them. Neither changes what a sampled fixture is, which names
+//! its commits by id.
 //!
 //! **A [`Delta`] is what git2's diff delta was.** A change of a path's type (a file that became a
 //! symlink) is a deletion and an addition, as git2's tree diff reports it without

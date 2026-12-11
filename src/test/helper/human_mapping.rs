@@ -2629,26 +2629,6 @@ pub fn human_mapping_cost(
     Ok(total)
 }
 
-/// [`human_mapping_cost`] for fixture `name`, resolved against a fresh parse of `before`/`after`.
-pub fn human_mapping_cost_for(
-    name: &str,
-    before: &crate::code::Code,
-    after: &crate::code::Code,
-) -> Result<u64> {
-    let mapping = load_with(name, before, after)?;
-    let before_ast = before.ast.as_ref().context("Before code has no AST")?;
-    let after_ast = after.ast.as_ref().context("After code has no AST")?;
-    let before_metadata = crate::code::metadata::metadata_of(before);
-    let after_metadata = crate::code::metadata::metadata_of(after);
-    human_mapping_cost(
-        &mapping,
-        before_ast.root_node(),
-        after_ast.root_node(),
-        &before_metadata,
-        &after_metadata,
-    )
-}
-
 /// A synthetic `ASTDiff` from `name`'s human mapping, so machinery that consumes an `ASTDiff`
 /// (e.g. `diff::text::TextDiff`) treats the human mapping like omnidiff's output.
 ///
@@ -3544,26 +3524,6 @@ pub fn graded_node_count(
     Ok(graded)
 }
 
-/// [`graded_node_count`] for fixture `name`.
-pub fn graded_node_count_for(
-    name: &str,
-    before: &crate::code::Code,
-    after: &crate::code::Code,
-) -> Result<usize> {
-    let mapping = load_with(name, before, after)?;
-    let before_ast = before.ast.as_ref().context("Before code has no AST")?;
-    let after_ast = after.ast.as_ref().context("After code has no AST")?;
-    let before_metadata = crate::code::metadata::metadata_of(before);
-    let after_metadata = crate::code::metadata::metadata_of(after);
-    graded_node_count(
-        &mapping,
-        before_ast.root_node(),
-        after_ast.root_node(),
-        &before_metadata,
-        &after_metadata,
-    )
-}
-
 /// The fewest mismatches a one-to-one output can score on a mapping's all-to-all groups: the
 /// larger side's surplus, `|N - M|` per group (see [`MultiMapGroup`]). `visible` is the same floor
 /// counted as the visible mismatches are: a one-to-one output does best by pairing the visible
@@ -3628,14 +3588,6 @@ pub fn nm_floor(
         floor.visible += visible_on_larger_side.saturating_sub(n.min(m));
     }
     Ok(floor)
-}
-
-pub fn nm_floor_for(
-    name: &str,
-    before: &crate::code::Code,
-    after: &crate::code::Code,
-) -> Result<NmFloor> {
-    nm_floor(&load_with(name, before, after)?, before, after)
 }
 
 /// Reduces one side's `TextOperation`s to "touched or not", the only signal a line-only tool

@@ -35,11 +35,8 @@ use omnidiff::stats::count_nodes;
 
 /// Counts heap allocation for the whole process, in a window opened per pair.
 ///
-/// It used to count per thread, so that a timed-out thread left running could not pollute the next
-/// pair's numbers. That stopped measuring anything once `diff_code` began running its pipeline on a
-/// thread of its own (commit 7b752937): the measuring thread then saw only its own few hundred
-/// bytes, and the 2026-11-25 fixture run reported 430 bytes for every fixture. Pairs are measured
-/// one at a time, so a process-wide window is exact as long as no earlier pair is still running.
+/// Not per thread: `diff_code` runs its pipeline on a thread of its own, so the measuring thread
+/// would see only its own few hundred bytes. Pairs are measured one at a time, so a process-wide window is exact as long as no earlier pair is still running.
 /// A pair that times out leaves its thread running, and the pairs measured after it may count that
 /// thread's allocations too; the run reports how many timed out, so read the memory figures of a
 /// run with timeouts as upper bounds.
