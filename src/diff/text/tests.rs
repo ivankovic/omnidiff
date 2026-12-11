@@ -2680,11 +2680,13 @@ fn a_renamed_identifier_stays_an_update_under_extended() {
     );
 }
 
-/// Under `MINIMAL` the same `IntBox` -> `Box` is narrowed, and its middle stays an `Update`: a
-/// renamed name is no deletion of `Int`. A non-name losing a part is a deletion: the CSS property
-/// `-webkit-transition` becoming `transition` (`css-wordpress-wordpress-remove-webkit-prefix`).
+/// Under `MINIMAL` the same `IntBox` -> `Box` is narrowed, and `Int` is a whole word of the name,
+/// so it is a deletion, as the `Minimal` paintings mark a name losing a word. A name losing part
+/// of a word keeps its `Update` (`nums` -> `num`, `rust-algorithm-change`). A non-name losing a
+/// part is a deletion: the CSS property `-webkit-transition` becoming `transition`
+/// (`css-wordpress-wordpress-remove-webkit-prefix`).
 #[test]
-fn a_part_dropped_from_a_non_name_is_a_delete_but_a_name_keeps_its_update() {
+fn a_part_dropped_from_a_non_name_or_a_word_dropped_from_a_name_is_a_delete() {
     let painted = |before: &str, after: &str, language| {
         let before = Code::from_string(before, &language);
         let after = Code::from_string(after, &language);
@@ -2711,7 +2713,15 @@ fn a_part_dropped_from_a_non_name_is_a_delete_but_a_name_keeps_its_update() {
             "struct Box;\n",
             crate::code::Language::Rust
         ),
-        vec![(TextOperation::Update, 7, 10)]
+        vec![(TextOperation::Delete, 7, 10)]
+    );
+    assert_eq!(
+        painted(
+            "struct nums;\n",
+            "struct num;\n",
+            crate::code::Language::Rust
+        ),
+        vec![(TextOperation::Update, 10, 11)]
     );
     assert_eq!(
         painted(
@@ -2721,6 +2731,23 @@ fn a_part_dropped_from_a_non_name_is_a_delete_but_a_name_keeps_its_update() {
         ),
         vec![(TextOperation::Delete, 2, 10)]
     );
+}
+
+/// A name's one-sided middle reads as whole words where one slide puts it on word boundaries:
+/// `Decision` -> `DownloadSpecDecision` first reads as `ownloadSpecD` inserted, and is
+/// `DownloadSpec`; a middle inside a word has no such slide.
+#[test]
+fn a_names_middle_slides_onto_whole_words() {
+    // `options` -> `tee_options`: `tee_` already sits on the boundary after `_`.
+    assert_eq!(slide_to_whole_words("tee_options", 0, 4), Some(0));
+    assert_eq!(slide_to_whole_words("DownloadSpecDecision", 1, 13), Some(1));
+    assert_eq!(
+        slide_to_whole_words("PCT_NORMAL_IMPROVEMENT", 4, 11),
+        Some(0)
+    );
+    assert_eq!(slide_to_whole_words("HTTPServer", 0, 4), Some(0));
+    assert_eq!(slide_to_whole_words("constructor", 1, 11), None);
+    assert_eq!(slide_to_whole_words("nums", 3, 4), None);
 }
 
 /// A changed operator is a renamed name too, so `%%` -> `%` stays one `Update`

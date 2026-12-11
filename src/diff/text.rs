@@ -338,7 +338,7 @@ fn is_renamed_identifier(kind: &str, a: &str, b: &str) -> bool {
 /// Whether a changed node of `kind` reading `a` and `b` is a renamed name: a renamed identifier
 /// ([`is_renamed_identifier`]) or a changed operator, both sides nothing but punctuation (`%%` ->
 /// `%`). [`intra_node_update_ranges`] keeps its changed middle an `Update` even when one side of it
-/// is empty: painters read `IntBox` -> `Box` as a rename, not as `Int` deleted.
+/// is empty, unless that middle is whole words of an identifier (`tee_options` gaining `tee_`).
 fn is_renamed_name(kind: &str, a: &str, b: &str) -> bool {
     let operator = |text: &str| !text.is_empty() && text.chars().all(|c| c.is_ascii_punctuation());
     is_renamed_identifier(kind, a, b)
@@ -414,6 +414,43 @@ fn slide_to_whole_parts(text: &[u8], start: usize, end: usize) -> Option<usize> 
         }
         slid += 1;
     }
+}
+
+/// How far to slide a one-sided middle `start..end` of the identifier `text` left so both its
+/// edges fall on word boundaries ([`is_word_boundary`]), or `None` when no slide does. Every slide
+/// is the same edit read another way: `Decision` -> `DownloadSpecDecision` first reads as
+/// `ownloadSpecD` inserted, and one slide left makes it `DownloadSpec`.
+fn slide_to_whole_words(text: &str, start: usize, end: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    if start >= end || !bytes.iter().all(|&byte| is_part_byte(byte) || byte == b'$') {
+        return None;
+    }
+    let mut slid = 0;
+    loop {
+        let (from, to) = (start - slid, end - slid);
+        if is_word_boundary(bytes, from) && is_word_boundary(bytes, to) {
+            return Some(slid);
+        }
+        if from == 0 || bytes[from - 1] != bytes[to - 1] {
+            return None;
+        }
+        slid += 1;
+    }
+}
+
+/// Whether a word of an identifier starts or ends at `at`: the text's edges, either side of a `_`,
+/// and a camel-case step (`fooBar` before `B`, `HTTPServer` before `S`).
+fn is_word_boundary(bytes: &[u8], at: usize) -> bool {
+    if at == 0 || at >= bytes.len() {
+        return true;
+    }
+    let (left, right) = (bytes[at - 1], bytes[at]);
+    left == b'_'
+        || right == b'_'
+        || ((left.is_ascii_lowercase() || left.is_ascii_digit()) && right.is_ascii_uppercase())
+        || (left.is_ascii_uppercase()
+            && right.is_ascii_uppercase()
+            && bytes.get(at + 1).is_some_and(u8::is_ascii_lowercase))
 }
 
 /// How [`intra_node_update_ranges`] narrows a changed text.
@@ -497,12 +534,13 @@ fn widened_to_whole_parts(
 ///
 /// When one side's middle is empty, nothing was replaced: the middle is an `Insert`/`Delete`,
 /// chosen by `source_is_before`, since the texts alone cannot say which. That holds for every node
-/// but a renamed name (`renamed_name`, see [`is_renamed_name`]), whose middle stays `Update`. The
-/// line is drawn by the text, not the node kind: a number, a preprocessor argument, a markup value
-/// or a path gaining a part is an insertion, as in a string or comment (`xml-godotengine-godot-
-/// update-element-value`). The painted corpus is split on names: `IDecisionEngineSpecification`
-/// gaining `Download` is one `Update` in `csharp-sonarr-sonarr-many-updates-with-one-insert` and an
-/// insertion in `csharp-sonarr-sonarr-use-a-different-class`, so a name keeps the reading it had.
+/// but a renamed name (`renamed_name`, see [`is_renamed_name`]), whose middle stays `Update` -
+/// unless it is whole words of the longer name ([`slide_to_whole_words`]): the `Minimal` paintings
+/// mark `tee_` inserted in `options` -> `tee_options` (202 of the 212 such renames painted in 2026-12
+/// are an insertion or a deletion; the rest, `c` -> `constructor`, are not word-aligned). The line
+/// is drawn by the text, not the node kind: a number, a preprocessor argument, a markup value or a
+/// path gaining a part is an insertion, as in a string or comment (`xml-godotengine-godot-update-
+/// element-value`).
 ///
 /// Only ever one middle: the painted corpus never marks two separate runs inside one updated node.
 ///
@@ -546,6 +584,18 @@ fn intra_node_update_ranges(
             whole_source_range,
             TextOperation::Update,
         )];
+    }
+    // A name that gained or lost whole words kept the rest: `options` -> `tee_options` inserts
+    // `tee_`, as the `Minimal` paintings mark it. Only when the one-sided middle can sit on word
+    // boundaries of the longer name; `c` -> `constructor` or `nums` -> `num` stays a rename.
+    let mut renamed_name = renamed_name;
+    if renamed_name
+        && prefix_len + suffix_len == source.text.len().min(destination.text.len())
+        && let Some(slid) = slide_to_whole_words(longer, prefix_len, longer.len() - suffix_len)
+    {
+        prefix_len -= slid;
+        suffix_len += slid;
+        renamed_name = false;
     }
 
     let mut result = Vec::with_capacity(3);
