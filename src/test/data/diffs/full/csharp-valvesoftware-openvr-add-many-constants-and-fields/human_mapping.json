@@ -37474,5 +37474,635 @@
         "#endif:1"
       ]
     }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4537,
+              "start_column": 1,
+              "end_row": 4537,
+              "end_column": 14
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4644,
+              "start_column": 1,
+              "end_row": 4644,
+              "end_column": 45
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4745,
+              "start_column": 1,
+              "end_row": 4745,
+              "end_column": 43
+            },
+            {
+              "start_row": 4746,
+              "start_column": 1,
+              "end_row": 4746,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4845,
+              "start_column": 1,
+              "end_row": 4845,
+              "end_column": 20
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4878,
+              "start_column": 1,
+              "end_row": 4878,
+              "end_column": 27
+            },
+            {
+              "start_row": 4879,
+              "start_column": 1,
+              "end_row": 4879,
+              "end_column": 27
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4940,
+              "start_column": 1,
+              "end_row": 4940,
+              "end_column": 37
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4983,
+              "start_column": 1,
+              "end_row": 4983,
+              "end_column": 40
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4992,
+              "start_column": 1,
+              "end_row": 4992,
+              "end_column": 38
+            },
+            {
+              "start_row": 4993,
+              "start_column": 1,
+              "end_row": 4993,
+              "end_column": 38
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 5442,
+              "start_column": 1,
+              "end_row": 5442,
+              "end_column": 40
+            },
+            {
+              "start_row": 5443,
+              "start_column": 1,
+              "end_row": 5443,
+              "end_column": 47
+            },
+            {
+              "start_row": 5444,
+              "start_column": 1,
+              "end_row": 5444,
+              "end_column": 36
+            },
+            {
+              "start_row": 5445,
+              "start_column": 1,
+              "end_row": 5445,
+              "end_column": 44
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 5678,
+              "start_column": 1,
+              "end_row": 5678,
+              "end_column": 28
+            },
+            {
+              "start_row": 5679,
+              "start_column": 1,
+              "end_row": 5679,
+              "end_column": 37
+            },
+            {
+              "start_row": 5680,
+              "start_column": 1,
+              "end_row": 5680,
+              "end_column": 34
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 5682,
+              "start_column": 1,
+              "end_row": 5682,
+              "end_column": 38
+            },
+            {
+              "start_row": 5683,
+              "start_column": 1,
+              "end_row": 5683,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 5715,
+              "start_column": 1,
+              "end_row": 5715,
+              "end_column": 32
+            },
+            {
+              "start_row": 5716,
+              "start_column": 1,
+              "end_row": 5716,
+              "end_column": 30
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6163,
+              "start_column": 1,
+              "end_row": 6163,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6171,
+              "start_column": 1,
+              "end_row": 6171,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6202,
+              "start_column": 1,
+              "end_row": 6202,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6228,
+              "start_column": 1,
+              "end_row": 6228,
+              "end_column": 28
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7671,
+              "start_column": 1,
+              "end_row": 7671,
+              "end_column": 74
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7673,
+              "start_column": 1,
+              "end_row": 7673,
+              "end_column": 76
+            },
+            {
+              "start_row": 7674,
+              "start_column": 1,
+              "end_row": 7674,
+              "end_column": 86
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7759,
+              "start_column": 1,
+              "end_row": 7759,
+              "end_column": 106
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7870,
+              "start_column": 1,
+              "end_row": 7870,
+              "end_column": 80
+            },
+            {
+              "start_row": 7871,
+              "start_column": 1,
+              "end_row": 7871,
+              "end_column": 108
+            },
+            {
+              "start_row": 7872,
+              "start_column": 1,
+              "end_row": 7872,
+              "end_column": 91
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7896,
+              "start_column": 1,
+              "end_row": 7896,
+              "end_column": 80
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4537,
+              "start_column": 0,
+              "end_row": 4537,
+              "end_column": 14
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4644,
+              "start_column": 0,
+              "end_row": 4644,
+              "end_column": 45
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4745,
+              "start_column": 0,
+              "end_row": 4745,
+              "end_column": 43
+            },
+            {
+              "start_row": 4746,
+              "start_column": 0,
+              "end_row": 4746,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4845,
+              "start_column": 0,
+              "end_row": 4845,
+              "end_column": 20
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4878,
+              "start_column": 0,
+              "end_row": 4878,
+              "end_column": 27
+            },
+            {
+              "start_row": 4879,
+              "start_column": 0,
+              "end_row": 4879,
+              "end_column": 27
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4940,
+              "start_column": 0,
+              "end_row": 4940,
+              "end_column": 37
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4983,
+              "start_column": 0,
+              "end_row": 4983,
+              "end_column": 40
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4992,
+              "start_column": 0,
+              "end_row": 4992,
+              "end_column": 38
+            },
+            {
+              "start_row": 4993,
+              "start_column": 0,
+              "end_row": 4993,
+              "end_column": 38
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 5442,
+              "start_column": 0,
+              "end_row": 5442,
+              "end_column": 40
+            },
+            {
+              "start_row": 5443,
+              "start_column": 0,
+              "end_row": 5443,
+              "end_column": 47
+            },
+            {
+              "start_row": 5444,
+              "start_column": 0,
+              "end_row": 5444,
+              "end_column": 36
+            },
+            {
+              "start_row": 5445,
+              "start_column": 0,
+              "end_row": 5445,
+              "end_column": 44
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 5678,
+              "start_column": 0,
+              "end_row": 5678,
+              "end_column": 28
+            },
+            {
+              "start_row": 5679,
+              "start_column": 0,
+              "end_row": 5679,
+              "end_column": 37
+            },
+            {
+              "start_row": 5680,
+              "start_column": 0,
+              "end_row": 5680,
+              "end_column": 34
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 5682,
+              "start_column": 0,
+              "end_row": 5682,
+              "end_column": 38
+            },
+            {
+              "start_row": 5683,
+              "start_column": 0,
+              "end_row": 5683,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 5715,
+              "start_column": 0,
+              "end_row": 5715,
+              "end_column": 32
+            },
+            {
+              "start_row": 5716,
+              "start_column": 0,
+              "end_row": 5716,
+              "end_column": 30
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6163,
+              "start_column": 0,
+              "end_row": 6163,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6171,
+              "start_column": 0,
+              "end_row": 6171,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6202,
+              "start_column": 0,
+              "end_row": 6202,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6228,
+              "start_column": 0,
+              "end_row": 6228,
+              "end_column": 28
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7671,
+              "start_column": 0,
+              "end_row": 7671,
+              "end_column": 74
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7673,
+              "start_column": 0,
+              "end_row": 7673,
+              "end_column": 76
+            },
+            {
+              "start_row": 7674,
+              "start_column": 0,
+              "end_row": 7674,
+              "end_column": 86
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7759,
+              "start_column": 0,
+              "end_row": 7759,
+              "end_column": 106
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7870,
+              "start_column": 0,
+              "end_row": 7870,
+              "end_column": 80
+            },
+            {
+              "start_row": 7871,
+              "start_column": 0,
+              "end_row": 7871,
+              "end_column": 108
+            },
+            {
+              "start_row": 7872,
+              "start_column": 0,
+              "end_row": 7872,
+              "end_column": 91
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7896,
+              "start_column": 0,
+              "end_row": 7896,
+              "end_column": 80
+            }
+          ]
+        }
+      ]
+    }
   ]
 }
