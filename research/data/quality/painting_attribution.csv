@@ -1704,7 +1704,8 @@ javascript-wordpress-wordpress-add-update-all-in-one-line,extended,413,54,54,0,2
 javascript-wordpress-wordpress-add-update-all-in-one-line,minimal,413,44,44,0,2,0
 javascript-xpra-org-xpra-html5-small-change,extended,328132,35,7,31,2,0
 javascript-xpra-org-xpra-html5-small-change,minimal,328132,31,3,31,2,0
-json-apache-string-change-version,single,35806,0,0,0,1,1
+json-apache-string-change-version,extended,35806,4,4,0,2,1
+json-apache-string-change-version,minimal,35806,6,6,0,2,1
 json-apache-superset-js-to-ts,extended,730,0,0,0,2,0
 json-apache-superset-js-to-ts,minimal,730,0,0,0,2,0
 json-electron-electron-remove-only,extended,12193,1,1,0,2,0
@@ -2404,8 +2405,8 @@ shellscript-genymobile-scrcpy-version-2,single,1358,0,0,0,1,1
 shellscript-go-delve-delve-add-if,extended,4391,0,0,0,2,0
 shellscript-go-delve-delve-add-if,minimal,4391,0,0,0,2,0
 shellscript-hgst-libzbc-add-variable,single,689,0,0,0,1,0
-shellscript-imapsync-imapsync-add-some-test-cases-and-a-few-other-changes,extended,481347,22,22,0,2,1
-shellscript-imapsync-imapsync-add-some-test-cases-and-a-few-other-changes,minimal,481347,20,20,0,2,1
+shellscript-imapsync-imapsync-add-some-test-cases-and-a-few-other-changes,extended,481347,17,17,0,2,0
+shellscript-imapsync-imapsync-add-some-test-cases-and-a-few-other-changes,minimal,481347,20,20,0,2,0
 shellscript-jesseduffield-lazygit-version,single,366,0,0,0,1,0
 shellscript-langchain-ai-langchain-some-interesting-raw-string-to-string-content,extended,930,108,98,10,2,0
 shellscript-langchain-ai-langchain-some-interesting-raw-string-to-string-content,minimal,930,103,94,9,2,0
@@ -2789,7 +2790,7 @@ yaml-axios-axios-update-string-value,extended,694,0,0,0,2,0
 yaml-axios-axios-update-string-value,minimal,694,0,0,0,2,0
 yaml-containers-skopeo-remove-one-block-pair,extended,9287,0,0,0,2,0
 yaml-containers-skopeo-remove-one-block-pair,minimal,9287,0,0,0,2,0
-yaml-draios-sysdig-const-string-url-change,single,966,450,152,448,1,1
+yaml-draios-sysdig-const-string-url-change,single,966,450,450,0,1,0
 yaml-draios-sysdig-string-url-change,single,2178,1588,1586,2,1,1
 yaml-draios-sysdig-string-url-change-2,minimal,1872,1354,1352,2,1,1
 yaml-draios-sysdig-string-url-change-3,minimal,1074,510,510,0,1,0
