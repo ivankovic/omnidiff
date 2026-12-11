@@ -834,41 +834,7 @@ fn classify(node: Node, language: Language, source: &[u8]) -> Option<Found> {
     use DefinitionKind as K;
     let kind = node.kind();
     match language {
-        Language::Rust => match kind {
-            "mod_item" => named(K::Module, node, "name", source),
-            "function_item" | "function_signature_item" => named(K::Function, node, "name", source),
-            "struct_item" => named(K::Struct, node, "name", source),
-            "enum_item" => named(K::Enum, node, "name", source),
-            "union_item" => named(K::Union, node, "name", source),
-            "trait_item" => named(K::Trait, node, "name", source),
-            "type_item" => named(K::TypeAlias, node, "name", source),
-            "const_item" => named(K::Constant, node, "name", source),
-            "static_item" => named(K::Variable, node, "name", source),
-            "macro_definition" => named(K::Macro, node, "name", source),
-            "impl_item" => {
-                let ty_node = field(node, "type")?;
-                let ty = type_base(ty_node, source)?;
-                let trait_ = field(node, "trait").and_then(|t| type_base(t, source));
-                let name = match &trait_ {
-                    Some(t) => format!("impl {t} for {ty}"),
-                    None => format!("impl {ty}"),
-                };
-                let mut found = Found::named(K::Impl, name, ty_node.byte_range());
-                found.segment = ty;
-                found.child_prefix = match &trait_ {
-                    Some(t) => ChildPrefix::Type {
-                        template: format!("<{TYPE} as {t}>"),
-                        display: format!("impl {t} for {TYPE}"),
-                    },
-                    None => ChildPrefix::Type {
-                        template: TYPE.to_string(),
-                        display: format!("impl {TYPE}"),
-                    },
-                };
-                Some(found)
-            }
-            _ => None,
-        },
+        Language::Rust => classify_rust(node, source),
         Language::Python => match kind {
             "function_definition" => {
                 let mut found = named(K::Function, node, "name", source)?;
@@ -878,37 +844,7 @@ fn classify(node: Node, language: Language, source: &[u8]) -> Option<Found> {
             "class_definition" => named(K::Class, node, "name", source),
             _ => None,
         },
-        Language::Go => match kind {
-            "function_declaration" => named(K::Function, node, "name", source),
-            "method_declaration" => {
-                let receiver = field(node, "receiver")?;
-                let parameter = first_named_child_of_kind(receiver, &["parameter_declaration"])?;
-                let ty = type_base(field(parameter, "type")?, source)?;
-                let mut found = named(K::Method, node, "name", source)?;
-                found.segment = format!("{ty}.{}", found.name);
-                Some(found)
-            }
-            "type_spec" => {
-                let ty = field(node, "type")?;
-                let kind = match ty.kind() {
-                    "struct_type" => K::Struct,
-                    "interface_type" => K::Interface,
-                    _ => K::TypeAlias,
-                };
-                named(kind, node, "name", source)
-            }
-            "type_alias" => named(K::TypeAlias, node, "name", source),
-            // Package-level only: a `const` or `var` inside a function is a local.
-            "const_spec" | "var_spec" if is_top_level_go(node) => {
-                let kind = if kind == "const_spec" {
-                    K::Constant
-                } else {
-                    K::Variable
-                };
-                named(kind, node, "name", source)
-            }
-            _ => None,
-        },
+        Language::Go => classify_go(node, source),
         Language::Java => match kind {
             "class_declaration" | "record_declaration" => named(K::Class, node, "name", source),
             "interface_declaration" | "annotation_type_declaration" => {
@@ -921,35 +857,7 @@ fn classify(node: Node, language: Language, source: &[u8]) -> Option<Found> {
             ),
             _ => None,
         },
-        Language::Kotlin => match kind {
-            "class_declaration" => {
-                let kind = if has_keyword(node, "interface") {
-                    K::Interface
-                } else if first_named_child_of_kind(node, &["enum_class_body"]).is_some() {
-                    K::Enum
-                } else {
-                    K::Class
-                };
-                named(kind, node, "name", source)
-            }
-            "object_declaration" => named(K::Class, node, "name", source),
-            "companion_object" => Some(match field(node, "name") {
-                Some(name) => Found::new(K::Class, name, source)?,
-                // Kotlin's own name for an unnamed companion.
-                None => Found::named(
-                    K::Class,
-                    "Companion".to_string(),
-                    node.start_byte()..node.start_byte(),
-                ),
-            }),
-            "function_declaration" => {
-                let parameters = first_named_child_of_kind(node, &["function_value_parameters"]);
-                Some(named(K::Function, node, "name", source)?.with_parameters(parameters, source))
-            }
-            // The grammar puts a type alias's name in its `type` field.
-            "type_alias" => named(K::TypeAlias, node, "type", source),
-            _ => None,
-        },
+        Language::Kotlin => classify_kotlin(node, source),
         Language::Scala => match kind {
             "class_definition" | "object_definition" => named(K::Class, node, "name", source),
             "trait_definition" => named(K::Trait, node, "name", source),
@@ -961,89 +869,11 @@ fn classify(node: Node, language: Language, source: &[u8]) -> Option<Found> {
             "type_definition" => named(K::TypeAlias, node, "name", source),
             _ => None,
         },
-        Language::CSharp => match kind {
-            "namespace_declaration" => named(K::Module, node, "name", source),
-            "class_declaration" | "record_declaration" => named(K::Class, node, "name", source),
-            "struct_declaration" => named(K::Struct, node, "name", source),
-            "interface_declaration" => named(K::Interface, node, "name", source),
-            "enum_declaration" => named(K::Enum, node, "name", source),
-            "delegate_declaration" => named(K::TypeAlias, node, "name", source),
-            "method_declaration" | "constructor_declaration" | "destructor_declaration" => Some(
-                named(K::Method, node, "name", source)?
-                    .with_parameters(field(node, "parameters"), source),
-            ),
-            _ => None,
-        },
-        Language::C | Language::CPP => match kind {
-            "function_definition" => {
-                let declarator = field(node, "declarator")?;
-                let name_node = declarator_name(declarator)?;
-                let full = text(name_node, source)?;
-                let short = full.rsplit("::").next()?.to_string();
-                let parameters = function_parameters(declarator);
-                let mut found = Found::named(K::Function, short, name_node.byte_range())
-                    .with_parameters(parameters, source);
-                found.segment = full;
-                Some(found)
-            }
-            "struct_specifier" | "union_specifier" | "enum_specifier" | "class_specifier"
-                if field(node, "body").is_some() =>
-            {
-                let kind = match kind {
-                    "struct_specifier" => K::Struct,
-                    "union_specifier" => K::Union,
-                    "enum_specifier" => K::Enum,
-                    _ => K::Class,
-                };
-                named(kind, node, "name", source)
-            }
-            "type_definition" => {
-                let name = declarator_name(field(node, "declarator")?)?;
-                Found::new(K::TypeAlias, name, source)
-            }
-            "alias_declaration" => named(K::TypeAlias, node, "name", source),
-            "namespace_definition" => named(K::Module, node, "name", source),
-            "preproc_def" | "preproc_function_def" => named(K::Macro, node, "name", source),
-            _ => None,
-        },
-        Language::JavaScript | Language::TypeScript | Language::TSX => match kind {
-            "function_declaration" | "generator_function_declaration" | "function_signature" => {
-                named(K::Function, node, "name", source)
-            }
-            "class_declaration" | "abstract_class_declaration" | "class" => {
-                named(K::Class, node, "name", source)
-            }
-            "method_definition" | "method_signature" | "abstract_method_signature"
-                if node.parent().is_some_and(|p| {
-                    matches!(p.kind(), "class_body" | "interface_body" | "object_type")
-                }) =>
-            {
-                named(K::Method, node, "name", source)
-            }
-            "variable_declarator"
-                if field(node, "value").is_some_and(|v| {
-                    matches!(
-                        v.kind(),
-                        "arrow_function" | "function_expression" | "function"
-                    )
-                }) =>
-            {
-                named(K::Function, node, "name", source)
-            }
-            "interface_declaration" => named(K::Interface, node, "name", source),
-            "type_alias_declaration" => named(K::TypeAlias, node, "name", source),
-            "enum_declaration" => named(K::Enum, node, "name", source),
-            "internal_module" | "module" => {
-                let name = field(node, "name")?;
-                let raw = text(name, source)?;
-                Some(Found::named(
-                    K::Module,
-                    raw.trim_matches(['"', '\'']).to_string(),
-                    name.byte_range(),
-                ))
-            }
-            _ => None,
-        },
+        Language::CSharp => classify_csharp(node, source),
+        Language::C | Language::CPP => classify_c_family(node, source),
+        Language::JavaScript | Language::TypeScript | Language::TSX => {
+            classify_javascript_family(node, source)
+        }
         Language::PHP => match kind {
             "namespace_definition" if field(node, "body").is_some() => {
                 named(K::Module, node, "name", source)
@@ -1056,69 +886,8 @@ fn classify(node: Node, language: Language, source: &[u8]) -> Option<Found> {
             "method_declaration" => named(K::Method, node, "name", source),
             _ => None,
         },
-        Language::Ruby => match kind {
-            "module" => named(K::Module, node, "name", source),
-            "class" => named(K::Class, node, "name", source),
-            "method" => {
-                let mut found = named(K::Function, node, "name", source)?;
-                // `class << self ... def other` is a singleton method too.
-                found.singleton = node
-                    .parent()
-                    .and_then(|p| p.parent())
-                    .is_some_and(|gp| gp.kind() == "singleton_class");
-                Some(found)
-            }
-            "singleton_method" => {
-                let mut found = named(K::Function, node, "name", source)?;
-                found.singleton = true;
-                Some(found)
-            }
-            _ => None,
-        },
-        Language::Swift => match kind {
-            "class_declaration" => {
-                let declared = field(node, "declaration_kind").map(|k| k.kind());
-                let name = field(node, "name")?;
-                match declared {
-                    Some("extension") => {
-                        let ty = type_base(name, source)?;
-                        let mut found =
-                            Found::named(K::Impl, format!("extension {ty}"), name.byte_range());
-                        found.segment = ty;
-                        found.child_prefix = ChildPrefix::Type {
-                            template: TYPE.to_string(),
-                            display: format!("extension {TYPE}"),
-                        };
-                        Some(found)
-                    }
-                    _ => {
-                        let kind = match declared {
-                            Some("struct") => K::Struct,
-                            Some("enum") => K::Enum,
-                            _ => K::Class,
-                        };
-                        Found::new(kind, name, source)
-                    }
-                }
-            }
-            "protocol_declaration" => named(K::Interface, node, "name", source),
-            "function_declaration" | "protocol_function_declaration" => {
-                let mut found = named(K::Function, node, "name", source)?;
-                found.overload_key = Some(swift_labels(node, source));
-                Some(found)
-            }
-            "init_declaration" => {
-                let mut found = Found::named(
-                    K::Method,
-                    "init".to_string(),
-                    node.start_byte()..node.start_byte() + 4,
-                );
-                found.overload_key = Some(swift_labels(node, source));
-                Some(found)
-            }
-            "typealias_declaration" => named(K::TypeAlias, node, "name", source),
-            _ => None,
-        },
+        Language::Ruby => classify_ruby(node, source),
+        Language::Swift => classify_swift(node, source),
         Language::LUA => match kind {
             // `function M.parse()` and `function M:method()` are named as written.
             "function_declaration" => {
@@ -1157,20 +926,316 @@ fn classify(node: Node, language: Language, source: &[u8]) -> Option<Found> {
             }
             _ => None,
         },
-        Language::SQL => match kind {
-            "create_table"
-            | "create_view"
-            | "create_materialized_view"
-            | "create_function"
-            | "create_type"
-            | "create_index"
-            | "create_trigger"
-            | "create_sequence" => {
-                let reference = first_named_child_of_kind(node, &["object_reference"])?;
-                Found::new(K::Other, reference, source)
+        Language::SQL => classify_sql(node, source),
+        _ => None,
+    }
+}
+
+/// [`classify`] for Rust.
+fn classify_rust(node: Node, source: &[u8]) -> Option<Found> {
+    use DefinitionKind as K;
+    let kind = node.kind();
+    match kind {
+        "mod_item" => named(K::Module, node, "name", source),
+        "function_item" | "function_signature_item" => named(K::Function, node, "name", source),
+        "struct_item" => named(K::Struct, node, "name", source),
+        "enum_item" => named(K::Enum, node, "name", source),
+        "union_item" => named(K::Union, node, "name", source),
+        "trait_item" => named(K::Trait, node, "name", source),
+        "type_item" => named(K::TypeAlias, node, "name", source),
+        "const_item" => named(K::Constant, node, "name", source),
+        "static_item" => named(K::Variable, node, "name", source),
+        "macro_definition" => named(K::Macro, node, "name", source),
+        "impl_item" => {
+            let ty_node = field(node, "type")?;
+            let ty = type_base(ty_node, source)?;
+            let trait_ = field(node, "trait").and_then(|t| type_base(t, source));
+            let name = match &trait_ {
+                Some(t) => format!("impl {t} for {ty}"),
+                None => format!("impl {ty}"),
+            };
+            let mut found = Found::named(K::Impl, name, ty_node.byte_range());
+            found.segment = ty;
+            found.child_prefix = match &trait_ {
+                Some(t) => ChildPrefix::Type {
+                    template: format!("<{TYPE} as {t}>"),
+                    display: format!("impl {t} for {TYPE}"),
+                },
+                None => ChildPrefix::Type {
+                    template: TYPE.to_string(),
+                    display: format!("impl {TYPE}"),
+                },
+            };
+            Some(found)
+        }
+        _ => None,
+    }
+}
+
+/// [`classify`] for Go.
+fn classify_go(node: Node, source: &[u8]) -> Option<Found> {
+    use DefinitionKind as K;
+    let kind = node.kind();
+    match kind {
+        "function_declaration" => named(K::Function, node, "name", source),
+        "method_declaration" => {
+            let receiver = field(node, "receiver")?;
+            let parameter = first_named_child_of_kind(receiver, &["parameter_declaration"])?;
+            let ty = type_base(field(parameter, "type")?, source)?;
+            let mut found = named(K::Method, node, "name", source)?;
+            found.segment = format!("{ty}.{}", found.name);
+            Some(found)
+        }
+        "type_spec" => {
+            let ty = field(node, "type")?;
+            let kind = match ty.kind() {
+                "struct_type" => K::Struct,
+                "interface_type" => K::Interface,
+                _ => K::TypeAlias,
+            };
+            named(kind, node, "name", source)
+        }
+        "type_alias" => named(K::TypeAlias, node, "name", source),
+        // Package-level only: a `const` or `var` inside a function is a local.
+        "const_spec" | "var_spec" if is_top_level_go(node) => {
+            let kind = if kind == "const_spec" {
+                K::Constant
+            } else {
+                K::Variable
+            };
+            named(kind, node, "name", source)
+        }
+        _ => None,
+    }
+}
+
+/// [`classify`] for Kotlin.
+fn classify_kotlin(node: Node, source: &[u8]) -> Option<Found> {
+    use DefinitionKind as K;
+    let kind = node.kind();
+    match kind {
+        "class_declaration" => {
+            let kind = if has_keyword(node, "interface") {
+                K::Interface
+            } else if first_named_child_of_kind(node, &["enum_class_body"]).is_some() {
+                K::Enum
+            } else {
+                K::Class
+            };
+            named(kind, node, "name", source)
+        }
+        "object_declaration" => named(K::Class, node, "name", source),
+        "companion_object" => Some(match field(node, "name") {
+            Some(name) => Found::new(K::Class, name, source)?,
+            // Kotlin's own name for an unnamed companion.
+            None => Found::named(
+                K::Class,
+                "Companion".to_string(),
+                node.start_byte()..node.start_byte(),
+            ),
+        }),
+        "function_declaration" => {
+            let parameters = first_named_child_of_kind(node, &["function_value_parameters"]);
+            Some(named(K::Function, node, "name", source)?.with_parameters(parameters, source))
+        }
+        // The grammar puts a type alias's name in its `type` field.
+        "type_alias" => named(K::TypeAlias, node, "type", source),
+        _ => None,
+    }
+}
+
+/// [`classify`] for C#.
+fn classify_csharp(node: Node, source: &[u8]) -> Option<Found> {
+    use DefinitionKind as K;
+    let kind = node.kind();
+    match kind {
+        "namespace_declaration" => named(K::Module, node, "name", source),
+        "class_declaration" | "record_declaration" => named(K::Class, node, "name", source),
+        "struct_declaration" => named(K::Struct, node, "name", source),
+        "interface_declaration" => named(K::Interface, node, "name", source),
+        "enum_declaration" => named(K::Enum, node, "name", source),
+        "delegate_declaration" => named(K::TypeAlias, node, "name", source),
+        "method_declaration" | "constructor_declaration" | "destructor_declaration" => Some(
+            named(K::Method, node, "name", source)?
+                .with_parameters(field(node, "parameters"), source),
+        ),
+        _ => None,
+    }
+}
+
+/// [`classify`] for C and C++.
+fn classify_c_family(node: Node, source: &[u8]) -> Option<Found> {
+    use DefinitionKind as K;
+    let kind = node.kind();
+    match kind {
+        "function_definition" => {
+            let declarator = field(node, "declarator")?;
+            let name_node = declarator_name(declarator)?;
+            let full = text(name_node, source)?;
+            let short = full.rsplit("::").next()?.to_string();
+            let parameters = function_parameters(declarator);
+            let mut found = Found::named(K::Function, short, name_node.byte_range())
+                .with_parameters(parameters, source);
+            found.segment = full;
+            Some(found)
+        }
+        "struct_specifier" | "union_specifier" | "enum_specifier" | "class_specifier"
+            if field(node, "body").is_some() =>
+        {
+            let kind = match kind {
+                "struct_specifier" => K::Struct,
+                "union_specifier" => K::Union,
+                "enum_specifier" => K::Enum,
+                _ => K::Class,
+            };
+            named(kind, node, "name", source)
+        }
+        "type_definition" => {
+            let name = declarator_name(field(node, "declarator")?)?;
+            Found::new(K::TypeAlias, name, source)
+        }
+        "alias_declaration" => named(K::TypeAlias, node, "name", source),
+        "namespace_definition" => named(K::Module, node, "name", source),
+        "preproc_def" | "preproc_function_def" => named(K::Macro, node, "name", source),
+        _ => None,
+    }
+}
+
+/// [`classify`] for JavaScript, TypeScript and TSX.
+fn classify_javascript_family(node: Node, source: &[u8]) -> Option<Found> {
+    use DefinitionKind as K;
+    let kind = node.kind();
+    match kind {
+        "function_declaration" | "generator_function_declaration" | "function_signature" => {
+            named(K::Function, node, "name", source)
+        }
+        "class_declaration" | "abstract_class_declaration" | "class" => {
+            named(K::Class, node, "name", source)
+        }
+        "method_definition" | "method_signature" | "abstract_method_signature"
+            if node.parent().is_some_and(|p| {
+                matches!(p.kind(), "class_body" | "interface_body" | "object_type")
+            }) =>
+        {
+            named(K::Method, node, "name", source)
+        }
+        "variable_declarator"
+            if field(node, "value").is_some_and(|v| {
+                matches!(
+                    v.kind(),
+                    "arrow_function" | "function_expression" | "function"
+                )
+            }) =>
+        {
+            named(K::Function, node, "name", source)
+        }
+        "interface_declaration" => named(K::Interface, node, "name", source),
+        "type_alias_declaration" => named(K::TypeAlias, node, "name", source),
+        "enum_declaration" => named(K::Enum, node, "name", source),
+        "internal_module" | "module" => {
+            let name = field(node, "name")?;
+            let raw = text(name, source)?;
+            Some(Found::named(
+                K::Module,
+                raw.trim_matches(['"', '\'']).to_string(),
+                name.byte_range(),
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// [`classify`] for Ruby.
+fn classify_ruby(node: Node, source: &[u8]) -> Option<Found> {
+    use DefinitionKind as K;
+    let kind = node.kind();
+    match kind {
+        "module" => named(K::Module, node, "name", source),
+        "class" => named(K::Class, node, "name", source),
+        "method" => {
+            let mut found = named(K::Function, node, "name", source)?;
+            // `class << self ... def other` is a singleton method too.
+            found.singleton = node
+                .parent()
+                .and_then(|p| p.parent())
+                .is_some_and(|gp| gp.kind() == "singleton_class");
+            Some(found)
+        }
+        "singleton_method" => {
+            let mut found = named(K::Function, node, "name", source)?;
+            found.singleton = true;
+            Some(found)
+        }
+        _ => None,
+    }
+}
+
+/// [`classify`] for Swift.
+fn classify_swift(node: Node, source: &[u8]) -> Option<Found> {
+    use DefinitionKind as K;
+    let kind = node.kind();
+    match kind {
+        "class_declaration" => {
+            let declared = field(node, "declaration_kind").map(|k| k.kind());
+            let name = field(node, "name")?;
+            match declared {
+                Some("extension") => {
+                    let ty = type_base(name, source)?;
+                    let mut found =
+                        Found::named(K::Impl, format!("extension {ty}"), name.byte_range());
+                    found.segment = ty;
+                    found.child_prefix = ChildPrefix::Type {
+                        template: TYPE.to_string(),
+                        display: format!("extension {TYPE}"),
+                    };
+                    Some(found)
+                }
+                _ => {
+                    let kind = match declared {
+                        Some("struct") => K::Struct,
+                        Some("enum") => K::Enum,
+                        _ => K::Class,
+                    };
+                    Found::new(kind, name, source)
+                }
             }
-            _ => None,
-        },
+        }
+        "protocol_declaration" => named(K::Interface, node, "name", source),
+        "function_declaration" | "protocol_function_declaration" => {
+            let mut found = named(K::Function, node, "name", source)?;
+            found.overload_key = Some(swift_labels(node, source));
+            Some(found)
+        }
+        "init_declaration" => {
+            let mut found = Found::named(
+                K::Method,
+                "init".to_string(),
+                node.start_byte()..node.start_byte() + 4,
+            );
+            found.overload_key = Some(swift_labels(node, source));
+            Some(found)
+        }
+        "typealias_declaration" => named(K::TypeAlias, node, "name", source),
+        _ => None,
+    }
+}
+
+/// [`classify`] for SQL.
+fn classify_sql(node: Node, source: &[u8]) -> Option<Found> {
+    use DefinitionKind as K;
+    let kind = node.kind();
+    match kind {
+        "create_table"
+        | "create_view"
+        | "create_materialized_view"
+        | "create_function"
+        | "create_type"
+        | "create_index"
+        | "create_trigger"
+        | "create_sequence" => {
+            let reference = first_named_child_of_kind(node, &["object_reference"])?;
+            Found::new(K::Other, reference, source)
+        }
         _ => None,
     }
 }
