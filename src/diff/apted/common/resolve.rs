@@ -42,7 +42,7 @@ pub(crate) struct ContainmentCtx<'a> {
     after_meta: &'a ASTMetadata,
 }
 
-/// One node's share of [`ContainmentCtx::adjust`]'s inputs: its pruned descendants' targets and
+/// One node's share of `ContainmentCtx::adjust`'s inputs: its pruned descendants' targets and
 /// its sibling-order rank (`None` when that check does not apply).
 #[derive(Clone, Copy, Default)]
 pub(crate) struct ContainmentKey<'a> {
@@ -140,7 +140,7 @@ impl<'a> ContainmentCtx<'a> {
         Some(anchors.partition_point(|&p| p < pre))
     }
 
-    /// [`Self::adjust`] from the two nodes' precomputed [`ContainmentKey`]s: the same answer
+    /// `Self::adjust` from the two nodes' precomputed [`ContainmentKey`]s: the same answer
     /// without its per-call map lookups, for the DP's innermost loops.
     pub(crate) fn adjust_keyed(
         &self,

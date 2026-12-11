@@ -3414,7 +3414,7 @@ fn describe_nondeterminism(
     )
 }
 
-/// [`describe_nondeterminism`] with `config`.
+/// `describe_nondeterminism` with `config`.
 fn describe_nondeterminism_with_config(
     before_source: &str,
     after_source: &str,

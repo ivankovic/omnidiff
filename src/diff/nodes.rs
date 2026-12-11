@@ -199,8 +199,6 @@ pub fn is_reference(node_kind: &str, language: &Language) -> bool {
         }
         Language::R => node_kind == "program" || node_kind == "function_definition",
         Language::ShellScript => node_kind == "program" || node_kind == "function_definition",
-        // Unvalidated: no Perl fixture yet.
-        // Unvalidated: no SQL fixture yet.
         Language::SQL => matches!(
             node_kind,
             "program"
@@ -213,6 +211,7 @@ pub fn is_reference(node_kind: &str, language: &Language) -> bool {
                 | "create_type"
                 | "alter_table"
         ),
+        // Unvalidated: no Perl fixture yet.
         Language::Perl => {
             node_kind == "source_file"
                 || node_kind == "package_statement"
@@ -1446,7 +1445,6 @@ fn families_for_language(language: &Language) -> &'static [&'static [&'static st
             NUMERIC_LITERAL_KINDS,
         ],
         Language::ShellScript => &[SHELL_TEST_OPS, SHELL_STRING_BODY_KINDS],
-        // Unvalidated: no SQL fixture yet.
         Language::SQL => &[SQL_COMPARISON_OPS, ARITHMETIC_OPS, SQL_LOGICAL_OPS],
         // `.` is concatenation, as in PHP. Unvalidated: no Perl fixture yet.
         Language::Perl => &[

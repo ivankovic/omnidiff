@@ -23,8 +23,6 @@
 //!   engine's node mapping. The ranges of a preset, the definitions of a side and the definition
 //!   changes are each built the first time they are asked for and kept, as `similar`'s `ops()`
 //!   and imara-diff 0.2's owned `Diff` do; nothing borrows the caller's strings or runs callbacks.
-//!   Before this module, `diff_strings` returned node ids into two trees it had already dropped,
-//!   and nothing set `diff::Diff::text`, so a library caller got neither the nodes nor the ranges.
 //! - **No internal types in signatures.** Positions are byte ranges plus 0-based (row, byte
 //!   column) [`Position`]s, never `tree_sitter` points or `TextRange`s; every enum and every
 //!   struct with public fields is `#[non_exhaustive]`, so adding a case is not a breaking change.
