@@ -84,7 +84,6 @@ fn preorder(root: Node<'_>) -> (Vec<Node<'_>>, Vec<u32>) {
 }
 
 /// [`preorder`], and each node's preorder index by its id.
-#[allow(clippy::type_complexity)]
 fn indexed(root: Node<'_>) -> (Vec<Node<'_>>, Vec<u32>, FxHashMap<usize, u32>) {
     let (nodes, end) = preorder(root);
     let mut index: FxHashMap<usize, u32> = FxHashMap::default();

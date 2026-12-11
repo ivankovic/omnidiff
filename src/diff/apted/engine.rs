@@ -593,7 +593,6 @@ fn update_ft_array(fna: &[i64], fta: &mut [i64], ln_for_node: i64, node: i64) {
 /// paths to `spf_path`, so those branches are omitted and their guards simplified.
 /// `path_is_before` says which of the two trees holds the path. Costs are `i64` because several
 /// `sp3` intermediates are differences.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn spf_a(
     ctx: &EngineCtx,
     delta: &mut DeltaTable,
@@ -1263,7 +1262,6 @@ pub(crate) fn collect_key_roots(
 /// The core of `spfL`/`spfR`: the same recurrence as `forest_dist`, over `dir`'s postorder,
 /// writing `delta` at every aligned (tree-vs-tree) point. `path_is_before` says which of the two
 /// trees holds the path.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn sweep_forest_distances(
     ctx: &EngineCtx,
     delta: &mut DeltaTable,

@@ -1702,7 +1702,6 @@ fn parse_before_after(before: &Path, after: &Path) -> Result<(Code, Code)> {
     Ok((before_code, after_code))
 }
 
-#[allow(clippy::too_many_arguments)]
 fn assemble_diff_session_data(
     before_path: &Path,
     after_path: &Path,

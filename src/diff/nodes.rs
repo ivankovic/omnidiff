@@ -595,6 +595,51 @@ fn named_child_text(
     Some((node.kind().to_string(), text.to_string()))
 }
 
+/// A Kotlin function's identity: `Receiver.name(T1,T2)`. An extension function's receiver is the
+/// `user_type` before the name, without its type arguments; parameter types disambiguate
+/// overloads.
+fn kotlin_function_identity(node: &Node, bytes: &[u8]) -> Option<String> {
+    let name_node = node
+        .child_by_field_name("name")
+        .filter(|n| n.kind() == "identifier")?;
+    let name = name_node.utf8_text(bytes).ok()?;
+
+    let mut cursor = node.walk();
+    let receiver = node
+        .named_children(&mut cursor)
+        .find(|c| c.kind() == "user_type" && c.start_byte() < name_node.start_byte())
+        .and_then(|receiver| receiver.utf8_text(bytes).ok())
+        .map(|text| format!("{}.", text.split('<').next().unwrap_or(text).trim()))
+        .unwrap_or_default();
+
+    let mut cursor = node.walk();
+    let parameters = node
+        .named_children(&mut cursor)
+        .find(|c| c.kind() == "function_value_parameters");
+    let parameter_types = match parameters {
+        None => String::new(),
+        Some(list) => {
+            let mut cursor = list.walk();
+            list.named_children(&mut cursor)
+                .filter(|c| c.kind() == "parameter")
+                .filter_map(|parameter| kotlin_parameter_type(parameter, bytes))
+                .collect::<Vec<_>>()
+                .join(",")
+        }
+    };
+    Some(format!("{receiver}{name}({parameter_types})"))
+}
+
+/// The text of a Kotlin parameter's type: its first named child that is not the name.
+fn kotlin_parameter_type(parameter: Node, bytes: &[u8]) -> Option<String> {
+    let mut cursor = parameter.walk();
+    parameter
+        .named_children(&mut cursor)
+        .find(|c| c.kind() != "identifier")
+        .and_then(|ty| ty.utf8_text(bytes).ok())
+        .map(str::to_string)
+}
+
 /// `(node_kind, identity)` for a declaration whose name the language makes (nearly) unique, such
 /// as the one `fn main()` in a Rust crate, so the pipeline can match it by name at once.
 pub fn is_semantically_structural<'a>(
@@ -676,58 +721,8 @@ pub fn is_semantically_structural<'a>(
             _ => None,
         },
         Language::Kotlin => match node_kind {
-            "function_declaration" => {
-                let name_node = node
-                    .child_by_field_name("name")
-                    .filter(|n| n.kind() == "identifier")?;
-                let func_name = name_node.utf8_text(bytes).ok()?;
-                let name_start = name_node.start_byte();
-
-                // An extension function's receiver is the `user_type` before the name.
-                let receiver_prefix: String = {
-                    let mut cur = node.walk();
-                    node.named_children(&mut cur)
-                        .find(|c| c.kind() == "user_type" && c.start_byte() < name_start)
-                        .and_then(|r| r.utf8_text(bytes).ok())
-                        .map(|s| {
-                            let base = s.split('<').next().unwrap_or(s).trim();
-                            format!("{}.", base)
-                        })
-                        .unwrap_or_default()
-                };
-
-                // Parameter types disambiguate overloads.
-                let param_sig: String = {
-                    let mut cur = node.walk();
-                    let fvp_opt = node
-                        .named_children(&mut cur)
-                        .find(|c| c.kind() == "function_value_parameters");
-                    match fvp_opt {
-                        None => "()".to_string(),
-                        Some(fvp) => {
-                            let mut c2 = fvp.walk();
-                            let types: Vec<String> = fvp
-                                .named_children(&mut c2)
-                                .filter(|c| c.kind() == "parameter")
-                                .filter_map(|param| {
-                                    let mut pc = param.walk();
-                                    param
-                                        .named_children(&mut pc)
-                                        .find(|c| c.kind() != "identifier")
-                                        .and_then(|t| t.utf8_text(bytes).ok())
-                                        .map(|s| s.to_string())
-                                })
-                                .collect();
-                            format!("({})", types.join(","))
-                        }
-                    }
-                };
-
-                Some((
-                    node_kind.to_string(),
-                    format!("{}{}{}", receiver_prefix, func_name, param_sig),
-                ))
-            }
+            "function_declaration" => kotlin_function_identity(node, bytes)
+                .map(|identity| (node_kind.to_string(), identity)),
             "class_declaration" | "object_declaration" => {
                 named_child_text(node, bytes, "name", Some("identifier"))
             }

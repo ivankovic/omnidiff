@@ -508,8 +508,6 @@ fn slot_level_twin<D: SideDecision>(
 /// decided is the one choice the cost function cannot express. Delimiters follow their container
 /// even where the container is matched wrongly; a delimiter contradicting its parent would be
 /// two defects cancelling.
-// Each parameter is distinct state; a params struct would only relocate the fields.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn reclaim_slot_level_twins(
     before_meta: &ASTMetadata,
     after_meta: &ASTMetadata,
