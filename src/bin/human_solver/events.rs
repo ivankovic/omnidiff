@@ -146,6 +146,41 @@ impl<'a> FrameState<'a> {
     pub(crate) fn roots(&self) -> Option<(Node<'a>, Node<'a>)> {
         self.before_root.zip(self.after_root)
     }
+
+    /// What a key handler reads of this frame, with the two sides' code.
+    pub(crate) fn key_context<'k>(
+        &'k self,
+        before: &'k Code,
+        after: &'k Code,
+    ) -> KeyContext<'k, 'a> {
+        KeyContext {
+            before_flat: &self.before_flat,
+            after_flat: &self.after_flat,
+            before_root: self.before_root,
+            after_root: self.after_root,
+            caches: &self.caches,
+            before_src: self.before_src,
+            after_src: self.after_src,
+            before,
+            after,
+        }
+    }
+}
+
+/// What [`handle_key`] and [`handle_modal_key`] read of the case on screen: both sides' trees,
+/// flattened rows, sources and code, and the mapping's caches.
+#[derive(Clone, Copy)]
+pub(crate) struct KeyContext<'k, 'a> {
+    pub(crate) before_flat: &'k FlatIndex<'a>,
+    pub(crate) after_flat: &'k FlatIndex<'a>,
+    /// `None` in text-only mode (see `FrameState::before_root`).
+    pub(crate) before_root: Option<Node<'a>>,
+    pub(crate) after_root: Option<Node<'a>>,
+    pub(crate) caches: &'k Caches,
+    pub(crate) before_src: &'k [u8],
+    pub(crate) after_src: &'k [u8],
+    pub(crate) before: &'k Code,
+    pub(crate) after: &'k Code,
 }
 
 /// How `run_case_session` ended: the user quit, or asked to switch to a different case.
@@ -699,20 +734,8 @@ pub(crate) fn session_key(
         state_preserving = false;
         handled
     } else if app.modal.is_some() {
-        handle_modal_key(
-            app,
-            key.code,
-            &frame_state.before_flat,
-            &frame_state.after_flat,
-            frame_state.before_root,
-            frame_state.after_root,
-            &frame_state.caches,
-            frame_state.before_src,
-            frame_state.after_src,
-            before,
-            after,
-        )
-    } else if let Some((before_root, after_root)) = frame_state.roots() {
+        handle_modal_key(app, key.code, &frame_state.key_context(before, after))
+    } else if frame_state.roots().is_some() {
         // Every loader runs `ensure_parsed` when there is a tree, so the hashes exist here.
         let before_hash = &before
             .metadata
@@ -730,17 +753,9 @@ pub(crate) fn session_key(
         handle_key(
             app,
             key.code,
-            &frame_state.before_flat,
-            &frame_state.after_flat,
-            before_root,
-            after_root,
-            &frame_state.caches,
-            frame_state.before_src,
-            frame_state.after_src,
+            &frame_state.key_context(before, after),
             before_hash,
             after_hash,
-            before,
-            after,
         )
     } else {
         // Text-only mode (see `FrameState::before_root`).
@@ -766,22 +781,28 @@ pub(crate) fn session_key(
     Ok((open_request, state_preserving))
 }
 
-#[allow(clippy::too_many_arguments)]
+/// Routes a keypress in the tree view. Needs both trees: text-only mode never calls it.
 pub(crate) fn handle_key(
     app: &mut App,
     code: KeyCode,
-    before_flat: &FlatIndex,
-    after_flat: &FlatIndex,
-    before_root: Node,
-    after_root: Node,
-    caches: &Caches,
-    before_src: &[u8],
-    after_src: &[u8],
+    ctx: &KeyContext,
     before_hash: &rustc_hash::FxHashMap<usize, u64>,
     after_hash: &rustc_hash::FxHashMap<usize, u64>,
-    before: &Code,
-    after: &Code,
 ) -> Option<OpenTarget> {
+    let KeyContext {
+        before_flat,
+        after_flat,
+        caches,
+        before_src,
+        after_src,
+        before,
+        after,
+        ..
+    } = *ctx;
+    let (Some(before_root), Some(after_root)) = (ctx.before_root, ctx.after_root) else {
+        app.status = Some(NO_TREE_TO_MAP.to_string());
+        return None;
+    };
     let focus = app.focus;
 
     let result: Option<Result<String>> = match code {
@@ -1499,23 +1520,24 @@ const NO_TREE_TO_MAP: &str = "No tree-sitter grammar for this file: there is no 
 
 /// Routes a keypress while `app.modal` is `Some`. Returns the case to switch to when the human
 /// confirmed one; the caller loads it, because that replaces the `Code`s these `Node`s borrow.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn handle_modal_key(
     app: &mut App,
     code: KeyCode,
-    before_flat: &FlatIndex,
-    after_flat: &FlatIndex,
-    // `None` in text-only mode (see `FrameState::before_root`).
-    before_root: Option<Node>,
-    after_root: Option<Node>,
-    caches: &Caches,
-    before_src: &[u8],
-    after_src: &[u8],
-    before: &Code,
-    after: &Code,
+    ctx: &KeyContext,
 ) -> Option<OpenTarget> {
     let modal = app.modal.take()?;
 
+    let KeyContext {
+        before_flat,
+        after_flat,
+        before_root,
+        after_root,
+        caches,
+        before_src,
+        after_src,
+        before,
+        after,
+    } = *ctx;
     let roots = before_root.zip(after_root);
 
     match modal {
@@ -1536,80 +1558,8 @@ pub(crate) fn handle_modal_key(
             recursive,
             resume_match_to_end,
         } => match code {
-            // The stop is a delete or an insert: mark it here and, when `f` raised the modal,
-            // carry on matching from the next unmarked pair.
             KeyCode::Char('d') | KeyCode::Char('D') | KeyCode::Char('i') | KeyCode::Char('I') => {
-                let Some((before_root, after_root)) = roots else {
-                    app.status = Some(NO_TREE_TO_MAP.to_string());
-                    return None;
-                };
-                let with_children = matches!(code, KeyCode::Char('D') | KeyCode::Char('I'));
-                let deleting = matches!(code, KeyCode::Char('d') | KeyCode::Char('D'));
-                let marked = if deleting {
-                    action_delete(
-                        &mut app.mapping,
-                        before_flat,
-                        before_id,
-                        before_root,
-                        after_root,
-                        with_children,
-                        caches,
-                    )
-                } else {
-                    action_insert(
-                        &mut app.mapping,
-                        after_flat,
-                        after_id,
-                        before_root,
-                        after_root,
-                        with_children,
-                        caches,
-                    )
-                };
-                let marked = match marked {
-                    Ok(marked) => marked,
-                    Err(err) => {
-                        app.status = Some(format!("Error: {err:#}"));
-                        return None;
-                    }
-                };
-                app.mark_dirty();
-                let (side, flat) = if deleting {
-                    (Side::Before, before_flat)
-                } else {
-                    (Side::After, after_flat)
-                };
-                advance_side_to_next_unmarked(app, side, flat, before_root, after_root);
-                if !resume_match_to_end {
-                    app.status = Some(marked);
-                    return None;
-                }
-                let hashes = (
-                    before.metadata.ast_metadata.as_ref(),
-                    after.metadata.ast_metadata.as_ref(),
-                );
-                let (Some(before_meta), Some(after_meta)) = hashes else {
-                    app.status = Some(marked);
-                    return None;
-                };
-                match action_match_to_end(
-                    app,
-                    before_flat,
-                    after_flat,
-                    before_root,
-                    after_root,
-                    before_src,
-                    after_src,
-                    &before_meta.node_to_full_hash,
-                    &after_meta.node_to_full_hash,
-                ) {
-                    Ok(ActionOutcome::Done(msg)) => app.status = Some(format!("{marked}; {msg}")),
-                    Ok(ActionOutcome::NeedsModal(modal)) => {
-                        app.status = Some(marked);
-                        app.modal = Some(*modal);
-                    }
-                    Err(err) => app.status = Some(format!("{marked}; then: {err:#}")),
-                }
+                mark_kind_mismatch_stop(app, code, ctx, before_id, after_id, resume_match_to_end);
             }
             KeyCode::Char('y') | KeyCode::Char('Y') => {
                 let Some((before_root, after_root)) = roots else {
@@ -1730,115 +1680,17 @@ pub(crate) fn handle_modal_key(
         } => {
             handle_choose_filter_value(app, code, *picker, choices, selected);
         }
-        Modal::OpenCommitPicker { commits, selected } => match code {
-            KeyCode::Up | KeyCode::Char('k') => {
-                app.modal = Some(Modal::OpenCommitPicker {
-                    selected: selected.saturating_sub(1),
-                    commits,
-                });
-            }
-            KeyCode::Down | KeyCode::Char('j') => {
-                app.modal = Some(Modal::OpenCommitPicker {
-                    selected: (selected + 1).min(commits.len().saturating_sub(1)),
-                    commits,
-                });
-            }
-            KeyCode::Enter => {
-                if let Some((hash, summary)) = commits.get(selected).cloned() {
-                    match list_commit_files(&hash) {
-                        Ok(files) if !files.is_empty() => {
-                            app.modal = Some(Modal::OpenCommitFilePicker {
-                                hash,
-                                summary,
-                                files,
-                                selected: 0,
-                            });
-                        }
-                        Ok(_) => {
-                            app.status = Some(format!(
-                                "No files with a supported language changed in commit {} \
-                                 (a merge commit shows no diff here by default - see \
-                                 `list_commit_files`)",
-                                short_hash(&hash)
-                            ));
-                            app.modal = Some(Modal::OpenCommitPicker { commits, selected });
-                        }
-                        Err(err) => {
-                            app.status = Some(format!(
-                                "Error listing files for commit {}: {:#}",
-                                short_hash(&hash),
-                                err
-                            ));
-                            app.modal = Some(Modal::OpenCommitPicker { commits, selected });
-                        }
-                    }
-                } else {
-                    app.modal = Some(Modal::OpenCommitPicker { commits, selected });
-                }
-            }
-            KeyCode::Esc => {
-                app.status = Some("Cancelled".to_string());
-            }
-            _ => {
-                app.modal = Some(Modal::OpenCommitPicker { commits, selected });
-            }
-        },
+        Modal::OpenCommitPicker { commits, selected } => {
+            handle_open_commit_picker(app, code, commits, selected);
+        }
         Modal::OpenCommitFilePicker {
             hash,
             summary,
             files,
             selected,
-        } => match code {
-            KeyCode::Up | KeyCode::Char('k') => {
-                app.modal = Some(Modal::OpenCommitFilePicker {
-                    selected: selected.saturating_sub(1),
-                    hash,
-                    summary,
-                    files,
-                });
-            }
-            KeyCode::Down | KeyCode::Char('j') => {
-                app.modal = Some(Modal::OpenCommitFilePicker {
-                    selected: (selected + 1).min(files.len().saturating_sub(1)),
-                    hash,
-                    summary,
-                    files,
-                });
-            }
-            KeyCode::Enter => {
-                if let Some(path) = files.get(selected).cloned() {
-                    let target = OpenTarget::GitCommitFile {
-                        hash,
-                        summary,
-                        path,
-                    };
-                    if app.dirty {
-                        let can_save = matches!(app.origin, CaseOrigin::Diffs);
-                        app.modal = Some(Modal::ConfirmDiscardUnsaved { target, can_save });
-                    } else {
-                        return Some(target);
-                    }
-                } else {
-                    app.modal = Some(Modal::OpenCommitFilePicker {
-                        hash,
-                        summary,
-                        files,
-                        selected,
-                    });
-                }
-            }
-            KeyCode::Esc => {
-                app.status = Some("Cancelled".to_string());
-            }
-            _ => {
-                app.modal = Some(Modal::OpenCommitFilePicker {
-                    hash,
-                    summary,
-                    files,
-                    selected,
-                });
-            }
-        },
+        } => {
+            return handle_open_commit_file_picker(app, code, hash, summary, files, selected);
+        }
         Modal::ConfirmDiscardUnsaved { target, can_save } => match code {
             KeyCode::Char('s') | KeyCode::Char('S') if can_save => {
                 match action_save(
@@ -2074,69 +1926,7 @@ pub(crate) fn handle_modal_key(
             }
         },
         Modal::InvariantList { entries, selected } => {
-            let last = entries.len().saturating_sub(1);
-            match code {
-                KeyCode::Up | KeyCode::Char('k') => {
-                    app.modal = Some(Modal::InvariantList {
-                        entries,
-                        selected: selected.saturating_sub(1),
-                    });
-                }
-                KeyCode::Down | KeyCode::Char('j') => {
-                    app.modal = Some(Modal::InvariantList {
-                        entries,
-                        selected: (selected + 1).min(last),
-                    });
-                }
-                KeyCode::Char('g') => {
-                    app.modal = Some(Modal::InvariantList {
-                        entries,
-                        selected: 0,
-                    });
-                }
-                KeyCode::Char('G') => {
-                    app.modal = Some(Modal::InvariantList {
-                        entries,
-                        selected: last,
-                    });
-                }
-                KeyCode::Enter => {
-                    if let Some(entry) = entries.get(selected) {
-                        action_focus_violation(app, entry, before, after);
-                    }
-                }
-                KeyCode::Char('x') => {
-                    let mut entries = entries;
-                    match entries.get(selected).and_then(|entry| entry.review.clone()) {
-                        None => {
-                            app.status =
-                                Some("x drops a review item; this row is an invariant".to_string());
-                        }
-                        Some(line) => match crate::review::remove_from_queue(&line) {
-                            Ok(()) => {
-                                entries.remove(selected);
-                                if let Some(count) = app.review_counts.get_mut(&app.name) {
-                                    *count = count.saturating_sub(1);
-                                }
-                                app.status = Some("Dropped the review item".to_string());
-                            }
-                            Err(err) => {
-                                app.status = Some(format!("Could not drop it: {err:#}"));
-                            }
-                        },
-                    }
-                    if !entries.is_empty() {
-                        let selected = selected.min(entries.len() - 1);
-                        app.modal = Some(Modal::InvariantList { entries, selected });
-                    }
-                }
-                KeyCode::Esc | KeyCode::Char('V') | KeyCode::Char('q') => {
-                    app.status = Some("Closed the invariant list".to_string());
-                }
-                _ => {
-                    app.modal = Some(Modal::InvariantList { entries, selected });
-                }
-            }
+            handle_invariant_list(app, code, entries, selected, before, after);
         }
         Modal::Partners {
             side,
@@ -3476,6 +3266,300 @@ pub(crate) fn handle_open_sample_picker(
     });
 
     None
+}
+
+/// `d`/`D`/`i`/`I` in `Modal::ConfirmKindMismatch`: the stop is a delete or an insert. Marks it
+/// and, when `f` raised the modal, carries on matching from the next unmarked pair.
+fn mark_kind_mismatch_stop(
+    app: &mut App,
+    code: KeyCode,
+    ctx: &KeyContext,
+    before_id: usize,
+    after_id: usize,
+    resume_match_to_end: bool,
+) {
+    let KeyContext {
+        before_flat,
+        after_flat,
+        caches,
+        before_src,
+        after_src,
+        before,
+        after,
+        ..
+    } = *ctx;
+    let Some((before_root, after_root)) = ctx.before_root.zip(ctx.after_root) else {
+        app.status = Some(NO_TREE_TO_MAP.to_string());
+        return;
+    };
+    let with_children = matches!(code, KeyCode::Char('D') | KeyCode::Char('I'));
+    let deleting = matches!(code, KeyCode::Char('d') | KeyCode::Char('D'));
+    let marked = if deleting {
+        action_delete(
+            &mut app.mapping,
+            before_flat,
+            before_id,
+            before_root,
+            after_root,
+            with_children,
+            caches,
+        )
+    } else {
+        action_insert(
+            &mut app.mapping,
+            after_flat,
+            after_id,
+            before_root,
+            after_root,
+            with_children,
+            caches,
+        )
+    };
+    let marked = match marked {
+        Ok(marked) => marked,
+        Err(err) => {
+            app.status = Some(format!("Error: {err:#}"));
+            return;
+        }
+    };
+    app.mark_dirty();
+    let (side, flat) = if deleting {
+        (Side::Before, before_flat)
+    } else {
+        (Side::After, after_flat)
+    };
+    advance_side_to_next_unmarked(app, side, flat, before_root, after_root);
+    if !resume_match_to_end {
+        app.status = Some(marked);
+        return;
+    }
+    let hashes = (
+        before.metadata.ast_metadata.as_ref(),
+        after.metadata.ast_metadata.as_ref(),
+    );
+    let (Some(before_meta), Some(after_meta)) = hashes else {
+        app.status = Some(marked);
+        return;
+    };
+    match action_match_to_end(
+        app,
+        before_flat,
+        after_flat,
+        before_root,
+        after_root,
+        before_src,
+        after_src,
+        &before_meta.node_to_full_hash,
+        &after_meta.node_to_full_hash,
+    ) {
+        Ok(ActionOutcome::Done(msg)) => app.status = Some(format!("{marked}; {msg}")),
+        Ok(ActionOutcome::NeedsModal(modal)) => {
+            app.status = Some(marked);
+            app.modal = Some(*modal);
+        }
+        Err(err) => app.status = Some(format!("{marked}; then: {err:#}")),
+    }
+}
+
+/// `handle_modal_key`'s `Modal::OpenCommitPicker` arm: choosing a commit lists its files.
+fn handle_open_commit_picker(
+    app: &mut App,
+    code: KeyCode,
+    commits: Vec<(String, String)>,
+    selected: usize,
+) {
+    match code {
+        KeyCode::Up | KeyCode::Char('k') => {
+            app.modal = Some(Modal::OpenCommitPicker {
+                selected: selected.saturating_sub(1),
+                commits,
+            });
+        }
+        KeyCode::Down | KeyCode::Char('j') => {
+            app.modal = Some(Modal::OpenCommitPicker {
+                selected: (selected + 1).min(commits.len().saturating_sub(1)),
+                commits,
+            });
+        }
+        KeyCode::Enter => {
+            if let Some((hash, summary)) = commits.get(selected).cloned() {
+                match list_commit_files(&hash) {
+                    Ok(files) if !files.is_empty() => {
+                        app.modal = Some(Modal::OpenCommitFilePicker {
+                            hash,
+                            summary,
+                            files,
+                            selected: 0,
+                        });
+                    }
+                    Ok(_) => {
+                        app.status = Some(format!(
+                            "No files with a supported language changed in commit {} \
+                         (a merge commit shows no diff here by default - see \
+                         `list_commit_files`)",
+                            short_hash(&hash)
+                        ));
+                        app.modal = Some(Modal::OpenCommitPicker { commits, selected });
+                    }
+                    Err(err) => {
+                        app.status = Some(format!(
+                            "Error listing files for commit {}: {:#}",
+                            short_hash(&hash),
+                            err
+                        ));
+                        app.modal = Some(Modal::OpenCommitPicker { commits, selected });
+                    }
+                }
+            } else {
+                app.modal = Some(Modal::OpenCommitPicker { commits, selected });
+            }
+        }
+        KeyCode::Esc => {
+            app.status = Some("Cancelled".to_string());
+        }
+        _ => {
+            app.modal = Some(Modal::OpenCommitPicker { commits, selected });
+        }
+    }
+}
+
+/// `handle_modal_key`'s `Modal::OpenCommitFilePicker` arm: choosing a file opens it, after asking
+/// about unsaved work.
+fn handle_open_commit_file_picker(
+    app: &mut App,
+    code: KeyCode,
+    hash: String,
+    summary: String,
+    files: Vec<String>,
+    selected: usize,
+) -> Option<OpenTarget> {
+    match code {
+        KeyCode::Up | KeyCode::Char('k') => {
+            app.modal = Some(Modal::OpenCommitFilePicker {
+                selected: selected.saturating_sub(1),
+                hash,
+                summary,
+                files,
+            });
+        }
+        KeyCode::Down | KeyCode::Char('j') => {
+            app.modal = Some(Modal::OpenCommitFilePicker {
+                selected: (selected + 1).min(files.len().saturating_sub(1)),
+                hash,
+                summary,
+                files,
+            });
+        }
+        KeyCode::Enter => {
+            if let Some(path) = files.get(selected).cloned() {
+                let target = OpenTarget::GitCommitFile {
+                    hash,
+                    summary,
+                    path,
+                };
+                if app.dirty {
+                    let can_save = matches!(app.origin, CaseOrigin::Diffs);
+                    app.modal = Some(Modal::ConfirmDiscardUnsaved { target, can_save });
+                } else {
+                    return Some(target);
+                }
+            } else {
+                app.modal = Some(Modal::OpenCommitFilePicker {
+                    hash,
+                    summary,
+                    files,
+                    selected,
+                });
+            }
+        }
+        KeyCode::Esc => {
+            app.status = Some("Cancelled".to_string());
+        }
+        _ => {
+            app.modal = Some(Modal::OpenCommitFilePicker {
+                hash,
+                summary,
+                files,
+                selected,
+            });
+        }
+    }
+    None
+}
+
+/// `handle_modal_key`'s `Modal::InvariantList` arm: moving, focusing a violation, dropping a review
+/// item.
+fn handle_invariant_list(
+    app: &mut App,
+    code: KeyCode,
+    entries: Vec<InvariantEntry>,
+    selected: usize,
+    before: &Code,
+    after: &Code,
+) {
+    let last = entries.len().saturating_sub(1);
+    match code {
+        KeyCode::Up | KeyCode::Char('k') => {
+            app.modal = Some(Modal::InvariantList {
+                entries,
+                selected: selected.saturating_sub(1),
+            });
+        }
+        KeyCode::Down | KeyCode::Char('j') => {
+            app.modal = Some(Modal::InvariantList {
+                entries,
+                selected: (selected + 1).min(last),
+            });
+        }
+        KeyCode::Char('g') => {
+            app.modal = Some(Modal::InvariantList {
+                entries,
+                selected: 0,
+            });
+        }
+        KeyCode::Char('G') => {
+            app.modal = Some(Modal::InvariantList {
+                entries,
+                selected: last,
+            });
+        }
+        KeyCode::Enter => {
+            if let Some(entry) = entries.get(selected) {
+                action_focus_violation(app, entry, before, after);
+            }
+        }
+        KeyCode::Char('x') => {
+            let mut entries = entries;
+            match entries.get(selected).and_then(|entry| entry.review.clone()) {
+                None => {
+                    app.status =
+                        Some("x drops a review item; this row is an invariant".to_string());
+                }
+                Some(line) => match crate::review::remove_from_queue(&line) {
+                    Ok(()) => {
+                        entries.remove(selected);
+                        if let Some(count) = app.review_counts.get_mut(&app.name) {
+                            *count = count.saturating_sub(1);
+                        }
+                        app.status = Some("Dropped the review item".to_string());
+                    }
+                    Err(err) => {
+                        app.status = Some(format!("Could not drop it: {err:#}"));
+                    }
+                },
+            }
+            if !entries.is_empty() {
+                let selected = selected.min(entries.len() - 1);
+                app.modal = Some(Modal::InvariantList { entries, selected });
+            }
+        }
+        KeyCode::Esc | KeyCode::Char('V') | KeyCode::Char('q') => {
+            app.status = Some("Closed the invariant list".to_string());
+        }
+        _ => {
+            app.modal = Some(Modal::InvariantList { entries, selected });
+        }
+    }
 }
 
 /// `handle_modal_key`'s `Modal::OpenDiffPicker` arm.

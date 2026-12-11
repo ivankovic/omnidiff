@@ -20,6 +20,27 @@
 use super::*;
 use tempfile::NamedTempFile;
 
+/// A [`KeyContext`] with the same tree on both sides, as most key tests use.
+fn same_tree<'k, 'a>(
+    flat: &'k FlatIndex<'a>,
+    root: Node<'a>,
+    caches: &'k Caches,
+    source: &'k str,
+    code: &'k Code,
+) -> KeyContext<'k, 'a> {
+    KeyContext {
+        before_flat: flat,
+        after_flat: flat,
+        before_root: Some(root),
+        after_root: Some(root),
+        caches,
+        before_src: source.as_bytes(),
+        after_src: source.as_bytes(),
+        before: code,
+        after: code,
+    }
+}
+
 #[test]
 fn validate_new_case_name_rejects_empty() {
     assert!(validate_new_case_name("").is_err());
@@ -616,15 +637,13 @@ fn handle_modal_key_prompt_search_enter_finds_a_match_and_remembers_the_query() 
     handle_modal_key(
         &mut app,
         KeyCode::Enter,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     assert_eq!(app.last_search.as_deref(), Some("alpha"));
@@ -658,15 +677,13 @@ fn handle_modal_key_prompt_search_enter_on_empty_input_cancels_without_touching_
     handle_modal_key(
         &mut app,
         KeyCode::Enter,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     assert_eq!(
@@ -699,15 +716,13 @@ fn handle_modal_key_prompt_search_esc_cancels_without_searching() {
     handle_modal_key(
         &mut app,
         KeyCode::Esc,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     assert!(app.last_search.is_none());
@@ -736,15 +751,13 @@ fn handle_modal_key_prompt_search_backspace_and_char_edit_the_input_and_keep_the
     handle_modal_key(
         &mut app,
         KeyCode::Backspace,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
     match &app.modal {
         Some(Modal::PromptSearch { input }) => assert_eq!(input, "al"),
@@ -754,15 +767,13 @@ fn handle_modal_key_prompt_search_backspace_and_char_edit_the_input_and_keep_the
     handle_modal_key(
         &mut app,
         KeyCode::Char('x'),
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
     match &app.modal {
         Some(Modal::PromptSearch { input }) => assert_eq!(input, "alx"),
@@ -1236,17 +1247,15 @@ fn press_on_case(origin: CaseOrigin, name: &str, code: KeyCode) -> App {
     handle_key(
         &mut app,
         code,
-        &flat,
-        &flat,
-        root,
-        root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
         &hashes,
         &hashes,
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
     );
     app
 }
@@ -1358,15 +1367,13 @@ fn press_in_solution_picker_editing(
         handle_modal_key(
             &mut app,
             code,
-            &flat,
-            &flat,
-            Some(root),
-            Some(root),
-            &caches,
-            source.as_bytes(),
-            source.as_bytes(),
-            &Code::from_string(source, &Language::Rust),
-            &Code::from_string(source, &Language::Rust),
+            &same_tree(
+                &flat,
+                root,
+                &caches,
+                source,
+                &Code::from_string(source, &Language::Rust),
+            ),
         );
     }
     app
@@ -2311,15 +2318,13 @@ fn x_in_the_text_view_banks_the_live_selection() {
     handle_modal_key(
         &mut app,
         KeyCode::Char('x'),
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     let Some(Modal::TextView { state }) = &app.modal else {
@@ -2365,15 +2370,13 @@ fn c_in_the_text_view_clears_both_sides_banks() {
     handle_modal_key(
         &mut app,
         KeyCode::Char('c'),
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     let Some(Modal::TextView { state }) = &app.modal else {
@@ -2434,15 +2437,13 @@ fn press_in_text_view_seeded(
     handle_modal_key(
         &mut app,
         code,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     let Some(Modal::TextView { state }) = &app.modal else {
@@ -2477,15 +2478,17 @@ fn press_in_text_view_painting(
     handle_modal_key(
         &mut app,
         code,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        before_src.as_bytes(),
-        after_src.as_bytes(),
-        &Code::from_string(before_src, &Language::Rust),
-        &Code::from_string(after_src, &Language::Rust),
+        &KeyContext {
+            before_flat: &flat,
+            after_flat: &flat,
+            before_root: Some(root),
+            after_root: Some(root),
+            caches: &caches,
+            before_src: before_src.as_bytes(),
+            after_src: after_src.as_bytes(),
+            before: &Code::from_string(before_src, &Language::Rust),
+            after: &Code::from_string(after_src, &Language::Rust),
+        },
     );
 
     let Some(Modal::TextView { state }) = &app.modal else {
@@ -3027,15 +3030,17 @@ fn the_navigation_keys_work_in_text_only_mode() {
         handle_modal_key(
             &mut app,
             code,
-            &flat,
-            &flat,
-            None,
-            None,
-            &caches,
-            before_src.as_bytes(),
-            after_src.as_bytes(),
-            &Code::from_string(&before_src, &Language::Rust),
-            &Code::from_string(&after_src, &Language::Rust),
+            &KeyContext {
+                before_flat: &flat,
+                after_flat: &flat,
+                before_root: None,
+                after_root: None,
+                caches: &caches,
+                before_src: before_src.as_bytes(),
+                after_src: after_src.as_bytes(),
+                before: &Code::from_string(&before_src, &Language::Rust),
+                after: &Code::from_string(&after_src, &Language::Rust),
+            },
         );
         assert!(
             matches!(app.modal, Some(Modal::TextView { .. })),
@@ -3132,15 +3137,17 @@ fn colon_jumps_to_a_line_in_the_text_view() {
         handle_modal_key(
             &mut app,
             key,
-            &flat,
-            &flat,
-            Some(root),
-            Some(root),
-            &caches,
-            source.as_bytes(),
-            source.as_bytes(),
-            &before,
-            &after,
+            &KeyContext {
+                before_flat: &flat,
+                after_flat: &flat,
+                before_root: Some(root),
+                after_root: Some(root),
+                caches: &caches,
+                before_src: source.as_bytes(),
+                after_src: source.as_bytes(),
+                before: &before,
+                after: &after,
+            },
         );
     }
 
@@ -4174,15 +4181,13 @@ fn open_sample_picker_enter_opens_the_visible_entry_not_the_raw_index() {
     let target = handle_modal_key(
         &mut app,
         KeyCode::Enter,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     match target {
@@ -4223,15 +4228,13 @@ fn open_sample_picker_s_sorts_by_the_cursor_column_and_keeps_the_selected_row() 
     let target = handle_modal_key(
         &mut app,
         KeyCode::Char('s'),
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     assert!(target.is_none(), "s should not switch cases directly");
@@ -4289,15 +4292,13 @@ fn open_sample_picker_f_persists_the_column_filter_on_app() {
     handle_modal_key(
         &mut app,
         KeyCode::Char('f'),
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     assert_eq!(
@@ -4331,15 +4332,13 @@ fn open_commit_picker_j_k_move_selection_clamped_to_bounds() {
     handle_modal_key(
         &mut app,
         KeyCode::Char('k'),
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
     match &app.modal {
         Some(Modal::OpenCommitPicker { selected, .. }) => assert_eq!(*selected, 0),
@@ -4350,15 +4349,13 @@ fn open_commit_picker_j_k_move_selection_clamped_to_bounds() {
         handle_modal_key(
             &mut app,
             KeyCode::Char('j'),
-            &flat,
-            &flat,
-            Some(root),
-            Some(root),
-            &caches,
-            source.as_bytes(),
-            source.as_bytes(),
-            &Code::from_string(source, &Language::Rust),
-            &Code::from_string(source, &Language::Rust),
+            &same_tree(
+                &flat,
+                root,
+                &caches,
+                source,
+                &Code::from_string(source, &Language::Rust),
+            ),
         );
     }
     match &app.modal {
@@ -4389,15 +4386,13 @@ fn open_commit_picker_esc_cancels() {
     let target = handle_modal_key(
         &mut app,
         KeyCode::Esc,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     assert!(target.is_none());
@@ -4428,15 +4423,13 @@ fn open_commit_picker_enter_on_an_unresolvable_commit_reports_an_error_without_c
     let target = handle_modal_key(
         &mut app,
         KeyCode::Enter,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     assert!(
@@ -4479,15 +4472,13 @@ fn open_commit_file_picker_enter_opens_the_selected_file_as_an_open_target() {
     let target = handle_modal_key(
         &mut app,
         KeyCode::Enter,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     match target {
@@ -4533,15 +4524,13 @@ fn open_commit_file_picker_enter_from_a_dirty_git_commit_file_case_cannot_save_d
     let target = handle_modal_key(
         &mut app,
         KeyCode::Enter,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     assert!(
@@ -4587,15 +4576,13 @@ fn open_commit_file_picker_esc_cancels() {
     let target = handle_modal_key(
         &mut app,
         KeyCode::Esc,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     assert!(target.is_none());
@@ -5237,15 +5224,13 @@ fn press_in_diff_picker(
         handle_modal_key(
             &mut app,
             *key,
-            &flat,
-            &flat,
-            Some(root),
-            Some(root),
-            &caches,
-            source.as_bytes(),
-            source.as_bytes(),
-            &Code::from_string(source, &Language::Rust),
-            &Code::from_string(source, &Language::Rust),
+            &same_tree(
+                &flat,
+                root,
+                &caches,
+                source,
+                &Code::from_string(source, &Language::Rust),
+            ),
         );
     }
     app
@@ -5831,15 +5816,13 @@ fn open_diff_picker_f_on_cmpl_uses_the_cached_unmarked_map_without_recomputing_i
     handle_modal_key(
         &mut app,
         KeyCode::Char('f'),
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     assert_eq!(
@@ -5900,15 +5883,13 @@ fn open_diff_picker_f_computes_the_unmarked_map_lazily_when_not_yet_cached() {
     handle_modal_key(
         &mut app,
         KeyCode::Char('s'),
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
 
     let map = app
@@ -7641,17 +7622,19 @@ fn handle_key_x_toggles_multi_select_and_c_clears_both_sides() {
     handle_key(
         &mut app,
         KeyCode::Char('x'),
-        &before_flat,
-        &after_flat,
-        before_root,
-        after_root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &KeyContext {
+            before_flat: &before_flat,
+            after_flat: &after_flat,
+            before_root: Some(before_root),
+            after_root: Some(after_root),
+            caches: &caches,
+            before_src: source.as_bytes(),
+            after_src: source.as_bytes(),
+            before: &Code::from_string(source, &Language::Rust),
+            after: &Code::from_string(source, &Language::Rust),
+        },
         &no_hashes,
         &no_hashes,
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
     );
     assert_eq!(app.before_multi_select.len(), 1);
     assert!(app.before_multi_select.contains(&before_foos[0].id()));
@@ -7660,17 +7643,19 @@ fn handle_key_x_toggles_multi_select_and_c_clears_both_sides() {
     handle_key(
         &mut app,
         KeyCode::Char('x'),
-        &before_flat,
-        &after_flat,
-        before_root,
-        after_root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &KeyContext {
+            before_flat: &before_flat,
+            after_flat: &after_flat,
+            before_root: Some(before_root),
+            after_root: Some(after_root),
+            caches: &caches,
+            before_src: source.as_bytes(),
+            after_src: source.as_bytes(),
+            before: &Code::from_string(source, &Language::Rust),
+            after: &Code::from_string(source, &Language::Rust),
+        },
         &no_hashes,
         &no_hashes,
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
     );
     assert!(app.before_multi_select.is_empty());
 
@@ -7679,17 +7664,19 @@ fn handle_key_x_toggles_multi_select_and_c_clears_both_sides() {
     handle_key(
         &mut app,
         KeyCode::Char('c'),
-        &before_flat,
-        &after_flat,
-        before_root,
-        after_root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &KeyContext {
+            before_flat: &before_flat,
+            after_flat: &after_flat,
+            before_root: Some(before_root),
+            after_root: Some(after_root),
+            caches: &caches,
+            before_src: source.as_bytes(),
+            after_src: source.as_bytes(),
+            before: &Code::from_string(source, &Language::Rust),
+            after: &Code::from_string(source, &Language::Rust),
+        },
         &no_hashes,
         &no_hashes,
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
     );
     assert!(app.before_multi_select.is_empty());
     assert!(app.after_multi_select.is_empty());
@@ -7724,17 +7711,19 @@ fn handle_key_m_with_a_pending_selection_commits_a_multi_map_group() {
     handle_key(
         &mut app,
         KeyCode::Char('m'),
-        &before_flat,
-        &after_flat,
-        before_root,
-        after_root,
-        &caches,
-        before_source.as_bytes(),
-        after_source.as_bytes(),
+        &KeyContext {
+            before_flat: &before_flat,
+            after_flat: &after_flat,
+            before_root: Some(before_root),
+            after_root: Some(after_root),
+            caches: &caches,
+            before_src: before_source.as_bytes(),
+            after_src: after_source.as_bytes(),
+            before: &Code::from_string(before_source, &Language::Rust),
+            after: &Code::from_string(after_source, &Language::Rust),
+        },
         &no_hashes,
         &no_hashes,
-        &Code::from_string(before_source, &Language::Rust),
-        &Code::from_string(after_source, &Language::Rust),
     );
 
     assert_eq!(app.mapping.groups.len(), 1, "{:?}", app.mapping.groups);
@@ -7797,17 +7786,19 @@ fn press(
     handle_key(
         app,
         code,
-        &before_flat,
-        &after_flat,
-        before_root,
-        after_root,
-        &caches,
-        before_source.as_bytes(),
-        after_source.as_bytes(),
+        &KeyContext {
+            before_flat: &before_flat,
+            after_flat: &after_flat,
+            before_root: Some(before_root),
+            after_root: Some(after_root),
+            caches: &caches,
+            before_src: before_source.as_bytes(),
+            after_src: after_source.as_bytes(),
+            before: &Code::from_string(before_source, &Language::Rust),
+            after: &Code::from_string(after_source, &Language::Rust),
+        },
         &no_hashes,
         &no_hashes,
-        &Code::from_string(before_source, &Language::Rust),
-        &Code::from_string(after_source, &Language::Rust),
     );
 }
 
@@ -7948,15 +7939,17 @@ fn confirming_a_mixed_kind_all_to_all_group_records_the_pairing_it_was_raised_wi
     handle_modal_key(
         &mut app,
         KeyCode::Char('y'),
-        &before_flat,
-        &after_flat,
-        Some(before_root),
-        Some(after_root),
-        &caches,
-        before_source.as_bytes(),
-        after_source.as_bytes(),
-        &Code::from_string(before_source, &Language::Rust),
-        &Code::from_string(after_source, &Language::Rust),
+        &KeyContext {
+            before_flat: &before_flat,
+            after_flat: &after_flat,
+            before_root: Some(before_root),
+            after_root: Some(after_root),
+            caches: &caches,
+            before_src: before_source.as_bytes(),
+            after_src: after_source.as_bytes(),
+            before: &Code::from_string(before_source, &Language::Rust),
+            after: &Code::from_string(after_source, &Language::Rust),
+        },
     );
 
     assert!(app.modal.is_none());
@@ -9087,15 +9080,13 @@ fn resetting_a_case_needs_the_explicit_key_and_enter_will_not_do() {
         handle_modal_key(
             &mut app,
             key,
-            &flat,
-            &flat,
-            Some(root),
-            Some(root),
-            &caches,
-            source.as_bytes(),
-            source.as_bytes(),
-            &Code::from_string(source, &Language::Rust),
-            &Code::from_string(source, &Language::Rust),
+            &same_tree(
+                &flat,
+                root,
+                &caches,
+                source,
+                &Code::from_string(source, &Language::Rust),
+            ),
         );
 
         assert_eq!(
@@ -9355,15 +9346,7 @@ fn press_reveal_node(
     handle_modal_key(
         &mut app,
         KeyCode::Char('A'),
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &code,
-        &code,
+        &same_tree(&flat, root, &caches, source, &code),
     );
 
     let cursor_id = if side == 0 {
@@ -9514,17 +9497,9 @@ fn press_with_one_violation(key: KeyCode) -> App {
     handle_key(
         &mut app,
         key,
-        &flat,
-        &flat,
-        root,
-        root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &same_tree(&flat, root, &caches, source, &code),
         &hashes,
         &hashes,
-        &code,
-        &code,
     );
     app
 }
@@ -9566,17 +9541,9 @@ fn v_says_so_when_a_case_breaks_nothing() {
     handle_key(
         &mut app,
         KeyCode::Char('V'),
-        &flat,
-        &flat,
-        root,
-        root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &same_tree(&flat, root, &caches, source, &code),
         &hashes,
         &hashes,
-        &code,
-        &code,
     );
     assert!(app.modal.is_none(), "no popup for a clean case");
     assert!(
@@ -9604,15 +9571,7 @@ fn enter_in_the_invariant_list_moves_the_tree_and_the_text_cursor() {
     handle_modal_key(
         &mut app,
         KeyCode::Enter,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &code,
-        &code,
+        &same_tree(&flat, root, &caches, source, &code),
     );
 
     let Some(Modal::TextView { state }) = &app.modal else {
@@ -10003,17 +9962,15 @@ fn press_with_watch(app: &mut App, root: Node, source: &str, code: KeyCode) {
     handle_key(
         app,
         code,
-        &flat,
-        &flat,
-        root,
-        root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
         &hashes,
         &hashes,
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
     );
     watch.finish(app);
 }
@@ -10175,15 +10132,13 @@ fn undo_restores_a_case_after_a_confirmed_reset() {
     handle_modal_key(
         &mut app,
         KeyCode::Char('y'),
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
     watch.finish(&mut app);
     assert!(app.mapping.entries.is_empty(), "the reset went through");
@@ -10543,17 +10498,15 @@ fn press_brace_on(name: &str, code: KeyCode, dirty: bool) -> (App, Option<OpenTa
     let target = handle_key(
         &mut app,
         code,
-        &flat,
-        &flat,
-        root,
-        root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
         &hashes,
         &hashes,
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
     );
     (app, target)
 }
@@ -11099,17 +11052,15 @@ fn press_after_range(source: &str, key: KeyCode, pick: fn(&[Node]) -> (usize, us
     handle_key(
         &mut app,
         key,
-        &flat,
-        &flat,
-        root,
-        root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
         &hashes,
         &hashes,
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
     );
     app
 }
@@ -11164,17 +11115,15 @@ fn a_v_range_skips_nodes_already_marked_and_says_so() {
     handle_key(
         &mut app,
         KeyCode::Char('I'),
-        &flat,
-        &flat,
-        root,
-        root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
         &hashes,
         &hashes,
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
     );
     assert_eq!(app.mapping.entries.len(), 3);
     let status = app.status.clone().unwrap_or_default();
@@ -11202,17 +11151,15 @@ fn u_over_a_v_range_unmarks_everything_in_it() {
     handle_key(
         &mut app,
         KeyCode::Char('u'),
-        &flat,
-        &flat,
-        root,
-        root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
         &hashes,
         &hashes,
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
     );
     assert!(app.mapping.entries.is_empty(), "{:?}", app.mapping.entries);
     assert_eq!(app.status.as_deref(), Some("Unmarked 3 node(s)"));
@@ -11266,15 +11213,17 @@ fn press_on_kind_mismatch(key: KeyCode, resume: bool) -> App {
     handle_modal_key(
         &mut app,
         key,
-        &before_flat,
-        &after_flat,
-        Some(before_root),
-        Some(after_root),
-        &caches,
-        before_src.as_bytes(),
-        after_src.as_bytes(),
-        &before,
-        &after,
+        &KeyContext {
+            before_flat: &before_flat,
+            after_flat: &after_flat,
+            before_root: Some(before_root),
+            after_root: Some(after_root),
+            caches: &caches,
+            before_src: before_src.as_bytes(),
+            after_src: after_src.as_bytes(),
+            before: &before,
+            after: &after,
+        },
     );
     app
 }
@@ -11595,15 +11544,13 @@ fn press_text_view_again(app: &mut App, source: &str, code: KeyCode) -> TextPain
     handle_modal_key(
         app,
         code,
-        &flat,
-        &flat,
-        Some(root),
-        Some(root),
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
     );
     let Some(Modal::TextView { state }) = &app.modal else {
         panic!("the text view should still be open, got {:?}", app.modal);
@@ -11867,17 +11814,15 @@ fn t_opens_the_text_view_on_the_selected_nodes_with_the_focused_side_first() {
     handle_key(
         &mut app,
         KeyCode::Char('t'),
-        &flat,
-        &flat,
-        root,
-        root,
-        &caches,
-        source.as_bytes(),
-        source.as_bytes(),
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
         &hashes,
         &hashes,
-        &Code::from_string(source, &Language::Rust),
-        &Code::from_string(source, &Language::Rust),
     );
     let Some(Modal::TextView { state }) = app.modal else {
         panic!("t opens the text view, got {:?}", app.modal);
@@ -12175,15 +12120,17 @@ fn enter_in_the_text_view_opens_the_string_under_the_cursor_and_esc_comes_back()
     let request = match handle_modal_key(
         &mut app,
         KeyCode::Enter,
-        &before_flat,
-        &after_flat,
-        Some(before_root),
-        Some(after_root),
-        &caches,
-        before.contents.as_bytes(),
-        after.contents.as_bytes(),
-        &before,
-        &after,
+        &KeyContext {
+            before_flat: &before_flat,
+            after_flat: &after_flat,
+            before_root: Some(before_root),
+            after_root: Some(after_root),
+            caches: &caches,
+            before_src: before.contents.as_bytes(),
+            after_src: after.contents.as_bytes(),
+            before: &before,
+            after: &after,
+        },
     ) {
         Some(OpenTarget::EnterLayer(request)) => request,
         _ => panic!("Enter should open the layer, status {:?}", app.status),
@@ -12212,15 +12159,17 @@ fn enter_in_the_text_view_opens_the_string_under_the_cursor_and_esc_comes_back()
     let esc = handle_modal_key(
         &mut app,
         KeyCode::Esc,
-        &inner_before_flat,
-        &inner_after_flat,
-        Some(inner_before_root),
-        Some(inner_after_root),
-        &inner_caches,
-        inner_before.contents.as_bytes(),
-        inner_after.contents.as_bytes(),
-        &inner_before,
-        &inner_after,
+        &KeyContext {
+            before_flat: &inner_before_flat,
+            after_flat: &inner_after_flat,
+            before_root: Some(inner_before_root),
+            after_root: Some(inner_after_root),
+            caches: &inner_caches,
+            before_src: inner_before.contents.as_bytes(),
+            after_src: inner_after.contents.as_bytes(),
+            before: &inner_before,
+            after: &inner_after,
+        },
     );
     assert!(matches!(esc, Some(OpenTarget::LeaveLayer)));
     leave_layer(&mut app);
