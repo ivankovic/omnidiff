@@ -115,6 +115,10 @@
 //! 34. [`reordered_separators_follow_their_elements`] - in a strict reordering mapped as moves, an
 //!     element that has a separator after it on both sides takes it along, the separators left
 //!     over pair in order, and no painting marks a separator or bracket of it inserted or deleted.
+//! 35. [`extended_is_coarser_where_presets_differ`] - wherever `Minimal` and `Extended` label a
+//!     byte differently, `Extended`'s label is `Update`: `Minimal` may split a renamed word into
+//!     kept and changed characters, but never paints `Update` what `Extended` moves, inserts or
+//!     deletes.
 //!
 //! 4 and 5 read only the paintings `EXTENDED` answers to (see [`paintings_with_labels`]); `MINIMAL`
 //! is free to leave whitespace alone. 9 is the only rule comparing the two ground truths'
@@ -337,6 +341,9 @@ pub fn ground_truth_invariant_violations_for(
     }
     violations.extend(extended_painting_covers_minimal(mapping, before, after)?);
     violations.extend(presets_agree_on_what_survives(mapping, before, after)?);
+    violations.extend(extended_is_coarser_where_presets_differ(
+        mapping, before, after,
+    )?);
     // Built once: resolving the mapping's paths into `Caches` is most of what a tree-reading rule
     // costs on a large fixture, and 3 and 9 read the same caches the context holds.
     let context = match (before.ast.as_ref(), after.ast.as_ref()) {
@@ -1133,6 +1140,46 @@ fn presets_agree_on_what_survives(
     before: &Code,
     after: &Code,
 ) -> Result<Vec<GroundTruthViolation>> {
+    /// Whether one byte's two readings disagree about the code being there at all.
+    fn contradicts(minimal: TextLabel, extended: TextLabel) -> bool {
+        matches!(
+            (minimal, extended),
+            (TextLabel::Move, TextLabel::Insert | TextLabel::Delete)
+                | (TextLabel::Insert | TextLabel::Delete, TextLabel::Move)
+        )
+    }
+
+    Ok(closest_preset_disagreements(mapping, before, after, contradicts)?
+        .into_iter()
+        .map(|(minimal, closest)| {
+            GroundTruthViolation::new(
+                8,
+                Some(minimal),
+                format!(
+                    "{} byte(s) survive under one preset and do not under the other, on {} - {}. \
+                     A Move says the code is still there, so the other preset cannot call it \
+                     removed or added",
+                    closest.count,
+                    site_rows(&closest.rows),
+                    closest.detail,
+                ),
+                closest_sites(&closest, before, after),
+            )
+        })
+        .collect())
+}
+
+/// For each `Minimal` painting, the bytes both it and its closest `Extended` alternative paint
+/// where `disagree(minimal label, extended label)` holds - only for a `Minimal` whose closest
+/// alternative still disagrees somewhere. Alternatives are a disjunction (see
+/// [`extended_painting_covers_minimal`]), so only the closest counts. Empty when one painting
+/// answers for both presets.
+fn closest_preset_disagreements<'a>(
+    mapping: &'a super::HumanMapping,
+    before: &Code,
+    after: &Code,
+    disagree: fn(TextLabel, TextLabel) -> bool,
+) -> Result<Vec<(&'a str, ClosestExtended<'a>)>> {
     let (Ok(minimal), Ok(extended)) = (
         paintings_for_mode(mapping, RenderOptions::MINIMAL),
         paintings_for_mode(mapping, RenderOptions::EXTENDED),
@@ -1146,17 +1193,8 @@ fn presets_agree_on_what_survives(
         return Ok(Vec::new());
     }
 
-    /// Whether one byte's two readings disagree about the code being there at all.
-    fn contradicts(one: TextLabel, other: TextLabel) -> bool {
-        matches!(
-            (one, other),
-            (TextLabel::Move, TextLabel::Insert | TextLabel::Delete)
-                | (TextLabel::Insert | TextLabel::Delete, TextLabel::Move)
-        )
-    }
-
-    let mut violations = Vec::new();
-    for minimal in &minimal {
+    let mut found = Vec::new();
+    for minimal in minimal {
         let minimal_labels = painted_labels(minimal, before, after)?;
         let mut closest: Option<ClosestExtended> = None;
         for extended in &extended {
@@ -1174,7 +1212,7 @@ fn presets_agree_on_what_survives(
                     let (Some(left), Some(right)) = (left, right) else {
                         continue;
                     };
-                    if !contradicts(*left, *right) {
+                    if !disagree(*left, *right) {
                         continue;
                     }
                     if count == 0 {
@@ -1198,33 +1236,73 @@ fn presets_agree_on_what_survives(
                 });
             }
         }
-        if let Some(ClosestExtended {
-            count,
-            rows,
-            offsets,
-            detail: first,
-            ..
-        }) = closest
-            && count > 0
+        if let Some(closest) = closest
+            && closest.count > 0
         {
-            violations.push(GroundTruthViolation::new(
-                8,
-                Some(&minimal.name),
-                format!(
-                    "{count} byte(s) survive under one preset and do not under the other, on {} - \
-                     {first}. A Move says the code is still there, so the other preset cannot \
-                     call it removed or added",
-                    site_rows(&rows),
-                ),
-                [
-                    sites_from_offsets(0, &before.contents, &offsets[0]),
-                    sites_from_offsets(1, &after.contents, &offsets[1]),
-                ]
-                .concat(),
-            ));
+            found.push((minimal.name.as_str(), closest));
         }
     }
-    Ok(violations)
+    Ok(found)
+}
+
+/// A [`ClosestExtended`]'s offsets as the violation's sites, before then after.
+fn closest_sites(closest: &ClosestExtended, before: &Code, after: &Code) -> Vec<ViolationSite> {
+    [
+        sites_from_offsets(0, &before.contents, &closest.offsets[0]),
+        sites_from_offsets(1, &after.contents, &closest.offsets[1]),
+    ]
+    .concat()
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// Invariant 35: where the presets label a byte differently, Extended reads it as an Update
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// **Invariant 35.** A byte `Minimal` paints `Update` is painted `Update` by `Extended` too, when
+/// `Extended` paints it. Put the other way round: wherever the two presets give a byte different
+/// labels, `Extended`'s label is `Update`.
+///
+/// The presets differ in how finely they split an edit, and `Extended` is the coarser one: it
+/// paints a renamed word whole as one `Update` where `Minimal` marks only the characters that
+/// changed, so `Minimal` may read part of `Extended`'s `Update` as `Insert`, `Delete` or `Move`
+/// (`renderWrappedText` -> `renderWrappedTextBlock`: `Extended` updates the identifier, `Minimal`
+/// inserts `Block`). The reverse - `Minimal` updating what `Extended` moves, inserts or deletes -
+/// is `Minimal` reading coarser than `Extended`. Over every fixture with both presets when this was
+/// written (1,081 painted by hand since August), each byte the two label differently is
+/// `Extended` `Update`.
+///
+/// A byte only `Minimal` paints is invariant 2's, and `Move` against `Insert`/`Delete` is
+/// invariant 8's; neither is reported here. Alternatives and a lone painting are treated as in 8.
+fn extended_is_coarser_where_presets_differ(
+    mapping: &super::HumanMapping,
+    before: &Code,
+    after: &Code,
+) -> Result<Vec<GroundTruthViolation>> {
+    fn finer_in_extended(minimal: TextLabel, extended: TextLabel) -> bool {
+        minimal == TextLabel::Update && extended != TextLabel::Update
+    }
+
+    Ok(
+        closest_preset_disagreements(mapping, before, after, finer_in_extended)?
+            .into_iter()
+            .map(|(minimal, closest)| {
+                GroundTruthViolation::new(
+                    35,
+                    Some(minimal),
+                    format!(
+                        "{} byte(s) '{minimal}' paints Update are painted otherwise by '{}', on {} \
+                         - {}. Extended reads an edit at least as whole as Minimal does, so where \
+                         the two differ Extended's label is Update",
+                        closest.count,
+                        closest.name,
+                        site_rows(&closest.rows),
+                        closest.detail,
+                    ),
+                    closest_sites(&closest, before, after),
+                )
+            })
+            .collect(),
+    )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -6327,6 +6405,74 @@ mod tests {
             survival_violations(&mapping, &source, &source).is_empty(),
             "'Extended (right)' agrees, which is all a disjunction needs"
         );
+    }
+
+    // ── Invariant 35 ────────────────────────────────────────────────────────────────────────
+
+    /// A `Match` over columns `at..at + count` of both sides, which read differently: an `Update`.
+    fn updated(at: usize, count: usize) -> HumanTextEntry {
+        HumanTextEntry {
+            operation: HumanTextOperation::Match,
+            before: vec![span(0, at, 0, at + count)],
+            after: vec![span(0, at, 0, at + count)],
+        }
+    }
+
+    fn coarser_violations(mapping: &HumanMapping, before: &Code, after: &Code) -> Vec<String> {
+        violations(mapping, before, after)
+            .into_iter()
+            .filter(|v| v.contains("Extended's label is Update"))
+            .collect()
+    }
+
+    /// The pair the rule allows: `Extended` updates `count` -> `counter` whole, `Minimal` inserts
+    /// the `er` it gained.
+    #[test]
+    fn minimal_splitting_an_extended_update_is_not_reported() {
+        let before = rust("let count = 1;\n");
+        let after = rust("let counter = 1;\n");
+        let extended = HumanTextEntry {
+            operation: HumanTextOperation::Match,
+            before: vec![span(0, 4, 0, 9)],
+            after: vec![span(0, 4, 0, 11)],
+        };
+        let mapping = painted(vec![
+            ("Minimal", vec![inserted(9, 2)]),
+            ("Extended", vec![extended]),
+        ]);
+
+        assert!(
+            coarser_violations(&mapping, &before, &after).is_empty(),
+            "Minimal is finer than Extended here, which is what the presets are for"
+        );
+    }
+
+    #[test]
+    fn minimal_updating_what_extended_inserts_is_reported() {
+        let before = rust("let value = 1;\n");
+        let after = rust("let other = 1;\n");
+        let mapping = painted(vec![
+            ("Minimal", vec![updated(4, 5)]),
+            ("Extended", vec![deleted(4, 5), inserted(4, 5)]),
+        ]);
+
+        let reported = coarser_violations(&mapping, &before, &after);
+        assert_eq!(reported.len(), 1, "got {reported:?}");
+        assert!(reported[0].contains("10 byte(s)"), "got {reported:?}");
+    }
+
+    /// Alternatives are a disjunction, as in invariant 8.
+    #[test]
+    fn a_minimal_update_some_extended_alternative_shares_is_not_reported() {
+        let before = rust("let value = 1;\n");
+        let after = rust("let other = 1;\n");
+        let mapping = painted(vec![
+            ("Minimal", vec![updated(4, 5)]),
+            ("Extended (split)", vec![deleted(4, 5), inserted(4, 5)]),
+            ("Extended (whole)", vec![updated(4, 5)]),
+        ]);
+
+        assert!(coarser_violations(&mapping, &before, &after).is_empty());
     }
 
     // ── Invariant 7 ─────────────────────────────────────────────────────────────────────────
