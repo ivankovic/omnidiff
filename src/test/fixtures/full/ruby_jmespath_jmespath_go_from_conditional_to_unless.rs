@@ -20,12 +20,12 @@ use anyhow::Result;
 
 #[test]
 fn mapping() -> Result<()> {
-    // The deleted `end` is matched to the `if`. The rewrite reparents the body, and
-    // `fast_fallback` leaves the human's pairs across the new wrapper unmatched.
+    // The deleted `end` is left unpaired, and `:disable_visit_errors =>` -> `disable_visit_errors:`
+    // (`simple_symbol` -> `hash_key_symbol`) is a cross-kind pair the tree edit distance never makes.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "ruby-jmespath-jmespath-go-from-conditional-to-unless",
-        27,
-        10,
+        2,
+        2,
     )
 }
 

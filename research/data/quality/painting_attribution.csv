@@ -798,8 +798,8 @@ java-defects4j-cli-13-writeablecommandline,extended,6160,0,0,0,2,0
 java-defects4j-cli-13-writeablecommandline,minimal,6160,0,0,0,2,0
 java-defects4j-cli-13-writeablecommandlineimpl,extended,14708,0,0,0,2,0
 java-defects4j-cli-13-writeablecommandlineimpl,minimal,14708,0,0,0,2,0
-java-defects4j-cli-14-groupimpl,extended,32709,243,254,213,2,0
-java-defects4j-cli-14-groupimpl,minimal,32709,123,140,120,2,0
+java-defects4j-cli-14-groupimpl,extended,32709,270,254,16,2,0
+java-defects4j-cli-14-groupimpl,minimal,32709,157,140,17,2,0
 java-defects4j-cli-15-writeablecommandlineimpl,extended,17680,606,420,276,2,0
 java-defects4j-cli-15-writeablecommandlineimpl,minimal,17680,350,91,310,2,0
 java-defects4j-cli-16-groupimpl,extended,32732,0,0,0,2,0
@@ -2167,8 +2167,8 @@ ruby-mastodon-mastodon-rare-example-of-true-move,extended,978,0,0,0,2,0
 ruby-mastodon-mastodon-rare-example-of-true-move,minimal,978,6,6,0,2,0
 ruby-mastodon-mastodon-smal-change,extended,857,0,0,0,2,0
 ruby-mastodon-mastodon-smal-change,minimal,857,0,0,0,2,0
-ruby-mastodon-mastodon-use-context-and-new-test-case,extended,8311,54,21,44,2,0
-ruby-mastodon-mastodon-use-context-and-new-test-case,minimal,8311,23,6,20,2,0
+ruby-mastodon-mastodon-use-context-and-new-test-case,extended,8311,6,21,27,2,0
+ruby-mastodon-mastodon-use-context-and-new-test-case,minimal,8311,6,6,12,2,0
 ruby-mikel-mail-whitespace-only-change,extended,3321,0,0,0,2,0
 ruby-mikel-mail-whitespace-only-change,minimal,3321,0,0,0,2,0
 ruby-moneta-rb-moneta-change-one-identifier,extended,1169,0,0,0,2,0
@@ -2394,8 +2394,8 @@ settings-example-go,extended,1418,51,51,0,2,0
 settings-example-go,minimal,1418,8,8,0,2,0
 settings-example-html,extended,1351,70,70,0,2,0
 settings-example-html,minimal,1351,32,32,0,2,0
-settings-example-java,extended,2144,132,56,76,2,0
-settings-example-java,minimal,2144,71,20,65,2,0
+settings-example-java,extended,2144,69,56,13,2,0
+settings-example-java,minimal,2144,28,20,14,2,0
 settings-example-javascript,extended,1622,131,116,15,2,0
 settings-example-javascript,minimal,1622,23,18,5,2,0
 settings-example-json,extended,1068,79,79,0,2,0
@@ -2857,4 +2857,4 @@ yaml-twbs-bootstrap-remove-v-semicolon-from-version-numbers,extended,2426,0,0,0,
 yaml-twbs-bootstrap-remove-v-semicolon-from-version-numbers,minimal,2426,0,0,0,2,0
 yaml-twbs-bootstrap-version-pin-with-comment,extended,1646,0,0,0,2,0
 yaml-twbs-bootstrap-version-pin-with-comment,minimal,1646,0,0,0,2,0
-yaml-ytdl-org-youtube-dl-add-prepare-linux-step,minimal,38646,681,0,681,1,0
+yaml-ytdl-org-youtube-dl-add-prepare-linux-step,minimal,38646,0,0,0,1,0

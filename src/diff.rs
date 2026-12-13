@@ -73,6 +73,7 @@ pub(crate) mod solve_keyed_swaps;
 pub(crate) mod solve_large_flat_subtrees;
 pub(crate) mod solve_leading_siblings;
 pub(crate) mod solve_leaf_neighbour_agreement;
+pub(crate) mod solve_lookalike_siblings;
 pub(crate) mod solve_moved_subtrees;
 pub(crate) mod solve_multi_maps;
 pub(crate) mod solve_mutual_ancestors;
@@ -471,6 +472,8 @@ impl<'code> PendingDiff<'code> {
 
         // Phase 9b: after every pass that can pair a leaf, so no later one re-pairs what it unpairs;
         // before phase 10, which records the delete and insert.
+        // First, so the passes after it re-read the element it re-pairs.
+        solve_lookalike_siblings::solve(&ctx, &mut ast_diff);
         solve_stray_renames::solve(&ctx, &mut ast_diff);
         // After stray renames, so only a rename that stayed under its paired parent is re-read
         // as a leaf that changed places.

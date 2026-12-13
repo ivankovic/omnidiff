@@ -27,7 +27,7 @@ fn mapping() -> Result<()> {
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "c-ffmpeg-added-typedef-to-enum",
         1,
-        1,
+        0,
     )
 }
 

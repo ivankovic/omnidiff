@@ -25,7 +25,7 @@ fn mapping() -> Result<()> {
     // `body_statement`) is `Identical`.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "ruby-mastodon-mastodon-use-context-and-new-test-case",
-        8,
+        3,
         3,
     )
 }

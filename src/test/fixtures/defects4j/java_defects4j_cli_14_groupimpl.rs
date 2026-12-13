@@ -22,20 +22,22 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // An `if_statement` is inserted ahead of an existing one, so the human pairs before
-    // `if_statement:1` with after `:2`; `qualified_name` keeps the ordinals. The same-kind-sibling
-    // rotation family, counted per leaf. Re-clamped 28,18 -> 29,19: the ground truth was re-mapped
-    // in 8adae8b5, so the old clamp was exceeded by the new human mapping, not by an engine change.
+    // An `if_statement` inserted ahead of an existing one: `solve_lookalike_siblings` pairs the old
+    // one with its look-alike. Left: one identifier the human calls deleted and inserted is paired.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "java-defects4j-cli-14-groupimpl",
-        29,
-        19,
+        2,
+        2,
     )
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("java-defects4j-cli-14-groupimpl", 0.75)
+    // Raised from 0.75 by `solve_lookalike_siblings`, which brought the mapping from 19 visible
+    // mismatches to 2: the human mapping itself renders 140 bytes off the Minimal painting (the
+    // moved `if (validate)` block is left unpainted), so the earlier, closer painting came from a
+    // wrong mapping. What is left is the renderer's.
+    assert_matches_human_painting_within_limit("java-defects4j-cli-14-groupimpl", 0.83)
 }
 
 #[test]
