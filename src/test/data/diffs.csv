@@ -1297,12 +1297,12 @@ rust-turbopack-module-rule,src/test/data/diffs/handmade/rust-turbopack-module-ru
 rust-turbopack-persistence-tools-main,src/test/data/diffs/handmade/rust-turbopack-persistence-tools-main,handmade,Rust,,,,"Performance fixture: real-world Rust file pair from vercel/next.js (turbopack/crates/turbo-persistence-tools/src/main.rs, commit 11823f8471cec98a093fd3af6d4193838da0b667) that takes diff_code roughly 5 seconds despite a combined AST size of only 925 nodes and ~2KB per file - one of the most extreme slowdowns found in the benchmark sample (~300x the fitted size/time trend). Captured via research/diff_pairs_benchmark_rust.csv; a strong candidate for profiling diff_code's worst-case behavior.",67,457,68,468,0,0,0.000,minimal+extended,Extended|Minimal
 rust-zed-git-panel-settings,src/test/data/diffs/handmade/rust-zed-git-panel-settings,handmade,Rust,,,,"Performance fixture: real-world Rust file pair from zed-industries/zed (crates/git_ui/src/git_panel_settings.rs, commit 00bee4515e2c69fbcedcb7032420ce9dafce6aa7) that takes diff_code roughly 2.4 seconds despite a combined AST size of only 1232 nodes. Captured via research/diff_pairs_benchmark_rust.csv; useful for regression-testing and profiling diff_code's worst-case behavior on medium-sized real-world inputs.",72,605,74,627,0,0,0.000,minimal+extended,Extended|Minimal
 rust-zed-workspace-tasks,src/test/data/diffs/handmade/rust-zed-workspace-tasks,handmade,Rust,,,,"Performance fixture: real-world Rust file pair from zed-industries/zed (crates/workspace/src/tasks.rs, commit 0698eccebb3ddd89e00081af3a8aab540478d220) that takes diff_code roughly 1.3 seconds on a combined AST of 4075 nodes (before file 4.5KB, after file 11.7KB - a large insertion). Captured via research/diff_pairs_benchmark_rust.csv; useful for regression-testing and profiling diff_code's worst-case behavior on larger real-world inputs.",137,1077,331,2998,0,0,0.000,minimal+extended,Extended|Minimal
-settings-example-bash,src/test/data/diffs/handmade/settings-example-bash,handmade,ShellScript,,,,,39,225,43,290,515,0,0.000,none,
-settings-example-c,src/test/data/diffs/handmade/settings-example-c,handmade,C,,,,,39,290,46,375,665,0,0.000,none,
-settings-example-cpp,src/test/data/diffs/handmade/settings-example-cpp,handmade,CPP,,,,,42,319,46,401,720,0,0.000,none,
-settings-example-csharp,src/test/data/diffs/handmade/settings-example-csharp,handmade,CSharp,,,,,40,297,45,365,662,0,0.000,none,
-settings-example-css,src/test/data/diffs/handmade/settings-example-css,handmade,CSS,,,,,36,177,35,193,370,0,0.000,none,
-settings-example-go,src/test/data/diffs/handmade/settings-example-go,handmade,Go,,,,,44,326,46,354,680,0,0.000,none,
+settings-example-bash,src/test/data/diffs/handmade/settings-example-bash,handmade,ShellScript,,,,,39,225,43,290,0,0,0.000,minimal+extended,Extended|Minimal
+settings-example-c,src/test/data/diffs/handmade/settings-example-c,handmade,C,,,,,39,290,46,375,0,0,0.000,minimal+extended,Extended|Minimal
+settings-example-cpp,src/test/data/diffs/handmade/settings-example-cpp,handmade,CPP,,,,,42,319,46,401,0,0,0.000,minimal+extended,Extended|Minimal
+settings-example-csharp,src/test/data/diffs/handmade/settings-example-csharp,handmade,CSharp,,,,,40,297,45,365,0,0,0.000,minimal+extended,Extended|Minimal
+settings-example-css,src/test/data/diffs/handmade/settings-example-css,handmade,CSS,,,,,36,177,35,193,0,0,0.000,minimal+extended,Extended|Minimal
+settings-example-go,src/test/data/diffs/handmade/settings-example-go,handmade,Go,,,,,44,326,46,354,0,0,0.000,minimal+extended,Extended|Minimal
 settings-example-html,src/test/data/diffs/handmade/settings-example-html,handmade,HTML,,,,,28,213,31,253,466,0,0.000,none,
 settings-example-java,src/test/data/diffs/handmade/settings-example-java,handmade,Java,,,,,39,324,45,387,711,0,0.000,none,
 settings-example-javascript,src/test/data/diffs/handmade/settings-example-javascript,handmade,JavaScript,,,,,40,288,46,354,642,0,0.000,none,
@@ -1318,7 +1318,7 @@ settings-example-rust,src/test/data/diffs/handmade/settings-example-rust,handmad
 settings-example-scala,src/test/data/diffs/handmade/settings-example-scala,handmade,Scala,,,,,31,219,35,288,507,0,0.000,none,
 settings-example-sql,src/test/data/diffs/handmade/settings-example-sql,handmade,SQL,,,,,33,241,37,281,522,0,0.000,none,
 settings-example-swift,src/test/data/diffs/handmade/settings-example-swift,handmade,Swift,,,,,41,358,47,450,808,0,0.000,none,
-settings-example-text,src/test/data/diffs/handmade/settings-example-text,handmade,Unknown,,,,,8,0,9,0,0,0,,none,
+settings-example-text,src/test/data/diffs/handmade/settings-example-text,handmade,Unknown,,,,,8,0,9,0,0,0,,minimal+extended,Extended|Minimal
 settings-example-tsx,src/test/data/diffs/handmade/settings-example-tsx,handmade,TSX,,,,,40,395,45,462,857,0,0.000,none,
 settings-example-typescript,src/test/data/diffs/handmade/settings-example-typescript,handmade,TypeScript,,,,,40,383,47,487,870,0,0.000,none,
 settings-example-vim,src/test/data/diffs/handmade/settings-example-vim,handmade,Vimscript,,,,,32,201,35,231,432,0,0.000,none,
