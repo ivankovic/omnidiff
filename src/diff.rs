@@ -64,6 +64,7 @@ pub(crate) mod hash_tree_matching;
 pub mod nodes;
 pub mod picture;
 pub(crate) mod solve_bottom_up_propagation;
+pub(crate) mod solve_consistent_renames;
 pub(crate) mod solve_greedy_anchor_blocks;
 pub(crate) mod solve_hash_descent;
 pub(crate) mod solve_heritage_clause_growth;
@@ -487,6 +488,8 @@ impl<'code> PendingDiff<'code> {
         solve_replaced_atoms::solve(&ctx, &mut ast_diff);
         // After replaced atoms, which pairs whole values; this pairs what survives inside them.
         solve_surviving_values::solve(&ctx, &mut ast_diff);
+        // After every leaf re-pairing, so the renames it reads as evidence are final.
+        solve_consistent_renames::solve(&ctx, &mut ast_diff);
         // After every pass that can pair a leaf, so a statement it reads as removed is gone, and
         // the moved value it takes as evidence is final.
         solve_statement_shells::solve(&ctx, &mut ast_diff);
@@ -976,6 +979,9 @@ pub enum ASTMappingReason {
     /// A value that kept its text in the same slot while the expression around it was rewritten.
     /// See `solve_surviving_values`.
     SurvivingValue,
+    /// A use of a variable renamed consistently elsewhere, paired with the new name in its
+    /// statement's partner. See `solve_consistent_renames`.
+    ConsistentRename,
 }
 
 impl ASTMappingReason {
@@ -1012,6 +1018,7 @@ impl ASTMappingReason {
             ASTMappingReason::PermutedLeaf => "PermutedLeaf",
             ASTMappingReason::ReorderedSequence => "Reordered",
             ASTMappingReason::SurvivingValue => "SurvivingValue",
+            ASTMappingReason::ConsistentRename => "ConsistentRename",
         }
     }
 }
