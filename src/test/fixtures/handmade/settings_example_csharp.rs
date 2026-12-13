@@ -22,11 +22,12 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // `var` -> `int[]` leaves `var` deleted where the human pairs it with `int`.
+    // `var` -> `int[]`: the human groups `implicit_type` with both `array_type` and `int` (1
+    // invisible).
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-csharp",
         1,
-        1,
+        0,
     )
 }
 

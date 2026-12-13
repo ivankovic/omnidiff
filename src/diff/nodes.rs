@@ -1116,6 +1116,10 @@ const JAVA_PRIMITIVE_TYPE_KINDS: &[&str] = &[
 /// inserted. Narrower than the type family the comment above rejects: no `type_identifier`.
 const C_SIZED_TYPE_KINDS: &[&str] = &["primitive_type", "long", "short", "signed", "unsigned"];
 
+/// C#'s `var` and a spelled-out built-in type in the same declaration slot: `var size = (3, 4)`
+/// -> `int[] size = [3, 4]` (`settings-example-csharp`) pairs `var` with `int`.
+const CSHARP_IMPLICIT_TYPE_KINDS: &[&str] = &["var", "predefined_type"];
+
 /// `NULL` -> `nullptr` under the same `null` node (`c-freeciv-freeciv-null-to-nullptr`).
 const NULL_POINTER_KINDS: &[&str] = &["NULL", "nullptr"];
 
@@ -1277,6 +1281,7 @@ const ALL_OPERATOR_FAMILIES: &[&[&str]] = &[
     JAVA_PRIMITIVE_TYPE_KINDS,
     NULL_POINTER_KINDS,
     C_SIZED_TYPE_KINDS,
+    CSHARP_IMPLICIT_TYPE_KINDS,
     JAVA_VALUE_LITERAL_KINDS,
     YAML_SCALAR_KINDS,
     SQL_COMPARISON_OPS,
@@ -1401,6 +1406,7 @@ fn families_for_language(language: &Language) -> &'static [&'static [&'static st
             INCREMENT_OPS,
             MEMBER_ACCESS_OPS,
             NUMERIC_LITERAL_KINDS,
+            CSHARP_IMPLICIT_TYPE_KINDS,
         ],
         Language::Rust => &[
             COMPARISON_OPS,

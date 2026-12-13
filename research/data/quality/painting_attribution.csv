@@ -2386,8 +2386,8 @@ settings-example-c,extended,1627,120,103,19,2,1
 settings-example-c,minimal,1627,35,19,17,2,1
 settings-example-cpp,extended,1910,85,80,15,2,0
 settings-example-cpp,minimal,1910,34,36,12,2,0
-settings-example-csharp,extended,1820,133,126,7,2,0
-settings-example-csharp,minimal,1820,26,20,6,2,0
+settings-example-csharp,extended,1820,126,126,0,2,0
+settings-example-csharp,minimal,1820,20,20,0,2,0
 settings-example-css,extended,1122,182,218,40,2,0
 settings-example-css,minimal,1122,94,92,38,2,0
 settings-example-go,extended,1418,51,51,0,2,0
