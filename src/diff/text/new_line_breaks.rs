@@ -145,8 +145,9 @@ impl Side<'_> {
     }
 }
 
-/// Whether `range` is exactly one row's indentation in `lines`, on a row with visible text: the
-/// shape of the ranges built here, which
+/// Whether `range` is one row's indentation in `lines` from column 0, all of it or its first
+/// columns, on a row with visible text: the shape of the ranges built here and by
+/// [`super::reindented_moves`] (a reindented row's added columns), which
 /// [`ranges_for_options`](super::render_options::ranges_for_options) keeps whole under
 /// `leading_whitespace` rather than trimming it to nothing.
 pub(crate) fn is_indentation_run(lines: &[&str], range: &TextRange) -> bool {
@@ -158,7 +159,7 @@ pub(crate) fn is_indentation_run(lines: &[&str], range: &TextRange) -> bool {
     };
     let line = line.strip_suffix('\r').unwrap_or(line);
     let indentation = line.len() - line.trim_start_matches([' ', '\t']).len();
-    indentation > 0 && indentation < line.len() && range.end_column == indentation
+    indentation > 0 && indentation < line.len() && (1..=indentation).contains(&range.end_column)
 }
 
 /// `ranges` without the `Insert`/`Delete` ranges that are exactly a row's indentation, which the

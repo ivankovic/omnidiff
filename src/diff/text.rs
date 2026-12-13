@@ -30,6 +30,7 @@ use crate::{
 mod edit_spacing;
 mod new_line_breaks;
 mod plain_text_diff;
+mod reindented_moves;
 mod render_options;
 mod summary;
 pub(crate) mod trailing_whitespace;
@@ -2314,6 +2315,21 @@ impl TextDiff {
             after_ranges = trailing_whitespace::merged_by_position(
                 trailing_whitespace::without_trailing_runs(after_ranges, &after.contents),
                 after_extra,
+            );
+        }
+
+        if options.leading_whitespace {
+            before_ranges = reindented_moves::split_reindented_moves(
+                before_ranges,
+                &before.contents,
+                &after.contents,
+                true,
+            );
+            after_ranges = reindented_moves::split_reindented_moves(
+                after_ranges,
+                &after.contents,
+                &before.contents,
+                false,
             );
         }
 
