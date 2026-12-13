@@ -65,6 +65,7 @@ pub mod nodes;
 pub mod picture;
 pub(crate) mod solve_bottom_up_propagation;
 pub(crate) mod solve_consistent_renames;
+pub(crate) mod solve_factory_constructors;
 pub(crate) mod solve_greedy_anchor_blocks;
 pub(crate) mod solve_hash_descent;
 pub(crate) mod solve_heritage_clause_growth;
@@ -501,6 +502,8 @@ impl<'code> PendingDiff<'code> {
         solve_surviving_values::solve(&ctx, &mut ast_diff);
         // After surviving values, which pairs the values around the separator.
         solve_kept_separators::solve(&ctx, &mut ast_diff);
+        // After every pass that can pair an argument list, which it anchors on.
+        solve_factory_constructors::solve(&ctx, &mut ast_diff);
         // After every leaf re-pairing, so the renames it reads as evidence are final.
         solve_consistent_renames::solve(&ctx, &mut ast_diff);
         // After every pass that can pair a leaf, so a statement it reads as removed is gone, and
@@ -1001,6 +1004,9 @@ pub enum ASTMappingReason {
     StrayedCopy,
     /// The separator between two paired siblings. See `solve_kept_separators`.
     KeptSeparator,
+    /// A factory call's receiver and its replacing constructor's type. See
+    /// `solve_factory_constructors`.
+    FactoryConstructor,
 }
 
 impl ASTMappingReason {
@@ -1041,6 +1047,7 @@ impl ASTMappingReason {
             ASTMappingReason::KeyedSwap => "KeyedSwap",
             ASTMappingReason::StrayedCopy => "StrayedCopy",
             ASTMappingReason::KeptSeparator => "KeptSeparator",
+            ASTMappingReason::FactoryConstructor => "FactoryConstructor",
         }
     }
 }

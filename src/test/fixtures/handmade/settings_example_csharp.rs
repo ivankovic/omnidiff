@@ -22,12 +22,11 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // `Tuple.Create(..)` -> `new Person(..)` leaves `Tuple` deleted where the human pairs it with
-    // `Person`; `var` -> `int[]` leaves `var` deleted where the human pairs it with `int`.
+    // `var` -> `int[]` leaves `var` deleted where the human pairs it with `int`.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-csharp",
-        2,
-        2,
+        1,
+        1,
     )
 }
 
