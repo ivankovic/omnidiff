@@ -1202,6 +1202,10 @@ const NULL_LITERAL_KINDS: &[&str] = &["none", "identifier"];
 /// (`shellscript-scikit-learn-scikit-learn-string-to-regex`).
 const SHELL_STRING_BODY_KINDS: &[&str] = &["string_content", "raw_string", "regex"];
 
+/// `[ .. ]` -> `[[ .. ]]` (`settings-example-bash`): the same test, bracketed by the keyword.
+const SHELL_TEST_OPEN: &[&str] = &["[", "[["];
+const SHELL_TEST_CLOSE: &[&str] = &["]", "]]"];
+
 /// `return true` -> `return false` where each literal has its own kind
 /// (`java-defects4j-math-22-fdistribution`). Java only until a fixture asks for another language.
 const BOOLEAN_LITERAL_KINDS: &[&str] = &["true", "false"];
@@ -1268,6 +1272,8 @@ const ALL_OPERATOR_FAMILIES: &[&[&str]] = &[
     NULL_LITERAL_KINDS,
     BOOLEAN_LITERAL_KINDS,
     SHELL_STRING_BODY_KINDS,
+    SHELL_TEST_OPEN,
+    SHELL_TEST_CLOSE,
     JAVA_PRIMITIVE_TYPE_KINDS,
     NULL_POINTER_KINDS,
     C_SIZED_TYPE_KINDS,
@@ -1491,7 +1497,12 @@ fn families_for_language(language: &Language) -> &'static [&'static [&'static st
             ASSIGNMENT_OPS,
             NUMERIC_LITERAL_KINDS,
         ],
-        Language::ShellScript => &[SHELL_TEST_OPS, SHELL_STRING_BODY_KINDS],
+        Language::ShellScript => &[
+            SHELL_TEST_OPS,
+            SHELL_STRING_BODY_KINDS,
+            SHELL_TEST_OPEN,
+            SHELL_TEST_CLOSE,
+        ],
         Language::SQL => &[SQL_COMPARISON_OPS, ARITHMETIC_OPS, SQL_LOGICAL_OPS],
         // `.` is concatenation, as in PHP. Unvalidated: no Perl fixture yet.
         Language::Perl => &[

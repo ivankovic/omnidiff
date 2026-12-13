@@ -1461,7 +1461,7 @@ scala-xerial-xerial-java-actual-code-change,4,3
 scala-ymnk-jzlib-add-a-test-case,0,0
 scala-ymnk-jzlib-add-one-test-case,0,0
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,0,0
-settings-example-bash,4,2
+settings-example-bash,2,0
 settings-example-c,8,4
 settings-example-cpp,4,2
 settings-example-csharp,2,2
@@ -1505,7 +1505,7 @@ shellscript-mongodb-mongo-small-change,0,0
 shellscript-nextcloud-server-change-invocation-string,0,0
 shellscript-nicolargo-glances-add-shebang,0,0
 shellscript-nomad-software-vend-huge-multi-line-strings-updated,0,0
-shellscript-nvbn-thefuck-repository-name-is-appropriate,2,2
+shellscript-nvbn-thefuck-repository-name-is-appropriate,0,0
 shellscript-nvm-sh-nvm-add,0,0
 shellscript-nvm-sh-nvm-add-command,2,2
 shellscript-nvm-sh-nvm-add-one-line,0,0
