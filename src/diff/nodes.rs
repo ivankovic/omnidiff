@@ -1111,6 +1111,11 @@ const JAVA_PRIMITIVE_TYPE_KINDS: &[&str] = &[
     "floating_point_type",
 ];
 
+/// A C/C++ built-in type and the keyword a `sized_type_specifier` holds: `int` -> `long`
+/// (`settings-example-c`) pairs the type with the keyword, and the specifier around it is
+/// inserted. Narrower than the type family the comment above rejects: no `type_identifier`.
+const C_SIZED_TYPE_KINDS: &[&str] = &["primitive_type", "long", "short", "signed", "unsigned"];
+
 /// `NULL` -> `nullptr` under the same `null` node (`c-freeciv-freeciv-null-to-nullptr`).
 const NULL_POINTER_KINDS: &[&str] = &["NULL", "nullptr"];
 
@@ -1265,6 +1270,7 @@ const ALL_OPERATOR_FAMILIES: &[&[&str]] = &[
     SHELL_STRING_BODY_KINDS,
     JAVA_PRIMITIVE_TYPE_KINDS,
     NULL_POINTER_KINDS,
+    C_SIZED_TYPE_KINDS,
     JAVA_VALUE_LITERAL_KINDS,
     YAML_SCALAR_KINDS,
     SQL_COMPARISON_OPS,
@@ -1344,6 +1350,7 @@ fn families_for_language(language: &Language) -> &'static [&'static [&'static st
             INCREMENT_OPS,
             MEMBER_ACCESS_OPS,
             NULL_POINTER_KINDS,
+            C_SIZED_TYPE_KINDS,
         ],
         Language::CPP => &[
             COMPARISON_OPS,
@@ -1355,6 +1362,7 @@ fn families_for_language(language: &Language) -> &'static [&'static [&'static st
             MEMBER_ACCESS_OPS,
             ACCESS_MODIFIERS,
             NULL_POINTER_KINDS,
+            C_SIZED_TYPE_KINDS,
         ],
         Language::Java => &[
             COMPARISON_OPS,

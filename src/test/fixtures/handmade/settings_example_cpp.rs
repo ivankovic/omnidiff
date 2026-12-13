@@ -23,11 +23,11 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 #[test]
 fn mapping() -> Result<()> {
     // The `,` of `make_pair(3, 4)` -> `{3, 4}` is deleted; a `<<` pairs with the wrong one of a
-    // lengthened chain (2); `int` -> `long` is a 1:2 group (2 visible + 2).
+    // lengthened chain (2); `int` -> `long` is a 1:2 group, its `sized_type_specifier` inserted.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-cpp",
-        7,
         5,
+        3,
     )
 }
 

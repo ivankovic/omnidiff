@@ -408,13 +408,34 @@ mod tests {
     fn a_renamed_variables_type_keyword_pairs_as_one_edit() {
         // settings-example-c / -java shape: `int first = area(r);` -> `long front = area(r);`.
         // The type slot is not a value slot, but the type is one edit, not a removal and an
-        // unrelated addition.
-        assert!(
-            replaced(
-                "int main(void) { int first = area(0); return first; }",
-                "int main(void) { long front = area(0); return front; }",
-                Language::C,
-            ) > 0
+        // unrelated addition. The tree edit distance pairs it already (`C_SIZED_TYPE_KINDS`), so
+        // this checks the pair, not which pass made it.
+        let before = Code::from_string(
+            "int main(void) { int first = area(0); return first; }",
+            &Language::C,
+        );
+        let after = Code::from_string(
+            "int main(void) { long front = area(0); return front; }",
+            &Language::C,
+        );
+        let diff = diff_code(&before, &after).ast.expect("ast diff");
+        let int = before.contents.find("int first").unwrap();
+        let long = after.contents.find("long").unwrap();
+        let node_at = |code: &Code, start: usize, kind: &str| {
+            let mut stack = vec![code.ast.as_ref().unwrap().root_node()];
+            while let Some(node) = stack.pop() {
+                if node.start_byte() == start && node.kind() == kind {
+                    return node.id();
+                }
+                let mut cursor = node.walk();
+                stack.extend(node.children(&mut cursor));
+            }
+            panic!("no {kind} at {start}");
+        };
+        assert_eq!(
+            diff.before_node_map
+                .get(&node_at(&before, int, "primitive_type")),
+            Some(&node_at(&after, long, "long"))
         );
     }
 
