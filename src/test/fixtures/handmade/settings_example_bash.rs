@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -37,5 +37,10 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("settings-example-bash")
+    // Invariant 5: before row 12 (`    count "$2"` deleted, indent 4 -> 2) leaves cols 2..4
+    // unpainted between the painted indent (0..2) and the painted `count` (4..9). Invariant 30
+    // demands exactly that split at a row start (changed indent painted from column 0,
+    // unchanged indent unpainted), so the two rules conflict on a re-indented deleted first
+    // token; the painting follows 30.
+    assert_ground_truth_invariants_with_known_violations("settings-example-bash", 1)
 }
