@@ -24,8 +24,8 @@ fn mapping() -> Result<()> {
     // Residual not yet examined.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "ruby-homebrew-brew-decent-amount-of-new-code-and-some-changes",
-        28,
-        21,
+        27,
+        20,
     )
 }
 

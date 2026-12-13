@@ -22,12 +22,11 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // `Map.of(..)` -> `new Person(..)` leaves `Map` deleted; the `,` of `List.of(3, 4)` ->
-    // `{3, 4}` is deleted.
+    // `Map.of(..)` -> `new Person(..)` leaves `Map` deleted.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-java",
-        2,
-        2,
+        1,
+        1,
     )
 }
 

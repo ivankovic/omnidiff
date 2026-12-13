@@ -69,6 +69,7 @@ pub(crate) mod solve_greedy_anchor_blocks;
 pub(crate) mod solve_hash_descent;
 pub(crate) mod solve_heritage_clause_growth;
 pub(crate) mod solve_identical_diagnostic_statements;
+pub(crate) mod solve_kept_separators;
 pub(crate) mod solve_keyed_swaps;
 pub(crate) mod solve_large_flat_subtrees;
 pub(crate) mod solve_leading_siblings;
@@ -498,6 +499,8 @@ impl<'code> PendingDiff<'code> {
         solve_replaced_atoms::solve(&ctx, &mut ast_diff);
         // After replaced atoms, which pairs whole values; this pairs what survives inside them.
         solve_surviving_values::solve(&ctx, &mut ast_diff);
+        // After surviving values, which pairs the values around the separator.
+        solve_kept_separators::solve(&ctx, &mut ast_diff);
         // After every leaf re-pairing, so the renames it reads as evidence are final.
         solve_consistent_renames::solve(&ctx, &mut ast_diff);
         // After every pass that can pair a leaf, so a statement it reads as removed is gone, and
@@ -996,6 +999,8 @@ pub enum ASTMappingReason {
     KeyedSwap,
     /// An identical piece moved back under its paired ancestor. See `solve_strayed_copies`.
     StrayedCopy,
+    /// The separator between two paired siblings. See `solve_kept_separators`.
+    KeptSeparator,
 }
 
 impl ASTMappingReason {
@@ -1035,6 +1040,7 @@ impl ASTMappingReason {
             ASTMappingReason::ConsistentRename => "ConsistentRename",
             ASTMappingReason::KeyedSwap => "KeyedSwap",
             ASTMappingReason::StrayedCopy => "StrayedCopy",
+            ASTMappingReason::KeptSeparator => "KeptSeparator",
         }
     }
 }
