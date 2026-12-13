@@ -2750,6 +2750,53 @@ fn a_names_middle_slides_onto_whole_words() {
     assert_eq!(slide_to_whole_words("nums", 3, 4), None);
 }
 
+/// A name replaced by one that shares only letters is renamed whole; a shared word, a respelling
+/// and a change of case keep their narrow reading.
+#[test]
+fn a_rename_sharing_only_letters_is_whole() {
+    let affixes = |a: &str, b: &str| {
+        let prefix = common_prefix_byte_len(a, b);
+        let suffix = common_suffix_byte_len(&a[prefix..], &b[prefix..]);
+        word_aligned_rename_affixes(a, b, prefix, suffix)
+    };
+    assert_eq!(affixes("largest", "biggest"), (0, 0));
+    assert_eq!(affixes("first", "front"), (0, 0));
+    assert_eq!(affixes("const", "let"), (0, 0));
+    assert_eq!(affixes("val", "var"), (0, 0));
+    assert_eq!(affixes("fooCount", "barCount"), (0, 5));
+    assert_eq!(affixes("minMiddleIndex", "maxMiddleIndex"), (1, 11));
+    assert_eq!(affixes("childs", "children"), (5, 0));
+    assert_eq!(affixes("Imaging", "imaging"), (0, 6));
+    assert_eq!(affixes("chromosomes", "getChromosomes"), (0, 10));
+    // One middle empty: not a replacement, left alone.
+    assert_eq!(affixes("options", "tee_options"), (0, 7));
+}
+
+/// Under `MINIMAL`, `largest` -> `biggest` paints each name whole.
+#[test]
+fn minimal_paints_a_rename_sharing_only_letters_whole() {
+    let before = Code::from_string("fn f() { g(largest); }\n", &crate::code::Language::Rust);
+    let after = Code::from_string("fn f() { g(biggest); }\n", &crate::code::Language::Rust);
+    let ast = crate::diff::diff_code(&before, &after);
+    let node_cache = crate::diff::NodeCache::build(&before, &after);
+    let text_diff = TextDiff::from_with_options(
+        &before,
+        &after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        RenderOptions::MINIMAL,
+    );
+    for side in [0, 1] {
+        let updates: Vec<_> = text_diff
+            .all(side)
+            .iter()
+            .filter(|r| r.operation == TextOperation::Update)
+            .map(|r| (r.source.start_column, r.source.end_column))
+            .collect();
+        assert_eq!(updates, vec![(11, 18)], "side {side}");
+    }
+}
+
 /// A changed operator is a renamed name too, so `%%` -> `%` stays one `Update`
 /// (`scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution`); content never is.
 #[test]

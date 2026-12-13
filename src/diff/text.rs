@@ -453,6 +453,66 @@ fn is_word_boundary(bytes: &[u8], at: usize) -> bool {
             && bytes.get(at + 1).is_some_and(u8::is_ascii_lowercase))
 }
 
+/// The common prefix and suffix of a name replaced by another (both middles non-empty), or none
+/// when the two share letters but no word ([`is_word_boundary`], or a digit or punctuation step):
+/// `largest` -> `biggest` shares `gest`, `first` -> `front` an `f` and a `t`, and the `Minimal`
+/// paintings mark each name whole (as `const` -> `let` and `val` -> `var`). A shared word keeps
+/// the letters around it too (`minMiddleIndex` -> `maxMiddleIndex` paints `in` and `ax`), and so
+/// does one word respelled. A name that only gained or lost letters (one middle empty) is left to
+/// [`slide_to_whole_words`].
+///
+/// Measured 2026-12-13 over the painted corpus: 27 fixtures better, 2 worse - `pos` -> `pt` and
+/// `PermanentFailure` -> `NonRetryable`, whose paintings keep one shared letter, as the
+/// settings examples' `pack` -> `person_new` and `title` -> `name` do not.
+fn word_aligned_rename_affixes(
+    a: &str,
+    b: &str,
+    prefix_len: usize,
+    suffix_len: usize,
+) -> (usize, usize) {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if prefix_len + suffix_len >= a.len().min(b.len()) {
+        return (prefix_len, suffix_len);
+    }
+    // One word respelled keeps its letters: a stem of three or more (`childs` -> `children`,
+    // `recieve` -> `receive`) or a change of case alone (`Imaging` -> `imaging`).
+    // So does a name that gained or lost a word and the case of the next (`chromosomes` ->
+    // `getChromosomes`).
+    let same = |(x, y): (&u8, &u8)| x.eq_ignore_ascii_case(y);
+    let stem = a.iter().zip(b).take_while(|&pair| same(pair)).count();
+    let tail = a
+        .iter()
+        .rev()
+        .zip(b.iter().rev())
+        .take_while(|&pair| same(pair))
+        .count();
+    if stem >= 3 || stem + tail >= a.len().min(b.len()) {
+        return (prefix_len, suffix_len);
+    }
+    let boundary = |text: &[u8], at: usize| {
+        is_word_boundary(text, at)
+            || text[at - 1].is_ascii_digit() != text[at].is_ascii_digit()
+            || !is_part_byte(text[at - 1])
+            || !is_part_byte(text[at])
+    };
+    let (mut word_prefix, mut word_suffix) = (prefix_len, suffix_len);
+    while word_prefix > 0 && !(boundary(a, word_prefix) && boundary(b, word_prefix)) {
+        word_prefix -= 1;
+    }
+    while word_suffix > 0
+        && !(boundary(a, a.len() - word_suffix) && boundary(b, b.len() - word_suffix))
+    {
+        word_suffix -= 1;
+    }
+    // Names that still share a whole word keep their letters around it too: `minMiddleIndex` ->
+    // `maxMiddleIndex` paints `in` and `ax`.
+    if word_prefix > 0 || word_suffix > 0 {
+        (prefix_len, suffix_len)
+    } else {
+        (0, 0)
+    }
+}
+
 /// How [`intra_node_update_ranges`] narrows a changed text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Narrowing {
@@ -565,6 +625,10 @@ fn intra_node_update_ranges(
     if narrowing == Narrowing::Parts {
         (prefix_len, suffix_len) =
             widened_to_whole_parts(source.text, destination.text, prefix_len, suffix_len);
+    }
+    if narrowing == Narrowing::Characters && renamed_name {
+        (prefix_len, suffix_len) =
+            word_aligned_rename_affixes(source.text, destination.text, prefix_len, suffix_len);
     }
     // A middle only one side has is an insertion or a deletion, which leads with its blank.
     let longer = if source.text.len() >= destination.text.len() {
