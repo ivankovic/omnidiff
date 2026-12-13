@@ -2903,6 +2903,35 @@ fn a_token_slid_inside_its_own_construct_is_not_moved_under_minimal() -> Result<
     Ok(())
 }
 
+/// `settings-example-java`: `List.of(3, 4)` -> `{3, 4}` keeps `3, 4` where it was in a wrapper
+/// replaced by another construct, so `MINIMAL` does not paint it moved.
+#[test]
+fn values_kept_in_a_replaced_wrapper_are_not_moved_under_minimal() -> Result<()> {
+    let (before, after) = &*crate::test::helper::handmade_test_code_pair("settings-example-java")?;
+    let ast = crate::diff::diff_code(before, after);
+    let node_cache = crate::diff::NodeCache::build(before, after);
+    let text_diff = TextDiff::from_with_options(
+        before,
+        after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        RenderOptions::MINIMAL,
+    );
+    let row = before
+        .contents
+        .lines()
+        .position(|line| line.contains("List.of(3, 4)"))
+        .unwrap();
+    assert!(
+        !text_diff
+            .all(0)
+            .iter()
+            .any(|r| r.operation == TextOperation::Move && r.source.start_row == row),
+        "`3, 4` painted moved"
+    );
+    Ok(())
+}
+
 /// A row rewritten around its one surviving fragment (`typescript-async-await`): `function
 /// fetchData(` is unique on both rows, but there is no common suffix, so it still paints `Move`.
 #[test]

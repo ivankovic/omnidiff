@@ -1381,7 +1381,8 @@ impl RangeWalk<'_> {
         let in_place_in_its_construct = !self.options.paint_displaced_moves
             && s_on_its_row.is_some()
             && d_on_its_row.is_some()
-            && self.parents_paired(node, destination_node)
+            && (self.parents_paired(node, destination_node)
+                || self.wrapper_replaced(node, destination_node))
             && !self.wrapped_anew(node, destination_node)
             && (d.start_row, d.start_column)
                 >= (
@@ -1449,6 +1450,66 @@ impl RangeWalk<'_> {
         self.diff
             .mapping_for_node(&parent.id())
             .is_some_and(|(mapped_id, _)| mapped_id == destination_parent.id())
+    }
+
+    /// Whether `node` and `destination_node` sit in a list rebracketed by another construct:
+    /// `List.of(3, 4)` -> `{3, 4}`, `make_pair(3, 4)` -> `{3, 4}`, `(3, 4)` -> `[3, 4]`
+    /// (`settings-example-java`, `-cpp`, `-csharp`). Both parents are unpaired and of different
+    /// kinds, hold the same two or more named children paired pairwise in order, and the nearest
+    /// paired ancestors above them are paired with each other (`List.of(..)` is two unpaired
+    /// levels). Not one kind on both sides: `gen.writeObject(_value)` ->
+    /// `ctxt.defaultSerializeValue(_value, gen)` is a call rewritten around its argument
+    /// (`java-defects4j-jacksondatabind-97-pojonode`). Not one value kept alone: `numbers[0]` ->
+    /// `max(numbers)` (`python-refactoring`) and `typeof payload` -> `isObject(payload)`
+    /// (`javascript-axios-axios-real-small-change`) rewrite an expression around it, which
+    /// paintings mark moved.
+    fn wrapper_replaced(&self, node: Node, destination_node: Node) -> bool {
+        let (Some(parent), Some(destination_parent)) = (node.parent(), destination_node.parent())
+        else {
+            return false;
+        };
+        let unpaired = |id: usize| {
+            self.diff
+                .mapping_for_node(&id)
+                .is_none_or(|(mapped_id, _)| mapped_id == 0)
+        };
+        // The list survives whole: two or more named children, paired pairwise in order.
+        let (mut cursor, mut destination_cursor) = (parent.walk(), destination_parent.walk());
+        let items: Vec<Node> = parent.named_children(&mut cursor).collect();
+        let destination_items: Vec<Node> = destination_parent
+            .named_children(&mut destination_cursor)
+            .collect();
+        let contents_kept = items.len() >= 2
+            && items.len() == destination_items.len()
+            && items
+                .iter()
+                .zip(&destination_items)
+                .all(|(item, destination_item)| {
+                    self.diff
+                        .mapping_for_node(&item.id())
+                        .is_some_and(|(mapped_id, _)| mapped_id == destination_item.id())
+                });
+        // The nearest paired ancestor, every node between it and `node` unpaired.
+        let anchor = |start: Node<'_>| {
+            let mut current = start;
+            loop {
+                if !unpaired(current.id()) {
+                    return Some(current.id());
+                }
+                current = current.parent()?;
+            }
+        };
+        contents_kept
+            && parent.kind() != destination_parent.kind()
+            && unpaired(parent.id())
+            && unpaired(destination_parent.id())
+            && anchor(parent)
+                .zip(anchor(destination_parent))
+                .is_some_and(|(a, b)| {
+                    self.diff
+                        .mapping_for_node(&a)
+                        .is_some_and(|(mapped_id, _)| mapped_id == b)
+                })
     }
 
     /// Whether a sibling before `node` on its row is deleted or inserted: the row was rewritten
