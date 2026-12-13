@@ -1359,8 +1359,56 @@ impl RangeWalk<'_> {
                 d_on_its_row.as_ref().unwrap_or(&d),
                 !self.options.paint_displaced_moves,
             );
+        // Under `MINIMAL`, a single-row node structurally in place is not a `Move`, whatever slid
+        // it: still a child of its partner's parent, in sequence after the anchor, not wrapped
+        // into a new statement or block ([`Self::wrapped_anew`]), and not on a row re-indented
+        // whole ([`row_reindented`]) or a minified one. A renamed declarator before it (`int
+        // first = area(..)` -> `long front = area(..)`) and arguments or a body joined onto one row
+        // (`pack(\n name,\n);` -> `person_new(name, age);`) leave it where it was. A row's first
+        // token on both sides is left to the reindent tests below, and on one side only when the
+        // other row is not rewritten in front of it
+        // ([`Self::preceded_on_its_row_by_a_removed_sibling`]). Not under `EXTENDED`, whose
+        // paintings mark such displaced nodes moved: there the rule measured 93 fixtures better
+        // and 163 worse. Under `MINIMAL`, 2026-12-13: 96 better, 13 worse, 37 more fixtures
+        // painted exactly; the worse are a rewritten `if` condition and calls restructured
+        // around a kept fragment, which their paintings mark moved.
+        let starts_its_row = |text: &SourceText, range: &TextRange| {
+            text.row(range.start_row)
+                .and_then(|row| row.get(..range.start_column))
+                .is_some_and(|head| head.trim().is_empty())
+        };
+        let in_place_in_its_construct = !self.options.paint_displaced_moves
+            && s_on_its_row.is_some()
+            && d_on_its_row.is_some()
+            && self.parents_paired(node, destination_node)
+            && !self.wrapped_anew(node, destination_node)
+            && (d.start_row, d.start_column)
+                >= (
+                    self.last_non_move_range.start_row,
+                    self.last_non_move_range.start_column,
+                )
+            && match (
+                starts_its_row(&self.source_text, &s),
+                starts_its_row(&self.destination_text, &d),
+            ) {
+                (true, true) => false,
+                (true, false) => !self.preceded_on_its_row_by_a_removed_sibling(destination_node),
+                (false, true) => !self.preceded_on_its_row_by_a_removed_sibling(node),
+                (false, false) => true,
+            }
+            && !row_reindented(
+                self.source_text.row(s.start_row).unwrap_or_default(),
+                self.destination_text.row(d.start_row).unwrap_or_default(),
+            )
+            && [
+                self.source_text.row(s.start_row),
+                self.destination_text.row(d.start_row),
+            ]
+            .iter()
+            .all(|row| row.unwrap_or_default().len() <= MAX_ROW_FOR_IN_PLACE_READING);
         let column_shift_is_meaningful = s.start_column != d.start_column
             && !shifted_within_its_own_line
+            && !in_place_in_its_construct
             && (!shifted_by_an_edit_beside_it
                 || (self.options.paint_displaced_moves && self.opening_bracket_moved(node)));
         // These reasons are verified pure reindents (see their solvers). Trusted by reason only:
@@ -1400,6 +1448,58 @@ impl RangeWalk<'_> {
         self.diff
             .mapping_for_node(&parent.id())
             .is_some_and(|(mapped_id, _)| mapped_id == destination_parent.id())
+    }
+
+    /// Whether a sibling before `node` on its row is deleted or inserted: the row was rewritten
+    /// in front of it (`function fetchData(` -> `async function fetchData()`,
+    /// `typescript-async-await`), rather than joined to the rows before it (`{\n return x;\n}` ->
+    /// `{ return x; }`).
+    fn preceded_on_its_row_by_a_removed_sibling(&self, node: Node) -> bool {
+        let row = node.start_position().row;
+        let mut sibling = node.prev_sibling();
+        while let Some(current) = sibling {
+            if current.end_position().row < row {
+                return false;
+            }
+            if !self
+                .diff
+                .mapping_for_node(&current.id())
+                .is_some_and(|(mapped, _)| mapped != 0)
+            {
+                return true;
+            }
+            sibling = current.prev_sibling();
+        }
+        false
+    }
+
+    /// Whether the after side of the pair `node`/`destination_node` sits inside a construct the
+    /// after file inserted that opens its own row: it was wrapped into a new statement or block,
+    /// as into a new `if` (`java-defects4j-jacksondatabind-10-anygetterwriter`), and moved with
+    /// it. An inserted expression around it (`Map.of(..)` -> `new Person(..)`) does not count.
+    fn wrapped_anew(&self, node: Node, destination_node: Node) -> bool {
+        let (mut ancestor, text) = if self.source_is_before {
+            (destination_node.parent(), &self.destination_text)
+        } else {
+            (node.parent(), &self.source_text)
+        };
+        while let Some(current) = ancestor {
+            let start = current.start_position();
+            let opens_its_row = text
+                .row(start.row)
+                .and_then(|row| row.get(..start.column))
+                .is_some_and(|head| head.trim().is_empty());
+            if opens_its_row
+                && !self
+                    .diff
+                    .mapping_for_node(&current.id())
+                    .is_some_and(|(mapped, _)| mapped != 0)
+            {
+                return true;
+            }
+            ancestor = current.parent();
+        }
+        false
     }
 
     /// Whether `node` is a closing bracket whose opening bracket, the nearest earlier sibling of
@@ -1712,6 +1812,21 @@ fn later_rows_read_the_same(
             source_row == destination_row
         }
     })
+}
+
+/// The widest row the structural in-place reading in [`RangeWalk::identical_or_move`] trusts. A
+/// minified or one-line stylesheet reflowed against its expanded form is painted moved
+/// (`css-wordpress-wordpress-minified`, `css-wordpress-wordpress-one-line-to-multi-line`): the
+/// reflow, not an edit beside it, is the change there.
+const MAX_ROW_FOR_IN_PLACE_READING: usize = 120;
+
+/// True if two rows open on the same text but are indented differently: one row moved into or
+/// out of a construct, and everything on it moved with it (`python-api-change`'s call wrapped in
+/// a `try:`). Rows that open differently were joined or split instead.
+fn row_reindented(source_row: &str, destination_row: &str) -> bool {
+    let indentation = |row: &str| row.len() - row.trim_start().len();
+    indentation(source_row) != indentation(destination_row)
+        && rows_share_a_head(source_row.trim_start(), destination_row.trim_start())
 }
 
 /// True if two rows open on the same text past their indentation.

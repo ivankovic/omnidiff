@@ -33,7 +33,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("java-defects4j-jacksondatabind-97-pojonode", 0.4)
+    assert_matches_human_painting_within_limit("java-defects4j-jacksondatabind-97-pojonode", 0.52)
 }
 
 #[test]

@@ -2876,6 +2876,33 @@ fn paint_displaced_moves_gates_a_node_between_two_edits_on_its_own_row() {
     );
 }
 
+/// `settings-example-go` under `MINIMAL`: `func (s Shelf) Label() string {\n\treturn ..\n}` ->
+/// `func (s Shelf) Name() string { return .. }` joins a body onto its signature's row, and
+/// `largest := slices.Max(pair[:])` -> `heaviest := slices.Max(pair)` renames what precedes a
+/// call. Every token stays a child of its partner's parent, in order, so none is a `Move`.
+#[test]
+fn a_token_slid_inside_its_own_construct_is_not_moved_under_minimal() -> Result<()> {
+    let (before, after) = &*crate::test::helper::handmade_test_code_pair("settings-example-go")?;
+    let ast = crate::diff::diff_code(before, after);
+    let node_cache = crate::diff::NodeCache::build(before, after);
+    let text_diff = TextDiff::from_with_options(
+        before,
+        after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        RenderOptions::MINIMAL,
+    );
+    let moved_on = |row: usize| {
+        text_diff
+            .all(0)
+            .iter()
+            .any(|r| r.operation == TextOperation::Move && r.source.start_row == row)
+    };
+    assert!(!moved_on(13), "`() string {{` joined by its body");
+    assert!(!moved_on(14), "`return` joined onto the signature's row");
+    Ok(())
+}
+
 /// A row rewritten around its one surviving fragment (`typescript-async-await`): `function
 /// fetchData(` is unique on both rows, but there is no common suffix, so it still paints `Move`.
 #[test]
