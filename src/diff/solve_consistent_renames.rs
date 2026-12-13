@@ -111,7 +111,35 @@ fn leaf_texts(meta: &ASTMetadata) -> FxHashSet<&str> {
         .collect()
 }
 
-/// The unpaired leaves of `kind` reading `text` in `root`'s subtree.
+/// Kotlin's `$name` in a string template: the grammar reads it as two `string_content` leaves,
+/// `$` and the name, so a use of a variable there is not an `identifier` (`settings-example-
+/// kotlin`: `println(largest)` -> `println("${shapes.size} $biggest")`).
+fn is_template_name(meta: &ASTMetadata, id: usize) -> bool {
+    let Some(info) = meta.node_info.get(&id) else {
+        return false;
+    };
+    if info.kind != "string_content" {
+        return false;
+    }
+    let Some(siblings) = meta
+        .node_to_parent
+        .get(&id)
+        .and_then(|parent| meta.node_info.get(parent))
+        .map(|parent| &parent.children)
+    else {
+        return false;
+    };
+    let Some(position) = siblings.iter().position(|&sibling| sibling == id) else {
+        return false;
+    };
+    position
+        .checked_sub(1)
+        .and_then(|previous| meta.node_info.get(&siblings[previous]))
+        .is_some_and(|previous| previous.kind == "string_content" && previous.text == "$")
+}
+
+/// The unpaired leaves of `kind` (or a Kotlin template's name, see [`is_template_name`]) reading
+/// `text` in `root`'s subtree.
 fn unpaired_leaves(
     meta: &ASTMetadata,
     map: &FxHashMap<usize, usize>,
@@ -126,7 +154,7 @@ fn unpaired_leaves(
             continue;
         };
         if info.children.is_empty() {
-            if info.kind == kind
+            if (info.kind == kind || (kind == "identifier" && is_template_name(meta, id)))
                 && info.text == text
                 && map.get(&id).is_none_or(|&partner| partner == 0)
             {
@@ -252,11 +280,16 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
             None => diff.remove_delete_mapping(leaf),
         }
         diff.remove_insert_mapping(candidate);
-        diff.add_mapping(
-            leaf,
-            candidate,
-            ASTMapping::updated(ASTMappingReason::ConsistentRename),
-        );
+        // `HumanOperation` convention, as `classify_match`: across kinds (a Kotlin template's
+        // `string_content`) the pair is `MatchButNotIdentical`.
+        let same_kind = before.node_info.get(&leaf).map(|i| &i.kind)
+            == after.node_info.get(&candidate).map(|i| &i.kind);
+        let mapping = if same_kind {
+            ASTMapping::updated(ASTMappingReason::ConsistentRename)
+        } else {
+            ASTMapping::matched_not_identical(ASTMappingReason::ConsistentRename)
+        };
+        diff.add_mapping(leaf, candidate, mapping);
     }
 }
 
@@ -302,6 +335,26 @@ mod tests {
         {
             assert_eq!(diff.before_node_map.get(&old), Some(&new));
         }
+    }
+
+    /// `settings-example-kotlin`, minimized: the use moves into a string template, where the
+    /// grammar reads `$biggest` as `string_content`.
+    #[test]
+    fn a_use_follows_its_rename_into_a_kotlin_template() {
+        let before = Code::from_string(
+            "fun f(xs: List<Int>) {\n    val largest = xs.max()\n    println(largest)\n}\n",
+            &Language::Kotlin,
+        );
+        let after = Code::from_string(
+            "fun f(xs: List<Int>) {\n    var biggest = xs.max()\n    println(\"${xs.size} $biggest\")\n}\n",
+            &Language::Kotlin,
+        );
+        let diff = diff_code(&before, &after).ast.unwrap();
+        let olds = leaves(&before, "largest");
+        let news = leaves(&after, "biggest");
+        assert_eq!((olds.len(), news.len()), (2, 2));
+        assert_eq!(diff.before_node_map.get(&olds[1]), Some(&news[1]));
+        assert!(diff.is_valid(&before, &crate::diff::NodeCache::build(&before, &after)));
     }
 
     /// A name whose other leaves are renamed to two different names is not renamed consistently,

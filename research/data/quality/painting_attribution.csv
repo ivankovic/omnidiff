@@ -2400,8 +2400,8 @@ settings-example-javascript,extended,1622,131,116,15,2,0
 settings-example-javascript,minimal,1622,23,18,5,2,0
 settings-example-json,extended,1068,79,79,0,2,0
 settings-example-json,minimal,1068,18,18,0,2,0
-settings-example-kotlin,extended,1382,56,42,14,2,0
-settings-example-kotlin,minimal,1382,53,43,14,2,0
+settings-example-kotlin,extended,1382,42,42,0,2,0
+settings-example-kotlin,minimal,1382,43,43,0,2,0
 settings-example-perl,extended,1641,85,78,7,2,0
 settings-example-perl,minimal,1641,37,30,7,2,0
 settings-example-php,extended,1609,32,32,0,2,0

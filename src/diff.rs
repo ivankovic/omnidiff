@@ -640,11 +640,16 @@ impl ASTDiff {
 
             let before_node = before_node.unwrap();
             let after_node = after_node.unwrap();
-            // A value replaced in place pairs across kinds on purpose (`FLAG` becoming `0`); the
-            // kind rule guards the tree edit distance's relabelling, not that judgement.
+            // A value replaced in place pairs across kinds on purpose (`FLAG` becoming `0`), as do
+            // a renamed variable's use in a Kotlin string template (`string_content`) and a
+            // factory's receiver and its constructor's type; the kind rule guards the tree edit
+            // distance's relabelling, not those judgements.
             let replaced_atom = matches!(
                 self.mapping[&(*before_id, *after_id)].reason,
-                ASTMappingReason::ReplacedAtom | ASTMappingReason::SurvivingValue
+                ASTMappingReason::ReplacedAtom
+                    | ASTMappingReason::SurvivingValue
+                    | ASTMappingReason::ConsistentRename
+                    | ASTMappingReason::FactoryConstructor
             );
             if before_node.kind() != after_node.kind()
                 && !replaced_atom
