@@ -69,6 +69,7 @@ pub(crate) mod solve_greedy_anchor_blocks;
 pub(crate) mod solve_hash_descent;
 pub(crate) mod solve_heritage_clause_growth;
 pub(crate) mod solve_identical_diagnostic_statements;
+pub(crate) mod solve_keyed_swaps;
 pub(crate) mod solve_large_flat_subtrees;
 pub(crate) mod solve_leading_siblings;
 pub(crate) mod solve_leaf_neighbour_agreement;
@@ -474,6 +475,9 @@ impl<'code> PendingDiff<'code> {
         // After stray renames, so only a rename that stayed under its paired parent is re-read
         // as a leaf that changed places.
         solve_permuted_leaves::solve(&ctx, &mut ast_diff);
+        // After permuted leaves, which re-pairs renamed leaves by text; this re-pairs whole keyed
+        // entries that swapped and changed.
+        solve_keyed_swaps::solve(&ctx, &mut ast_diff);
         // After every pass that can pair an import, the fallback above all.
         solve_unrelated_imports::solve(&ctx, &mut ast_diff);
         // Beside stray renames and for the same reason: after every pass that can pair a leaf.
@@ -982,6 +986,8 @@ pub enum ASTMappingReason {
     /// A use of a variable renamed consistently elsewhere, paired with the new name in its
     /// statement's partner. See `solve_consistent_renames`.
     ConsistentRename,
+    /// One of two keyed entries that swapped places, re-paired by key. See `solve_keyed_swaps`.
+    KeyedSwap,
 }
 
 impl ASTMappingReason {
@@ -1019,6 +1025,7 @@ impl ASTMappingReason {
             ASTMappingReason::ReorderedSequence => "Reordered",
             ASTMappingReason::SurvivingValue => "SurvivingValue",
             ASTMappingReason::ConsistentRename => "ConsistentRename",
+            ASTMappingReason::KeyedSwap => "KeyedSwap",
         }
     }
 }
