@@ -143,6 +143,20 @@ mod settings_example_css;
 #[cfg(test)]
 mod settings_example_go;
 #[cfg(test)]
+mod settings_example_html;
+#[cfg(test)]
+mod settings_example_java;
+#[cfg(test)]
+mod settings_example_javascript;
+#[cfg(test)]
+mod settings_example_json;
+#[cfg(test)]
+mod settings_example_kotlin;
+#[cfg(test)]
+mod settings_example_perl;
+#[cfg(test)]
+mod settings_example_python;
+#[cfg(test)]
 mod settings_example_text;
 #[cfg(test)]
 mod typescript_add_error_handling;
