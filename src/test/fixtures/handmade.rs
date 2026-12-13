@@ -155,6 +155,8 @@ mod settings_example_kotlin;
 #[cfg(test)]
 mod settings_example_perl;
 #[cfg(test)]
+mod settings_example_php;
+#[cfg(test)]
 mod settings_example_python;
 #[cfg(test)]
 mod settings_example_text;

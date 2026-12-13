@@ -1310,7 +1310,7 @@ settings-example-json,src/test/data/diffs/handmade/settings-example-json,handmad
 settings-example-kotlin,src/test/data/diffs/handmade/settings-example-kotlin,handmade,Kotlin,,,,,29,246,33,324,0,0,0.000,minimal+extended,Extended|Minimal
 settings-example-lua,src/test/data/diffs/handmade/settings-example-lua,handmade,LUA,,,,,43,322,45,372,694,0,0.000,none,
 settings-example-perl,src/test/data/diffs/handmade/settings-example-perl,handmade,Perl,,,,,36,356,41,418,0,0,0.000,minimal+extended,Extended|Minimal
-settings-example-php,src/test/data/diffs/handmade/settings-example-php,handmade,PHP,,,,,38,297,45,387,684,0,0.000,none,
+settings-example-php,src/test/data/diffs/handmade/settings-example-php,handmade,PHP,,,,,38,297,45,387,0,0,0.000,minimal+extended,Extended|Minimal
 settings-example-python,src/test/data/diffs/handmade/settings-example-python,handmade,Python,,,,,42,329,46,377,0,0,0.000,minimal+extended,Extended|Minimal
 settings-example-r,src/test/data/diffs/handmade/settings-example-r,handmade,R,,,,,34,253,38,352,605,0,0.000,none,
 settings-example-ruby,src/test/data/diffs/handmade/settings-example-ruby,handmade,Ruby,,,,,44,219,46,260,479,0,0.000,none,
