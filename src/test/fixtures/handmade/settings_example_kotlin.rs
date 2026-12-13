@@ -22,7 +22,8 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // Recorded as found, not examined.
+    // `println(largest)` -> `println("${shapes.size} $biggest")`: the human pairs the
+    // identifier with the string template's `string_content`.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-kotlin",
         1,
@@ -32,7 +33,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-kotlin", 5.5)
+    assert_matches_human_painting_within_limit("settings-example-kotlin", 4.06)
 }
 
 #[test]

@@ -22,17 +22,18 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // Recorded as found, not examined.
+    // `Tuple.Create(..)` -> `new Person(..)` leaves `Tuple` deleted where the human pairs it with
+    // `Person`; `var` -> `int[]` leaves `var` deleted where the human pairs it with `int`.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-csharp",
-        3,
-        3,
+        2,
+        2,
     )
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-csharp", 11.6)
+    assert_matches_human_painting_within_limit("settings-example-csharp", 7.92)
 }
 
 #[test]

@@ -22,7 +22,7 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // Recorded as found, not examined.
+    // `sequence_expression` nesting of `echo a, b, c` paired at another depth (invisible only).
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-php",
         2,
@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-php", 4.67)
+    assert_matches_human_painting_within_limit("settings-example-php", 1.99)
 }
 
 #[test]

@@ -22,17 +22,19 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // Recorded as found, not examined.
+    // `new Rectangle(1, 1)` inserted before a look-alike `new Rectangle(size.get(0), ..)` takes
+    // its pairing by position (11 visible + 2); `Map.of(..)` -> `new Person(..)` leaves `Map`
+    // deleted; the `,` of `List.of(3, 4)` -> `{3, 4}` is deleted.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-java",
-        1,
-        1,
+        15,
+        13,
     )
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-java", 8.91)
+    assert_matches_human_painting_within_limit("settings-example-java", 6.16)
 }
 
 #[test]

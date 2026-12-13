@@ -22,17 +22,18 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // Recorded as found, not examined.
+    // The `,` of `make_pair(3, 4)` -> `{3, 4}` is deleted; a `<<` pairs with the wrong one of a
+    // lengthened chain (2); `int` -> `long` is a 1:2 group (2 visible + 2).
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-cpp",
-        2,
-        1,
+        7,
+        5,
     )
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-cpp", 7.33)
+    assert_matches_human_painting_within_limit("settings-example-cpp", 5.82)
 }
 
 #[test]

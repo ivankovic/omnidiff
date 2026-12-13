@@ -22,7 +22,7 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // Recorded as found, not examined.
+    // A 1:2 group of `varname`s the tree edit distance pairs one to one.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-perl",
         1,
@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-perl", 5.92)
+    assert_matches_human_painting_within_limit("settings-example-perl", 5.18)
 }
 
 #[test]

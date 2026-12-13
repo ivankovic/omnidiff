@@ -22,17 +22,19 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // Recorded as found, not examined.
+    // The human mapping records five changed values `identical` (`16px` -> `24px`, `6px` -> `12px`,
+    // `#444` -> `#333`, `2px` -> `4px`, `8px` -> `12px`) and their `color_value`'s declaration;
+    // omnidiff's `MatchButNotIdentical` is right there.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-css",
-        2,
-        2,
+        6,
+        5,
     )
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-css", 17.92)
+    assert_matches_human_painting_within_limit("settings-example-css", 16.23)
 }
 
 #[test]
