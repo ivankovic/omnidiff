@@ -86,6 +86,7 @@ pub(crate) mod solve_sibling_terminators;
 pub(crate) mod solve_statement_shells;
 pub(crate) mod solve_stray_renames;
 pub(crate) mod solve_stray_terminators;
+pub(crate) mod solve_strayed_copies;
 pub(crate) mod solve_surviving_values;
 pub(crate) mod solve_syntax_aware_matching;
 pub(crate) mod solve_unique_type_matching;
@@ -474,6 +475,8 @@ impl<'code> PendingDiff<'code> {
         // before phase 10, which records the delete and insert.
         // First, so the passes after it re-read the element it re-pairs.
         solve_lookalike_siblings::solve(&ctx, &mut ast_diff);
+        // Beside look-alike siblings: both move a pairing back under its paired ancestor.
+        solve_strayed_copies::solve(&ctx, &mut ast_diff);
         solve_stray_renames::solve(&ctx, &mut ast_diff);
         // After stray renames, so only a rename that stayed under its paired parent is re-read
         // as a leaf that changed places.
@@ -991,6 +994,8 @@ pub enum ASTMappingReason {
     ConsistentRename,
     /// One of two keyed entries that swapped places, re-paired by key. See `solve_keyed_swaps`.
     KeyedSwap,
+    /// An identical piece moved back under its paired ancestor. See `solve_strayed_copies`.
+    StrayedCopy,
 }
 
 impl ASTMappingReason {
@@ -1029,6 +1034,7 @@ impl ASTMappingReason {
             ASTMappingReason::SurvivingValue => "SurvivingValue",
             ASTMappingReason::ConsistentRename => "ConsistentRename",
             ASTMappingReason::KeyedSwap => "KeyedSwap",
+            ASTMappingReason::StrayedCopy => "StrayedCopy",
         }
     }
 }

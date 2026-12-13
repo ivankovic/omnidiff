@@ -22,13 +22,12 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // A new prototype's `struct shape` paired with the old one by identical hash (4 visible + 2);
     // `int width = 3, height = 4;` -> `int size[] = {3, 4};` is a 2:1 group (4 visible + 3); `int` ->
     // `long` is a 1:2 group; `int` pairs with `long`, the `sized_type_specifier` stays inserted.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-c",
-        14,
         8,
+        4,
     )
 }
 
