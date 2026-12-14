@@ -571,13 +571,32 @@ fn extended_returns_every_range_unchanged() {
 #[test]
 fn minimal_drops_a_standalone_bracket_but_keeps_its_neighbour() {
     let source = "foo(bar);\n";
-    // `(` alone, then `bar`.
-    let ranges = vec![changed(0, 3, 4), changed(0, 4, 7)];
+    // `(` alone, shifted, then `bar`. A lone bracket `Update` is a bracket swapped, which
+    // `minimal_keeps_a_swapped_bracket` covers.
+    let shifted = RangeMatch {
+        operation: TextOperation::Move,
+        ..changed(0, 3, 4)
+    };
+    let ranges = vec![shifted, changed(0, 4, 7)];
 
     let minimal = ranges_for_options(&ranges, source, RenderOptions::MINIMAL);
 
     assert_eq!(minimal.len(), 1, "got {minimal:?}");
     assert_eq!(minimal[0].source, text_range_on(0, 4, 7));
+}
+
+/// `(3, 4)` -> `[3, 4]`: the bracket is the edit, so `Minimal` keeps it (`settings-example-rust`);
+/// half of a doubled bracket (`]` -> `]]`) is not a swap.
+#[test]
+fn minimal_keeps_a_swapped_bracket() {
+    let minimal = ranges_for_options(
+        &[changed(0, 8, 9)],
+        "let s = (3, 4);\n",
+        RenderOptions::MINIMAL,
+    );
+    assert_eq!(minimal.len(), 1, "got {minimal:?}");
+    let doubled = ranges_for_options(&[changed(0, 9, 10)], "[[ -n x ]]\n", RenderOptions::MINIMAL);
+    assert!(doubled.is_empty(), "got {doubled:?}");
 }
 
 /// A bracket *inside* a larger range is not a standalone bracket - only whole ranges are

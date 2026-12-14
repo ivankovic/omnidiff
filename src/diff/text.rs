@@ -589,6 +589,83 @@ fn widened_to_whole_parts(
     (prefix_len, suffix_len)
 }
 
+/// [`intra_node_update_ranges`] for a one-row text edited in two or more places
+/// ([`plain_text_diff::content_edit_segments`]): `"{label}: {total} square units"` ->
+/// `"{label}: {total_area} square metres"` adds `_area` and replaces `units`, with `} square `
+/// kept between them (`settings-example-rust`). Each changed stretch is narrowed as a lone
+/// middle is: to its differing characters, a word that shares only letters with its replacement
+/// whole ([`word_aligned_rename_affixes`]), or to whole parts under
+/// [`RenderOptions::whole_word_updates`]; a middle one side lacks is added or removed text.
+fn segmented_update_ranges(
+    last_non_move_range: &mut TextRange,
+    source: &TextSpan,
+    destination: &TextSpan,
+    source_is_before: bool,
+    narrowing: Narrowing,
+    segments: Vec<(std::ops::Range<usize>, std::ops::Range<usize>, bool)>,
+) -> Vec<RangeMatch> {
+    let span = |side: &TextSpan, range: std::ops::Range<usize>| {
+        text_range_from_points(
+            point_at_byte_offset(side.text, side.start, range.start),
+            point_at_byte_offset(side.text, side.start, range.end),
+            side.columns,
+        )
+    };
+    let identical = |s: std::ops::Range<usize>, d: std::ops::Range<usize>| RangeMatch {
+        source: span(source, s),
+        destination: span(destination, d),
+        operation: TextOperation::Identical,
+    };
+    let mut result = Vec::new();
+    for (before_range, after_range, kept) in segments {
+        let (s, d) = if source_is_before {
+            (before_range, after_range)
+        } else {
+            (after_range, before_range)
+        };
+        if kept {
+            result.push(identical(s, d));
+            continue;
+        }
+        let (old, new) = (&source.text[s.clone()], &destination.text[d.clone()]);
+        let (mut prefix, mut suffix) = (0, 0);
+        if !old.is_empty() && !new.is_empty() {
+            prefix = common_prefix_byte_len(old, new);
+            suffix = common_suffix_byte_len(&old[prefix..], &new[prefix..]);
+            (prefix, suffix) = match narrowing {
+                Narrowing::Parts => widened_to_whole_parts(old, new, prefix, suffix),
+                _ => word_aligned_rename_affixes(old, new, prefix, suffix),
+            };
+        }
+        if prefix > 0 {
+            result.push(identical(
+                s.start..s.start + prefix,
+                d.start..d.start + prefix,
+            ));
+        }
+        let (s_middle, d_middle) = (
+            s.start + prefix..s.end - suffix,
+            d.start + prefix..d.end - suffix,
+        );
+        let operation = match (s_middle.is_empty(), d_middle.is_empty(), source_is_before) {
+            (true, _, true) | (_, true, false) => TextOperation::Insert,
+            (true, _, false) | (_, true, true) => TextOperation::Delete,
+            _ => TextOperation::Update,
+        };
+        if !s_middle.is_empty() || !d_middle.is_empty() {
+            result.push(advance_and_build_range_with_source(
+                last_non_move_range,
+                span(source, s_middle),
+                operation,
+            ));
+        }
+        if suffix > 0 {
+            result.push(identical(s.end - suffix..s.end, d.end - suffix..d.end));
+        }
+    }
+    result
+}
+
 /// Splits a changed node's own text into an `Identical` common prefix, a changed middle, and an
 /// `Identical` common suffix, so a small edit inside a long string or name paints only what
 /// changed. One whole-span `Update` when there is no common affix or `whole_pair_updates` is set.
@@ -620,6 +697,23 @@ fn intra_node_update_ranges(
     renamed_name: bool,
     narrowing: Narrowing,
 ) -> Vec<RangeMatch> {
+    if !renamed_name && narrowing != Narrowing::Whole {
+        let (before_text, after_text) = if source_is_before {
+            (source.text, destination.text)
+        } else {
+            (destination.text, source.text)
+        };
+        if let Some(segments) = plain_text_diff::content_edit_segments(before_text, after_text) {
+            return segmented_update_ranges(
+                last_non_move_range,
+                &source,
+                &destination,
+                source_is_before,
+                narrowing,
+                segments,
+            );
+        }
+    }
     let mut prefix_len = common_prefix_byte_len(source.text, destination.text);
     let mut suffix_len =
         common_suffix_byte_len(&source.text[prefix_len..], &destination.text[prefix_len..]);
@@ -1464,7 +1558,8 @@ impl<'a> RangeWalk<'a> {
                 self.destination_text.row(d.start_row).unwrap_or_default(),
             )
             && (self.parents_paired(node, destination_node)
-                || self.wrapper_replaced(node, destination_node))
+                || self.wrapper_replaced(node, destination_node)
+                || self.bracketed_in_place(node, destination_node))
             && !self.wrapped_anew(node, destination_node)
             && match (
                 starts_its_row(&self.source_text, &s),
@@ -1524,6 +1619,48 @@ impl<'a> RangeWalk<'a> {
         self.diff
             .mapping_for_node(&parent.id())
             .is_some_and(|(mapped_id, _)| mapped_id == destination_parent.id())
+    }
+
+    /// Whether one of `node` and `destination_node` gained or lost a bracket group of its own
+    /// on one row, right inside its partner's parent: `size.1` -> `size[1]` in a macro's token
+    /// tree (`settings-example-rust`), where the `1` moved into a new `[1]` but stayed where it
+    /// was in the construct around it.
+    fn bracketed_in_place(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        let unpaired = |id: usize| {
+            self.diff
+                .mapping_for_node(&id)
+                .is_none_or(|(mapped_id, _)| mapped_id == 0)
+        };
+        let paired_with = |a: usize, b: usize| {
+            self.diff
+                .mapping_for_node(&a)
+                .is_some_and(|(mapped_id, _)| mapped_id == b)
+        };
+        let group = |wrapper: Node| {
+            wrapper.start_position().row == wrapper.end_position().row
+                && wrapper
+                    .child(0)
+                    .is_some_and(|open| matches!(open.kind(), "(" | "[" | "{"))
+        };
+        let (Some(parent), Some(destination_parent)) = (
+            self.parent(WalkSide::Source, node),
+            self.parent(WalkSide::Destination, destination_node),
+        ) else {
+            return false;
+        };
+        let wrapped = |wrapper: Node<'a>, side: WalkSide, other_parent: Node<'a>| {
+            unpaired(wrapper.id())
+                && group(wrapper)
+                && self.parent(side, wrapper).is_some_and(|outer| {
+                    if matches!(side, WalkSide::Source) {
+                        paired_with(outer.id(), other_parent.id())
+                    } else {
+                        paired_with(other_parent.id(), outer.id())
+                    }
+                })
+        };
+        wrapped(destination_parent, WalkSide::Destination, parent)
+            || wrapped(parent, WalkSide::Source, destination_parent)
     }
 
     /// Whether `node` and `destination_node` sit in a list rebracketed by another construct:

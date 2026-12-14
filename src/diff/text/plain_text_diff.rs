@@ -597,14 +597,52 @@ fn row_segments(before: &str, after: &str) -> Vec<RowSegment> {
         let spelled: Vec<&str> = tokens.iter().map(|&(from, to)| &text[from..to]).collect();
         hash_lines(&spelled)
     };
-    let Some(pairs) = crate::diff::apted::myers_lcs(
-        &hashes(before, &before_tokens),
-        &hashes(after, &after_tokens),
-        PLAIN_TEXT_MAX_EDIT,
-    ) else {
+    let (before_hashes, after_hashes) =
+        (hashes(before, &before_tokens), hashes(after, &after_tokens));
+    let Some(forward) =
+        crate::diff::apted::myers_lcs(&before_hashes, &after_hashes, PLAIN_TEXT_MAX_EDIT)
+    else {
         return whole();
     };
+    // The same LCS read from the other end: of two alignments as long, the one whose changed
+    // stretches pair the least text with unrelated text. `{largest:?}` -> `{} {biggest:?}` keeps
+    // the second `{`, so `{} ` is added and `largest` becomes `biggest`, rather than the first,
+    // which makes `largest` into `} {biggest`.
+    let reversed = |hashes: &[u64]| hashes.iter().rev().copied().collect::<Vec<_>>();
+    let backward = crate::diff::apted::myers_lcs(
+        &reversed(&before_hashes),
+        &reversed(&after_hashes),
+        PLAIN_TEXT_MAX_EDIT,
+    )
+    .map(|pairs| {
+        pairs
+            .into_iter()
+            .rev()
+            .map(|(b, a)| (before_tokens.len() - 1 - b, after_tokens.len() - 1 - a))
+            .collect::<Vec<_>>()
+    });
+    let build =
+        |pairs: &[(usize, usize)]| segments_of(pairs, &before_tokens, &after_tokens, before, after);
+    let mut segments = build(&forward);
+    if let Some(backward) = backward {
+        let other = build(&backward);
+        if mismatched_bytes(&other) < mismatched_bytes(&segments) {
+            segments = other;
+        }
+    }
+    let mut segments = joined_across_words(segments, before);
+    slide_blanks_in_front(&mut segments, before, after);
+    segments
+}
 
+/// The kept and changed stretches of an LCS `pairs` of `before_tokens` and `after_tokens`.
+fn segments_of(
+    pairs: &[(usize, usize)],
+    before_tokens: &[(usize, usize)],
+    after_tokens: &[(usize, usize)],
+    before: &str,
+    after: &str,
+) -> Vec<RowSegment> {
     let mut segments: Vec<RowSegment> = Vec::new();
     let mut push = |before: std::ops::Range<usize>, after: std::ops::Range<usize>, kept: bool| {
         if before.is_empty() && after.is_empty() {
@@ -623,7 +661,7 @@ fn row_segments(before: &str, after: &str) -> Vec<RowSegment> {
         }
     };
     let (mut before_at, mut after_at) = (0, 0);
-    for (b, a) in pairs {
+    for &(b, a) in pairs {
         let (kept_before, kept_after) = (before_tokens[b], after_tokens[a]);
         push(before_at..kept_before.0, after_at..kept_after.0, false);
         push(
@@ -634,23 +672,36 @@ fn row_segments(before: &str, after: &str) -> Vec<RowSegment> {
         (before_at, after_at) = (kept_before.1, kept_after.1);
     }
     push(before_at..before.len(), after_at..after.len(), false);
-    let mut segments = joined_across_words(segments, before);
-    slide_blanks_in_front(&mut segments, before, after);
     segments
+}
+
+/// How much text a reading pairs with unrelated text: for each stretch changed on both sides, the
+/// product of its two lengths.
+fn mismatched_bytes(segments: &[RowSegment]) -> usize {
+    segments
+        .iter()
+        .filter(|segment| !segment.kept)
+        .map(|segment| segment.before.len() * segment.after.len())
+        .sum()
 }
 
 /// Joins two changed stretches with kept text between them that holds no blank into one: a
 /// dotted name replaced (`twisted.internet.error.DNSLookupError` ->
 /// `scrapy.exceptions.CannotResolveHostError`) is one changed name, not words around kept dots,
-/// as [`token_edit_count`] counts it one edit (`python-scrapy-scrapy-comment-update`).
+/// as [`token_edit_count`] counts it one edit (`python-scrapy-scrapy-comment-update`). Only two
+/// replacements: `{} ` added before a kept `{` and a renamed `largest` after it are two edits
+/// (`settings-example-rust`).
 fn joined_across_words(segments: Vec<RowSegment>, before: &str) -> Vec<RowSegment> {
     let mut joined: Vec<RowSegment> = Vec::new();
     for segment in segments {
         let mergeable = |joined: &[RowSegment]| match joined {
             [.., changed, kept] => {
+                let two_sided = |s: &RowSegment| !s.before.is_empty() && !s.after.is_empty();
                 !changed.kept
                     && kept.kept
                     && !segment.kept
+                    && two_sided(changed)
+                    && two_sided(&segment)
                     && !before[kept.before.clone()].contains(char::is_whitespace)
             }
             _ => false,
@@ -665,6 +716,75 @@ fn joined_across_words(segments: Vec<RowSegment>, before: &str) -> Vec<RowSegmen
         }
     }
     joined
+}
+
+/// The stretches of an edited one-row string or comment, `(before columns, after columns, kept)`,
+/// when it holds two or more changes ([`row_segments`]); `None` for one change, which the caller
+/// narrows by its common prefix and suffix as before.
+pub(crate) fn content_edit_segments(
+    before: &str,
+    after: &str,
+) -> Option<Vec<(std::ops::Range<usize>, std::ops::Range<usize>, bool)>> {
+    if before.contains('\n') || after.contains('\n') {
+        return None;
+    }
+    let segments = row_segments(before, after);
+    // Apart when the kept text between two edits holds a blank and a word: a version or a path
+    // edited in two places (`0.1.0` -> `0.0.1`, `../packages/` -> `../`) and a timestamp whose
+    // fields changed (`Fri Jun 27 2025 20:37:32` -> `Tue Jul 01 2025 20:11:40`,
+    // `html-eslint-eslint-update-timestamp`) are one edit to a reader, painted as one changed
+    // middle. So is a text mostly rewritten (`Importing TMDb movies from: {0}` -> `TMDb User {0}:
+    // Request URL: {1}`, `csharp-radarr-radarr-adding-logging`): under half of it kept.
+    let is_word = |text: &str| {
+        text.split(|c: char| !c.is_alphabetic())
+            .any(|run| run.chars().count() >= 2)
+    };
+    // An added or removed piece that carries a blank of its own is a word of its own, apart from
+    // the edit beside it whatever is kept between them: `{largest:?}` -> `{} {biggest:?}` adds
+    // `{} ` and renames `largest` (`settings-example-rust`). A version or path gains no blank.
+    let spaced = |segment: &RowSegment| {
+        (segment.before.is_empty() || segment.after.is_empty())
+            && before[segment.before.clone()]
+                .chars()
+                .chain(after[segment.after.clone()].chars())
+                .any(char::is_whitespace)
+    };
+    let (mut edits, mut apart) = (0, true);
+    for segment in &segments {
+        let text = &before[segment.before.clone()];
+        if segment.kept {
+            apart |= text.contains(char::is_whitespace) && is_word(text);
+            continue;
+        }
+        if apart || spaced(segment) {
+            edits += 1;
+        }
+        apart = spaced(segment);
+    }
+    // The one word replaced by one word (`largest` -> `biggest`) counts as kept: renamed, not
+    // rewritten. Not several: a sentence reworded word by word is rewritten whole
+    // (`lua-awesomewm-awesome-update-comment`).
+    let one_word = |text: &str| tokens(text).len() == 1;
+    let replaced = segments
+        .iter()
+        .filter(|segment| !segment.kept && !segment.before.is_empty() && !segment.after.is_empty())
+        .count();
+    let kept: usize = segments
+        .iter()
+        .filter(|segment| {
+            segment.kept
+                || (replaced == 1
+                    && one_word(&before[segment.before.clone()])
+                    && one_word(&after[segment.after.clone()]))
+        })
+        .map(|segment| segment.before.len())
+        .sum();
+    (edits >= 2 && kept * 2 >= before.len().max(after.len())).then(|| {
+        segments
+            .into_iter()
+            .map(|segment| (segment.before, segment.after, segment.kept))
+            .collect()
+    })
 }
 
 /// Moves each one-sided changed stretch that ends in a blank, after kept text that ends in the

@@ -627,6 +627,7 @@ pub(crate) fn narrow_one_range(
             range_match.operation,
             TextOperation::Insert | TextOperation::Delete
         )
+        && !is_bracket_swap(lines, range_match)
     {
         match range_is_structural_only(lines, &range_match.source) {
             Some(true) => return None,
@@ -649,6 +650,26 @@ pub(crate) fn narrow_one_range(
         trimmed.source = trim_leading_whitespace(lines, &trimmed.source)?;
     }
     Some(trimmed)
+}
+
+/// Whether `range_match` is one bracket updated into another: `(` -> `[` of a rebracketed list
+/// (`solve_rebracketed_lists`). The bracket is the edit, as an inserted one is, so the `Minimal`
+/// paintings mark it (`settings-example-rust`). Not half of a doubled bracket: the changed middle
+/// of shell's `]` -> `]]` is a `]` added (`settings-example-bash`).
+fn is_bracket_swap(lines: &[&str], range_match: &RangeMatch) -> bool {
+    let range = &range_match.source;
+    let Some(row) = lines.get(range.start_row).map(|line| line.as_bytes()) else {
+        return false;
+    };
+    let at = range.start_column;
+    range_match.operation == TextOperation::Update
+        && range.start_row == range.end_row
+        && range.end_column == at + 1
+        && row.get(at).is_some_and(|byte| {
+            b"()[]{}".contains(byte)
+                && at.checked_sub(1).and_then(|i| row.get(i)) != Some(byte)
+                && row.get(at + 1) != Some(byte)
+        })
 }
 
 /// Whether every bracket in `range` pairs with one inside it, read naively (brackets in strings
