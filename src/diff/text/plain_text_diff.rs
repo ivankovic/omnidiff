@@ -718,13 +718,13 @@ fn joined_across_words(segments: Vec<RowSegment>, before: &str) -> Vec<RowSegmen
     joined
 }
 
+/// One stretch of [`content_edit_segments`]: `(before columns, after columns, kept)`.
+pub(crate) type EditSegment = (std::ops::Range<usize>, std::ops::Range<usize>, bool);
+
 /// The stretches of an edited one-row string or comment, `(before columns, after columns, kept)`,
 /// when it holds two or more changes ([`row_segments`]); `None` for one change, which the caller
 /// narrows by its common prefix and suffix as before.
-pub(crate) fn content_edit_segments(
-    before: &str,
-    after: &str,
-) -> Option<Vec<(std::ops::Range<usize>, std::ops::Range<usize>, bool)>> {
+pub(crate) fn content_edit_segments(before: &str, after: &str) -> Option<Vec<EditSegment>> {
     if before.contains('\n') || after.contains('\n') {
         return None;
     }

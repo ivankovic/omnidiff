@@ -492,18 +492,17 @@ pub(crate) fn moves_between_painted(
                 && line[reach..from]
                     .iter()
                     .all(|&b| b.is_ascii_alphanumeric() || b == b'_');
-            if index > 0 && lone_word_beside_a_move {
-                gaps.entry(*row).or_default().push((reach, from));
-            } else if index > 0
-                && from > reach
-                && within_one_construct(
-                    line,
-                    &partners,
-                    reach,
-                    from,
-                    wordy(left) && wordy((from, to)),
-                    left == (reach.wrapping_sub(1), reach) && to == from + 1,
-                )
+            if index > 0
+                && (lone_word_beside_a_move
+                    || from > reach
+                        && within_one_construct(
+                            line,
+                            &partners,
+                            reach,
+                            from,
+                            wordy(left) && wordy((from, to)),
+                            left == (reach.wrapping_sub(1), reach) && to == from + 1,
+                        ))
             {
                 gaps.entry(*row).or_default().push((reach, from));
             }

@@ -23,7 +23,8 @@
 //! The lists must be what `TextDiff::wrapper_replaced` paints as rebracketed: unpaired, of
 //! different kinds, directly under two paired parents, holding the same two or more named
 //! children paired pairwise in order, each seen through the unpaired one-child wrappers around it
-//! (C#'s `argument` and `collection_element`). Their first and last children, when both are unpaired
+//! (C#'s `argument` and `collection_element`), or holding one inner list carried whole (Perl's
+//! `list_expression` in both). Their first and last children, when both are unpaired
 //! brackets, pair across kinds as `MatchButNotIdentical`. Only one level: `List.of(3, 4)` ->
 //! `{3, 4}` builds a new construct around the values, whose `(` belongs to an argument list.
 
@@ -78,7 +79,15 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
             continue;
         }
         let items_b = named(before, list_b);
-        if items_b.len() < 2 {
+        // Perl holds the items in one `list_expression` inside either bracket: `(180, 240)` ->
+        // `[180, 240]` (`settings-example-perl`), the inner list carried whole.
+        let carried_whole = items_b.len() == 1
+            && diff
+                .before_node_map
+                .get(&items_b[0])
+                .is_some_and(|&partner| partner != 0)
+            && named(before, items_b[0]).len() >= 2;
+        if items_b.len() < 2 && !carried_whole {
             continue;
         }
         let Some(&parent_b) = before.node_to_parent.get(&list_b) else {
@@ -101,10 +110,14 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
                     && info_a.kind != info_b.kind
                     && unpaired(&diff.after_node_map, list_a)
                     && items_a.len() == items_b.len()
-                    && cores_b.iter().zip(&items_a).all(|(core_b, &item_a)| {
-                        let core_a = core(after, &diff.after_node_map, item_a);
-                        core_b.is_some_and(|b| Some(diff.before_node_map[&b]) == core_a)
-                    })
+                    && if carried_whole {
+                        diff.before_node_map.get(&items_b[0]) == Some(&items_a[0])
+                    } else {
+                        cores_b.iter().zip(&items_a).all(|(core_b, &item_a)| {
+                            let core_a = core(after, &diff.after_node_map, item_a);
+                            core_b.is_some_and(|b| Some(diff.before_node_map[&b]) == core_a)
+                        })
+                    }
             })
         });
         let Some(list_a) = found else {
@@ -167,6 +180,16 @@ mod tests {
     }
 
     /// `settings-example-rust`, minimized: a tuple become an array keeps its brackets, changed.
+    #[test]
+    fn a_perl_list_become_an_array_reference_pairs_its_brackets() {
+        let before = Code::from_string("my @l = (180, 240);\n", &Language::Perl);
+        let after = Code::from_string("my $l = [180, 240];\n", &Language::Perl);
+        let diff = diff_code(&before, &after).ast.unwrap();
+        let open_b = node_at(&before, "(", 8);
+        let open_a = node_at(&after, "[", 8);
+        assert_eq!(diff.before_node_map.get(&open_b), Some(&open_a));
+    }
+
     #[test]
     fn a_tuple_become_an_array_pairs_its_brackets() {
         let before = Code::from_string("fn f() { let s = (3, 4); }\n", &Language::Rust);

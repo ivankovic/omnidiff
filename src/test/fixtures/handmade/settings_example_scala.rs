@@ -22,11 +22,12 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // Recorded as found, not examined.
+    // Recorded as found, not examined: `(3, 4)` -> `Vector(3, 4)` pairs the tuple's brackets with
+    // the call's, and `println(x)` -> `println((a, x))` the argument with the new tuple's.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "settings-example-scala",
-        2,
-        2,
+        4,
+        4,
     )
 }
 

@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -32,5 +32,9 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("settings-example-yaml")
+    // Five, awaiting a repaint: 16 twice (`<<: *defaults` -> `*job_defaults`, row 27, paints `job_`
+    // inserted where the anchor's rename on row 7 is painted whole), 28 (the `block_mapping` on after
+    // row 17 is inserted but holds only nodes paired with before row 15's), 30 and 32 (rows that
+    // gained indentation under `matrix:` do not paint it).
+    assert_ground_truth_invariants_with_known_violations("settings-example-yaml", 5)
 }
