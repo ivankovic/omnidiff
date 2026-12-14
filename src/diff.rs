@@ -67,6 +67,7 @@ pub(crate) mod solve_bottom_up_propagation;
 pub(crate) mod solve_consistent_renames;
 pub(crate) mod solve_factory_constructors;
 pub(crate) mod solve_greedy_anchor_blocks;
+pub(crate) mod solve_group_heads;
 pub(crate) mod solve_hash_descent;
 pub(crate) mod solve_heritage_clause_growth;
 pub(crate) mod solve_identical_diagnostic_statements;
@@ -82,10 +83,12 @@ pub(crate) mod solve_mutual_ancestors;
 pub(crate) mod solve_nested_condition_collapse;
 pub(crate) mod solve_orphaned_leaves;
 pub(crate) mod solve_permuted_leaves;
+pub(crate) mod solve_rebracketed_lists;
 pub(crate) mod solve_renamed_twins;
 pub(crate) mod solve_replaced_atoms;
 pub(crate) mod solve_sibling_terminators;
 pub(crate) mod solve_statement_shells;
+pub(crate) mod solve_statement_wrappers;
 pub(crate) mod solve_stray_renames;
 pub(crate) mod solve_stray_terminators;
 pub(crate) mod solve_strayed_copies;
@@ -477,6 +480,8 @@ impl<'code> PendingDiff<'code> {
         // before phase 10, which records the delete and insert.
         // First, so the passes after it re-read the element it re-pairs.
         solve_lookalike_siblings::solve(&ctx, &mut ast_diff);
+        // Beside look-alike siblings, for elements a token tree spells as a leaf and a group.
+        solve_group_heads::solve(&ctx, &mut ast_diff);
         // Beside look-alike siblings: both move a pairing back under its paired ancestor.
         solve_strayed_copies::solve(&ctx, &mut ast_diff);
         solve_stray_renames::solve(&ctx, &mut ast_diff);
@@ -502,6 +507,8 @@ impl<'code> PendingDiff<'code> {
         solve_surviving_values::solve(&ctx, &mut ast_diff);
         // After surviving values, which pairs the values around the separator.
         solve_kept_separators::solve(&ctx, &mut ast_diff);
+        // After surviving values, which pairs the list's items it reads as kept.
+        solve_rebracketed_lists::solve(&ctx, &mut ast_diff);
         // After every pass that can pair an argument list, which it anchors on.
         solve_factory_constructors::solve(&ctx, &mut ast_diff);
         // After every leaf re-pairing, so the renames it reads as evidence are final.
@@ -509,6 +516,8 @@ impl<'code> PendingDiff<'code> {
         // After every pass that can pair a leaf, so a statement it reads as removed is gone, and
         // the moved value it takes as evidence is final.
         solve_statement_shells::solve(&ctx, &mut ast_diff);
+        // After every pass that can pair a statement's child, which the wrapper follows.
+        solve_statement_wrappers::solve(&ctx, &mut ast_diff);
 
         // Phase 9c: after every matching pass, so "unpaired" means gone and a twin's parent that
         // a late pass pairs (an `if` that grew an `else`) is not mistaken for a displaced one.
@@ -650,6 +659,7 @@ impl ASTDiff {
                     | ASTMappingReason::SurvivingValue
                     | ASTMappingReason::ConsistentRename
                     | ASTMappingReason::FactoryConstructor
+                    | ASTMappingReason::RebracketedList
             );
             if before_node.kind() != after_node.kind()
                 && !replaced_atom
@@ -1012,6 +1022,11 @@ pub enum ASTMappingReason {
     /// A factory call's receiver and its replacing constructor's type. See
     /// `solve_factory_constructors`.
     FactoryConstructor,
+    /// A rebracketed list's bracket, paired with the other list's. See
+    /// `solve_rebracketed_lists`.
+    RebracketedList,
+    /// A leaf re-paired to follow the group it heads. See `solve_group_heads`.
+    GroupHead,
 }
 
 impl ASTMappingReason {
@@ -1053,6 +1068,8 @@ impl ASTMappingReason {
             ASTMappingReason::StrayedCopy => "StrayedCopy",
             ASTMappingReason::KeptSeparator => "KeptSeparator",
             ASTMappingReason::FactoryConstructor => "FactoryConstructor",
+            ASTMappingReason::RebracketedList => "RebracketedList",
+            ASTMappingReason::GroupHead => "GroupHead",
         }
     }
 }
