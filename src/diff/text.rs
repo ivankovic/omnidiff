@@ -15,7 +15,7 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap as HashMap;
 
 use tree_sitter::{Node, Point, Range};
 
@@ -916,7 +916,7 @@ struct RangeWalk<'a> {
     embedded: &'a HashMap<usize, Vec<RangeMatch>>,
     /// Every node [`RangeWalk::identical_or_move`] painted `Move`, so a closing bracket can follow
     /// its opening one.
-    moved: std::collections::HashSet<usize>,
+    moved: rustc_hash::FxHashSet<usize>,
     /// The last row pair [`RangeWalk::row_pair`] built, which the next node usually shares.
     row_pair: Option<std::rc::Rc<RowPair>>,
 }
@@ -938,7 +938,7 @@ fn ranges(
         node_cache,
         source_is_before,
         options,
-        &HashMap::new(),
+        &HashMap::default(),
     )
 }
 
@@ -969,7 +969,7 @@ fn walk_ranges(
         ranges: Vec::new(),
         current_range: RangeMatch::zero(),
         embedded,
-        moved: std::collections::HashSet::new(),
+        moved: rustc_hash::FxHashSet::default(),
         row_pair: None,
     };
 
@@ -1007,10 +1007,76 @@ fn walk_ranges(
     walk.ranges
 }
 
-impl RangeWalk<'_> {
+/// Which tree a node handed to [`RangeWalk`]'s family lookups belongs to.
+#[derive(Clone, Copy)]
+enum WalkSide {
+    Source,
+    Destination,
+}
+
+impl<'a> RangeWalk<'a> {
+    /// `side`'s code and its nodes by id.
+    fn family(&self, side: WalkSide) -> (&'a Code, &'a rustc_hash::FxHashMap<usize, Node<'a>>) {
+        let source_is_before = matches!(side, WalkSide::Source) == self.source_is_before;
+        let cache = if source_is_before {
+            &self.node_cache.before
+        } else {
+            &self.node_cache.after
+        };
+        match side {
+            WalkSide::Source => (self.source, cache),
+            WalkSide::Destination => (self.destination, cache),
+        }
+    }
+
+    /// `node`'s parent, from the metadata's `node_to_parent` and the node cache. tree-sitter's
+    /// `Node::parent` descends from the root and scans every child on the way, so asking it per
+    /// node painted cost 7% of the whole pipeline on files with many top-level statements. Falls
+    /// back to tree-sitter for a tree without metadata or a node the metadata does not know.
+    fn parent(&self, side: WalkSide, node: Node<'a>) -> Option<Node<'a>> {
+        let (code, nodes) = self.family(side);
+        let Some(metadata) = code.metadata.ast_metadata.as_ref() else {
+            return node.parent();
+        };
+        match metadata.node_to_parent.get(&node.id()) {
+            Some(parent) => nodes.get(parent).copied().or_else(|| node.parent()),
+            None if metadata.node_info.contains_key(&node.id()) => None,
+            None => node.parent(),
+        }
+    }
+
+    /// `node`'s earlier siblings, nearest first, anonymous ones included, as `Node::prev_sibling`
+    /// would give them one by one; read from the metadata's child lists for the reason given at
+    /// [`Self::parent`].
+    fn preceding_siblings(
+        &self,
+        side: WalkSide,
+        node: Node<'a>,
+    ) -> impl Iterator<Item = Node<'a>> + 'a {
+        let (code, nodes) = self.family(side);
+        let listed = code.metadata.ast_metadata.as_ref().and_then(|metadata| {
+            let parent = metadata.node_to_parent.get(&node.id())?;
+            let children = &metadata.node_info.get(parent)?.children;
+            let position = children.iter().position(|&child| child == node.id())?;
+            Some(&children[..position])
+        });
+        let unlisted = if listed.is_none() {
+            node.prev_sibling()
+        } else {
+            None
+        };
+        listed
+            .into_iter()
+            .flat_map(|children| children.iter().rev())
+            .filter_map(|child| nodes.get(child).copied())
+            .chain(std::iter::successors(unlisted, |sibling| {
+                sibling.prev_sibling()
+            }))
+    }
+
     /// Pre-order traversal of the source tree, painting every node with a known mapping and
     /// descending only where [`Self::visit`] says the children still have to decide.
-    fn visit_tree(&mut self, root: Node) {
+    fn visit_tree(&mut self, root: Node<'a>) {
         let mut stack = vec![Step::Visit(root)];
         while let Some(step) = stack.pop() {
             let node = match step {
@@ -1050,7 +1116,7 @@ impl RangeWalk<'_> {
     }
 
     /// Paints one node, and says what the traversal visits next.
-    fn visit<'t>(&mut self, node: Node<'t>) -> Descent<'t> {
+    fn visit(&mut self, node: Node<'a>) -> Descent<'a> {
         if let Some(projected) = self.embedded.get(&node.id()) {
             self.push_embedded(node, projected);
             return Descent::No;
@@ -1283,8 +1349,8 @@ impl RangeWalk<'_> {
 
     fn identical_or_move(
         &mut self,
-        node: Node,
-        destination_node: Node,
+        node: Node<'a>,
+        destination_node: Node<'a>,
         reason: ASTMappingReason,
     ) -> RangeMatch {
         let s = TextRange::from_treesitter_range(node.range(), &self.source_columns);
@@ -1378,36 +1444,42 @@ impl RangeWalk<'_> {
                 .and_then(|row| row.get(..range.start_column))
                 .is_some_and(|head| head.trim().is_empty())
         };
+        // The row and anchor tests first: they read text, and the structural ones walk the tree.
         let in_place_in_its_construct = !self.options.paint_displaced_moves
             && s_on_its_row.is_some()
             && d_on_its_row.is_some()
-            && (self.parents_paired(node, destination_node)
-                || self.wrapper_replaced(node, destination_node))
-            && !self.wrapped_anew(node, destination_node)
-            && (d.start_row, d.start_column)
-                >= (
-                    self.last_non_move_range.start_row,
-                    self.last_non_move_range.start_column,
-                )
-            && match (
-                starts_its_row(&self.source_text, &s),
-                starts_its_row(&self.destination_text, &d),
-            ) {
-                (true, true) => false,
-                (true, false) => !self.preceded_on_its_row_by_a_removed_sibling(destination_node),
-                (false, true) => !self.preceded_on_its_row_by_a_removed_sibling(node),
-                (false, false) => true,
-            }
-            && !row_reindented(
-                self.source_text.row(s.start_row).unwrap_or_default(),
-                self.destination_text.row(d.start_row).unwrap_or_default(),
-            )
             && [
                 self.source_text.row(s.start_row),
                 self.destination_text.row(d.start_row),
             ]
             .iter()
-            .all(|row| row.unwrap_or_default().len() <= MAX_ROW_FOR_IN_PLACE_READING);
+            .all(|row| row.unwrap_or_default().len() <= MAX_ROW_FOR_IN_PLACE_READING)
+            && (d.start_row, d.start_column)
+                >= (
+                    self.last_non_move_range.start_row,
+                    self.last_non_move_range.start_column,
+                )
+            && !row_reindented(
+                self.source_text.row(s.start_row).unwrap_or_default(),
+                self.destination_text.row(d.start_row).unwrap_or_default(),
+            )
+            && (self.parents_paired(node, destination_node)
+                || self.wrapper_replaced(node, destination_node))
+            && !self.wrapped_anew(node, destination_node)
+            && match (
+                starts_its_row(&self.source_text, &s),
+                starts_its_row(&self.destination_text, &d),
+            ) {
+                (true, true) => false,
+                (true, false) => !self.preceded_on_its_row_by_a_removed_sibling(
+                    WalkSide::Destination,
+                    destination_node,
+                ),
+                (false, true) => {
+                    !self.preceded_on_its_row_by_a_removed_sibling(WalkSide::Source, node)
+                }
+                (false, false) => true,
+            };
         let column_shift_is_meaningful = s.start_column != d.start_column
             && !shifted_within_its_own_line
             && !in_place_in_its_construct
@@ -1442,9 +1514,11 @@ impl RangeWalk<'_> {
 
     /// Whether `node`'s parent is mapped to `destination_node`'s parent: the node stayed in the
     /// construct that holds it, rather than relocating into another one.
-    fn parents_paired(&self, node: Node, destination_node: Node) -> bool {
-        let (Some(parent), Some(destination_parent)) = (node.parent(), destination_node.parent())
-        else {
+    fn parents_paired(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        let (Some(parent), Some(destination_parent)) = (
+            self.parent(WalkSide::Source, node),
+            self.parent(WalkSide::Destination, destination_node),
+        ) else {
             return false;
         };
         self.diff
@@ -1463,9 +1537,11 @@ impl RangeWalk<'_> {
     /// `max(numbers)` (`python-refactoring`) and `typeof payload` -> `isObject(payload)`
     /// (`javascript-axios-axios-real-small-change`) rewrite an expression around it, which
     /// paintings mark moved.
-    fn wrapper_replaced(&self, node: Node, destination_node: Node) -> bool {
-        let (Some(parent), Some(destination_parent)) = (node.parent(), destination_node.parent())
-        else {
+    fn wrapper_replaced(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        let (Some(parent), Some(destination_parent)) = (
+            self.parent(WalkSide::Source, node),
+            self.parent(WalkSide::Destination, destination_node),
+        ) else {
             return false;
         };
         let unpaired = |id: usize| {
@@ -1490,21 +1566,21 @@ impl RangeWalk<'_> {
                         .is_some_and(|(mapped_id, _)| mapped_id == destination_item.id())
                 });
         // The nearest paired ancestor, every node between it and `node` unpaired.
-        let anchor = |start: Node<'_>| {
+        let anchor = |side: WalkSide, start: Node<'a>| {
             let mut current = start;
             loop {
                 if !unpaired(current.id()) {
                     return Some(current.id());
                 }
-                current = current.parent()?;
+                current = self.parent(side, current)?;
             }
         };
         contents_kept
             && parent.kind() != destination_parent.kind()
             && unpaired(parent.id())
             && unpaired(destination_parent.id())
-            && anchor(parent)
-                .zip(anchor(destination_parent))
+            && anchor(WalkSide::Source, parent)
+                .zip(anchor(WalkSide::Destination, destination_parent))
                 .is_some_and(|(a, b)| {
                     self.diff
                         .mapping_for_node(&a)
@@ -1516,10 +1592,9 @@ impl RangeWalk<'_> {
     /// in front of it (`function fetchData(` -> `async function fetchData()`,
     /// `typescript-async-await`), rather than joined to the rows before it (`{\n return x;\n}` ->
     /// `{ return x; }`).
-    fn preceded_on_its_row_by_a_removed_sibling(&self, node: Node) -> bool {
+    fn preceded_on_its_row_by_a_removed_sibling(&self, side: WalkSide, node: Node<'a>) -> bool {
         let row = node.start_position().row;
-        let mut sibling = node.prev_sibling();
-        while let Some(current) = sibling {
+        for current in self.preceding_siblings(side, node) {
             if current.end_position().row < row {
                 return false;
             }
@@ -1530,7 +1605,6 @@ impl RangeWalk<'_> {
             {
                 return true;
             }
-            sibling = current.prev_sibling();
         }
         false
     }
@@ -1539,11 +1613,19 @@ impl RangeWalk<'_> {
     /// after file inserted that opens its own row: it was wrapped into a new statement or block,
     /// as into a new `if` (`java-defects4j-jacksondatabind-10-anygetterwriter`), and moved with
     /// it. An inserted expression around it (`Map.of(..)` -> `new Person(..)`) does not count.
-    fn wrapped_anew(&self, node: Node, destination_node: Node) -> bool {
-        let (mut ancestor, text) = if self.source_is_before {
-            (destination_node.parent(), &self.destination_text)
+    fn wrapped_anew(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        let (side, mut ancestor, text) = if self.source_is_before {
+            (
+                WalkSide::Destination,
+                self.parent(WalkSide::Destination, destination_node),
+                &self.destination_text,
+            )
         } else {
-            (node.parent(), &self.source_text)
+            (
+                WalkSide::Source,
+                self.parent(WalkSide::Source, node),
+                &self.source_text,
+            )
         };
         while let Some(current) = ancestor {
             let start = current.start_position();
@@ -1559,7 +1641,7 @@ impl RangeWalk<'_> {
             {
                 return true;
             }
-            ancestor = current.parent();
+            ancestor = self.parent(side, current);
         }
         false
     }
@@ -1567,21 +1649,16 @@ impl RangeWalk<'_> {
     /// Whether `node` is a closing bracket whose opening bracket, the nearest earlier sibling of
     /// the matching kind, was painted `Move`: a pair shares its fate, so the closing half moved
     /// too however untouched its row reads.
-    fn opening_bracket_moved(&self, node: Node) -> bool {
+    fn opening_bracket_moved(&self, node: Node<'a>) -> bool {
         let opener = match node.kind() {
             ")" => "(",
             "]" => "[",
             "}" => "{",
             _ => return false,
         };
-        let mut sibling = node.prev_sibling();
-        while let Some(candidate) = sibling {
-            if candidate.kind() == opener {
-                return self.moved.contains(&candidate.id());
-            }
-            sibling = candidate.prev_sibling();
-        }
-        false
+        self.preceding_siblings(WalkSide::Source, node)
+            .find(|candidate| candidate.kind() == opener)
+            .is_some_and(|candidate| self.moved.contains(&candidate.id()))
     }
 
     /// An `Update` node, split by [`intra_node_update_ranges`].
@@ -2080,11 +2157,11 @@ fn range_contains(outer: &TextRange, inner: &TextRange) -> bool {
 /// is decided wrongly; and a counterpart is found by exact extent only, so one that is not found
 /// stays unpainted rather than being invented.
 fn reconcile_moves(before: &mut [RangeMatch], after: &mut [RangeMatch], options: RenderOptions) {
-    use std::collections::HashMap;
+    use rustc_hash::FxHashMap as HashMap;
 
     let key = |r: &TextRange| (r.start_row, r.start_column, r.end_row, r.end_column);
     let index_of = |ranges: &[RangeMatch]| -> HashMap<(usize, usize, usize, usize), usize> {
-        let mut map = HashMap::new();
+        let mut map = HashMap::default();
         for (index, range_match) in ranges.iter().enumerate() {
             if range_match.source.is_empty() {
                 continue;
@@ -2217,8 +2294,8 @@ fn embedded_ranges(
     HashMap<usize, Vec<RangeMatch>>,
     HashMap<usize, Vec<RangeMatch>>,
 ) {
-    let mut before_map = HashMap::new();
-    let mut after_map = HashMap::new();
+    let mut before_map = HashMap::default();
+    let mut after_map = HashMap::default();
     if diff.embedded.is_empty() {
         return (before_map, after_map);
     }

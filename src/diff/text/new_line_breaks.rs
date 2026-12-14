@@ -78,7 +78,7 @@ impl Side<'_> {
         let (Some(tree), Some(_)) = (&self.code.ast, &self.other.ast) else {
             return Vec::new();
         };
-        let root = tree.root_node();
+        let partners = Partners::of(tree.root_node(), self.node_map);
         let text = self.code.contents.as_bytes();
         let mut ranges = Vec::new();
         let mut row_start = 0;
@@ -102,8 +102,8 @@ impl Side<'_> {
                 continue;
             }
             let (Some(head), Some(tail)) = (
-                self.partner(root, first, |n| n.start_byte(), |p| p.start_byte()),
-                self.partner(root, above - 1, |n| n.end_byte() - 1, |p| p.end_byte()),
+                self.partner(partners.by_first_byte.get(&first), |p| p.start_byte()),
+                self.partner(partners.by_last_byte.get(&(above - 1)), |p| p.end_byte()),
             ) else {
                 continue;
             };
@@ -118,30 +118,62 @@ impl Side<'_> {
         ranges
     }
 
-    /// The partner on the other side of the smallest paired node whose `edge` is byte `at`,
-    /// read at the partner's `partner_edge`. `None` when no node has its edge exactly there (a
-    /// row inside a multi-row token, such as a comment) or the node there is unpaired.
+    /// `partner` (see [`Partners`]) read at its `partner_edge`; `None` for an unpaired node or
+    /// none.
     fn partner(
         &self,
-        root: Node,
-        at: usize,
-        edge: impl Fn(Node) -> usize,
+        partner: Option<&usize>,
         partner_edge: impl Fn(Node) -> usize,
     ) -> Option<usize> {
-        let mut node = root.descendant_for_byte_range(at, at + 1)?;
-        while edge(node) == at {
-            match self.node_map.get(&node.id()) {
-                Some(0) => return None,
-                Some(partner) => {
-                    return self
-                        .node_cache
-                        .get_in_any(partner)
-                        .map(|p| partner_edge(*p));
+        match partner? {
+            0 => None,
+            partner => self
+                .node_cache
+                .get_in_any(partner)
+                .map(|p| partner_edge(*p)),
+        }
+    }
+}
+
+/// For each byte, the partner (0 for unpaired) of the smallest paired node that starts there,
+/// and of the smallest that ends there, of the nodes with that edge: what descending to the
+/// smallest node over the byte and climbing while the edge holds finds. One pre-order walk, which
+/// meets an enclosing node before the nodes inside it, so the innermost is written last. Asking
+/// tree-sitter per row instead (`descendant_for_byte_range`, then `parent`) descends from the root
+/// twice a row, 4% of the whole pipeline.
+struct Partners {
+    by_first_byte: rustc_hash::FxHashMap<usize, usize>,
+    by_last_byte: rustc_hash::FxHashMap<usize, usize>,
+}
+
+impl Partners {
+    fn of(root: Node, node_map: &rustc_hash::FxHashMap<usize, usize>) -> Self {
+        let mut partners = Partners {
+            by_first_byte: rustc_hash::FxHashMap::default(),
+            by_last_byte: rustc_hash::FxHashMap::default(),
+        };
+        let mut cursor = root.walk();
+        loop {
+            let node = cursor.node();
+            // A node of no width holds no byte, so no lookup over a byte reaches it.
+            if node.end_byte() > node.start_byte()
+                && let Some(&partner) = node_map.get(&node.id())
+            {
+                partners.by_first_byte.insert(node.start_byte(), partner);
+                partners.by_last_byte.insert(node.end_byte() - 1, partner);
+            }
+            if cursor.goto_first_child() {
+                continue;
+            }
+            loop {
+                if cursor.goto_next_sibling() {
+                    break;
                 }
-                None => node = node.parent()?,
+                if !cursor.goto_parent() {
+                    return partners;
+                }
             }
         }
-        None
     }
 }
 
