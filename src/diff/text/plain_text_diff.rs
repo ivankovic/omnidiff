@@ -19,6 +19,7 @@
 
 use crate::diff::text_range::TextRange;
 
+use super::RenderOptions;
 use super::render_options::{RangeMatch, TextOperation};
 use super::{common_prefix_byte_len, common_suffix_byte_len};
 
@@ -30,21 +31,33 @@ pub(crate) const PLAIN_TEXT_MAX_EDIT: usize = 10_000;
 
 /// A line diff (Myers LCS over hashed lines) for files with no grammar, returning
 /// `(before_ranges, after_ranges)` in the shape of [`super::TextDiff::all`], plus the ranges of
-/// trailing whitespace that changed (`trailing_whitespace`).
+/// trailing whitespace that changed (`trailing_whitespace`). Built under
+/// [`RenderOptions::MINIMAL`]'s construction-time options: changes narrowed to the characters that
+/// differ, and never a `Move`. [`plain_text_line_diff_with_options`] builds under a preset's.
 ///
-/// Never produces `Move`: hashed lines carry no identity that survives relocation. Does produce
-/// `Update` with sub-line columns: rows in a hunk that share enough affix (`shared_affix`) are
-/// split by `intra_line_ranges` instead of rendering as a delete plus an insert.
+/// Rows in a hunk that read as one row rewritten are diffed word by word ([`row_ranges`]) instead
+/// of rendering as a delete plus an insert.
 pub fn plain_text_line_diff(before: &str, after: &str) -> (Vec<RangeMatch>, Vec<RangeMatch>) {
-    plain_text_line_diff_with_max_edit(before, after, PLAIN_TEXT_MAX_EDIT)
+    plain_text_line_diff_with_options(before, after, RenderOptions::MINIMAL)
 }
 
-/// [`plain_text_line_diff`] with the edit-distance cap as a parameter, so tests can reach the
-/// give-up path cheaply.
+/// [`plain_text_line_diff`] honouring `options`' construction-time options, as the product renders
+/// a pair with no grammar under each preset: see [`row_ranges`].
+pub fn plain_text_line_diff_with_options(
+    before: &str,
+    after: &str,
+    options: RenderOptions,
+) -> (Vec<RangeMatch>, Vec<RangeMatch>) {
+    plain_text_line_diff_with_max_edit(before, after, PLAIN_TEXT_MAX_EDIT, options)
+}
+
+/// [`plain_text_line_diff_with_options`] with the edit-distance cap as a parameter, so tests can
+/// reach the give-up path cheaply.
 pub(crate) fn plain_text_line_diff_with_max_edit(
     before: &str,
     after: &str,
     max_edit: usize,
+    options: RenderOptions,
 ) -> (Vec<RangeMatch>, Vec<RangeMatch>) {
     let before_lines: Vec<&str> = before.lines().collect();
     let after_lines: Vec<&str> = after.lines().collect();
@@ -63,7 +76,7 @@ pub(crate) fn plain_text_line_diff_with_max_edit(
     match pairs {
         Some(pairs) => {
             let (before_ranges, after_ranges) =
-                build_line_ranges(&before_lines, &after_lines, &pairs);
+                build_line_ranges(&before_lines, &after_lines, &pairs, options);
             let (before_extra, after_extra) =
                 super::trailing_whitespace::changed_trailing_whitespace(before, after);
             (
@@ -522,7 +535,7 @@ pub(crate) fn whole_line_range(row: usize) -> TextRange {
 }
 
 /// The share of the longer of two unmatched lines their common prefix and suffix must cover for
-/// `intra_line_ranges` to split them. A ratio, not a length: unrelated rows of a wide CSV share
+/// `rows_pair_up` to pair them. A ratio, not a length: unrelated rows of a wide CSV share
 /// long affixes like `,0,0,0,0` by coincidence, and splitting such a pair hides the real change
 /// inside a span labelled `Identical`.
 pub(crate) const MIN_SHARED_AFFIX_PERCENT: usize = 50;
@@ -546,58 +559,348 @@ pub(crate) fn shared_affix(before_line: &str, after_line: &str) -> Option<(usize
     Some((prefix, suffix))
 }
 
-/// Sub-line ranges for one changed line pair: `Identical` prefix and suffix around an `Update`
-/// middle. `None` under the same condition as `shared_affix`. Columns are bytes.
+/// The longest row [`row_segments`] diffs token by token; a longer one is one changed stretch
+/// narrowed by its common prefix and suffix. Rows are compared up to `2 * GAP_RESYNC_WINDOW` times
+/// each while a gap is planned, so a minified line must not cost a token LCS per attempt.
+const ROW_TOKEN_DIFF_MAX_BYTES: usize = 1024;
+
+/// One stretch of a rewritten row: byte columns on each side, and whether it is kept text (the
+/// same on both sides) or changed.
+struct RowSegment {
+    before: std::ops::Range<usize>,
+    after: std::ops::Range<usize>,
+    kept: bool,
+}
+
+/// Two rows as alternating kept and changed stretches: Myers LCS over [`tokens`], so a rewritten
+/// sentence shows its replaced, added and removed words apart. A changed stretch that adds or
+/// removes text alone takes the blank in front of it rather than the one after it (`the weekend`
+/// -> `the long weekend` adds ` long`), as `edit_spacing` places the blank of an edit inside a
+/// line; `RenderOptions::leading_whitespace` then keeps or trims it. Changes with only a word or
+/// punctuation kept between them are one ([`joined_across_words`]).
 ///
-/// Both sides always get the same number of ranges, since the two lists are consumed
-/// index-for-index downstream (see `merge_ranges`).
-pub(crate) fn intra_line_ranges(
+/// One changed stretch over both rows when either is longer than [`ROW_TOKEN_DIFF_MAX_BYTES`] or
+/// the LCS gives up.
+fn row_segments(before: &str, after: &str) -> Vec<RowSegment> {
+    let whole = || {
+        vec![RowSegment {
+            before: 0..before.len(),
+            after: 0..after.len(),
+            kept: false,
+        }]
+    };
+    if before.len().max(after.len()) > ROW_TOKEN_DIFF_MAX_BYTES {
+        return whole();
+    }
+    let (before_tokens, after_tokens) = (tokens(before), tokens(after));
+    let hashes = |text: &str, tokens: &[(usize, usize)]| {
+        let spelled: Vec<&str> = tokens.iter().map(|&(from, to)| &text[from..to]).collect();
+        hash_lines(&spelled)
+    };
+    let Some(pairs) = crate::diff::apted::myers_lcs(
+        &hashes(before, &before_tokens),
+        &hashes(after, &after_tokens),
+        PLAIN_TEXT_MAX_EDIT,
+    ) else {
+        return whole();
+    };
+
+    let mut segments: Vec<RowSegment> = Vec::new();
+    let mut push = |before: std::ops::Range<usize>, after: std::ops::Range<usize>, kept: bool| {
+        if before.is_empty() && after.is_empty() {
+            return;
+        }
+        match segments.last_mut() {
+            Some(last) if last.kept == kept => {
+                last.before.end = before.end;
+                last.after.end = after.end;
+            }
+            _ => segments.push(RowSegment {
+                before,
+                after,
+                kept,
+            }),
+        }
+    };
+    let (mut before_at, mut after_at) = (0, 0);
+    for (b, a) in pairs {
+        let (kept_before, kept_after) = (before_tokens[b], after_tokens[a]);
+        push(before_at..kept_before.0, after_at..kept_after.0, false);
+        push(
+            kept_before.0..kept_before.1,
+            kept_after.0..kept_after.1,
+            true,
+        );
+        (before_at, after_at) = (kept_before.1, kept_after.1);
+    }
+    push(before_at..before.len(), after_at..after.len(), false);
+    let mut segments = joined_across_words(segments, before);
+    slide_blanks_in_front(&mut segments, before, after);
+    segments
+}
+
+/// Joins two changed stretches with kept text between them that holds no blank into one: a
+/// dotted name replaced (`twisted.internet.error.DNSLookupError` ->
+/// `scrapy.exceptions.CannotResolveHostError`) is one changed name, not words around kept dots,
+/// as [`token_edit_count`] counts it one edit (`python-scrapy-scrapy-comment-update`).
+fn joined_across_words(segments: Vec<RowSegment>, before: &str) -> Vec<RowSegment> {
+    let mut joined: Vec<RowSegment> = Vec::new();
+    for segment in segments {
+        let mergeable = |joined: &[RowSegment]| match joined {
+            [.., changed, kept] => {
+                !changed.kept
+                    && kept.kept
+                    && !segment.kept
+                    && !before[kept.before.clone()].contains(char::is_whitespace)
+            }
+            _ => false,
+        };
+        if mergeable(&joined) {
+            joined.pop();
+            let changed = joined.last_mut().expect("matched two segments");
+            changed.before.end = segment.before.end;
+            changed.after.end = segment.after.end;
+        } else {
+            joined.push(segment);
+        }
+    }
+    joined
+}
+
+/// Moves each one-sided changed stretch that ends in a blank, after kept text that ends in the
+/// same blank, one byte left at a time: `oat ` between `- ` and `milk` becomes ` oat`.
+fn slide_blanks_in_front(segments: &mut Vec<RowSegment>, before: &str, after: &str) {
+    for index in 1..segments.len() {
+        if segments[index].kept || !segments[index - 1].kept {
+            continue;
+        }
+        loop {
+            let (kept, changed) = (&segments[index - 1], &segments[index]);
+            let (text, range) = match (changed.before.is_empty(), changed.after.is_empty()) {
+                (true, false) => (after, &changed.after),
+                (false, true) => (before, &changed.before),
+                _ => break,
+            };
+            let last = text.as_bytes()[range.end - 1];
+            let kept_last = (!kept.after.is_empty()).then(|| after.as_bytes()[kept.after.end - 1]);
+            if !matches!(last, b' ' | b'\t') || kept_last != Some(last) {
+                break;
+            }
+            let shift = |range: &mut std::ops::Range<usize>| {
+                range.start -= 1;
+                range.end -= 1;
+            };
+            segments[index - 1].before.end -= 1;
+            segments[index - 1].after.end -= 1;
+            shift(&mut segments[index].before);
+            shift(&mut segments[index].after);
+            let (before_end, after_end) = (segments[index].before.end, segments[index].after.end);
+            match segments.get_mut(index + 1) {
+                Some(next) => {
+                    next.before.start = before_end;
+                    next.after.start = after_end;
+                }
+                None => segments.push(RowSegment {
+                    before: before_end..before_end + 1,
+                    after: after_end..after_end + 1,
+                    kept: true,
+                }),
+            }
+        }
+    }
+    segments.retain(|segment| !segment.before.is_empty() || !segment.after.is_empty());
+}
+
+/// Whether two unmatched rows read as one row rewritten: their common prefix and suffix
+/// ([`shared_affix`]), or the tokens [`row_segments`] keeps, cover [`MIN_SHARED_AFFIX_PERCENT`] of
+/// the longer row. Tokens catch a row edited in several places (`- milk (two litres)` -> `- oat
+/// milk (one litre)`), which shares little at its ends.
+pub(crate) fn rows_pair_up(before_line: &str, after_line: &str) -> bool {
+    if shared_affix(before_line, after_line).is_some() {
+        return true;
+    }
+    let (before_line, after_line) = (before_line.trim_end(), after_line.trim_end());
+    let longer = before_line.len().max(after_line.len());
+    if longer == 0 || before_line == after_line || longer > ROW_TOKEN_DIFF_MAX_BYTES {
+        return false;
+    }
+    // Every kept byte is in a token both rows hold, so the tokens they share bound the LCS: most
+    // unrelated rows are turned away before it runs.
+    let threshold = longer * MIN_SHARED_AFFIX_PERCENT;
+    if shared_token_bytes(before_line, after_line) * 100 < threshold {
+        return false;
+    }
+    let kept: usize = row_segments(before_line, after_line)
+        .iter()
+        .filter(|segment| segment.kept)
+        .map(|segment| segment.before.len())
+        .sum();
+    kept * 100 >= threshold
+}
+
+/// The bytes of the tokens two rows have in common, each counted as often as the rarer row holds
+/// it: an upper bound on what [`row_segments`] keeps.
+fn shared_token_bytes(before: &str, after: &str) -> usize {
+    let mut counts: rustc_hash::FxHashMap<&str, isize> = rustc_hash::FxHashMap::default();
+    for (from, to) in tokens(before) {
+        *counts.entry(&before[from..to]).or_default() += 1;
+    }
+    let mut shared = 0;
+    for (from, to) in tokens(after) {
+        if let Some(count) = counts.get_mut(&after[from..to])
+            && *count > 0
+        {
+            *count -= 1;
+            shared += to - from;
+        }
+    }
+    shared
+}
+
+/// The ranges of one rewritten row, [`row_segments`] painted under `options`' construction-time
+/// options. Columns are bytes, and both rows are read without their trailing whitespace, which
+/// `trailing_whitespace` paints on its own.
+///
+/// - A changed stretch with text on both sides is an `Update` of the characters that differ (`two`
+///   -> `one`; `37.282` -> `37.860` is `282` -> `860`); one side left empty by that narrowing is
+///   removed or added text (`litres` -> `litre` deletes `s`). Under
+///   [`RenderOptions::whole_word_updates`] or [`RenderOptions::whole_pair_updates`] the stretch is
+///   not narrowed: plain text is prose, and a changed word is changed whole (ground-truth
+///   invariant 31).
+/// - A stretch that is only added or only removed, or whose other side is blank, is an `Insert`
+///   or a `Delete`.
+/// - Kept text is `Identical`, except under [`RenderOptions::paint_displaced_moves`] on a row with
+///   two or more separate edits ([`token_edit_count`]'s count): there the kept text after the
+///   first edit, blanks alone excepted, is a `Move`, as the `Extended` paintings mark the pieces
+///   of a row rewritten around them (`settings-example-text`'s `milk (` and `)`). A row with one
+///   edit keeps the text after it unpainted (`weekend` after an added `long`).
+pub(crate) fn row_ranges(
     before_row: usize,
     before_line: &str,
     after_row: usize,
     after_line: &str,
-) -> Option<(Vec<RangeMatch>, Vec<RangeMatch>)> {
-    let (prefix, suffix) = shared_affix(before_line, after_line)?;
-    let before_middle_end = before_line.len() - suffix;
-    let after_middle_end = after_line.len() - suffix;
+    options: RenderOptions,
+) -> (Vec<RangeMatch>, Vec<RangeMatch>) {
+    let (before_line, after_line) = (before_line.trim_end(), after_line.trim_end());
+    let segments = row_segments(before_line, after_line);
 
-    let mut before_ranges = Vec::with_capacity(3);
-    let mut after_ranges = Vec::with_capacity(3);
+    // Separate edits, as `token_diff` counts them: kept text holding both a blank and something
+    // else sets two changes apart.
+    let (mut edits, mut apart) = (0, true);
+    for segment in &segments {
+        let text = &before_line[segment.before.clone()];
+        if segment.kept {
+            apart |= text.contains(char::is_whitespace) && !text.trim().is_empty();
+        } else if apart {
+            edits += 1;
+            apart = false;
+        }
+    }
+    let displaced = options.paint_displaced_moves && edits >= 2;
+    let whole = options.whole_word_updates || options.whole_pair_updates;
 
-    let mut push = |b: TextRange, a: TextRange, operation: TextOperation| {
-        before_ranges.push(RangeMatch {
-            source: b.clone(),
-            destination: a.clone(),
-            operation: operation.clone(),
-        });
-        after_ranges.push(RangeMatch {
-            source: a,
-            destination: b,
-            operation,
-        });
+    let before_span = |columns: std::ops::Range<usize>| {
+        TextRange::new(before_row, columns.start, before_row, columns.end)
     };
-
-    if prefix > 0 {
-        push(
-            TextRange::new(before_row, 0, before_row, prefix),
-            TextRange::new(after_row, 0, after_row, prefix),
-            TextOperation::Identical,
+    let after_span = |columns: std::ops::Range<usize>| {
+        TextRange::new(after_row, columns.start, after_row, columns.end)
+    };
+    let mut before_ranges = Vec::new();
+    let mut after_ranges = Vec::new();
+    let mut pair =
+        |b: std::ops::Range<usize>, a: std::ops::Range<usize>, operation: TextOperation| {
+            before_ranges.push(RangeMatch {
+                source: before_span(b.clone()),
+                destination: after_span(a.clone()),
+                operation: operation.clone(),
+            });
+            after_ranges.push(RangeMatch {
+                source: after_span(a),
+                destination: before_span(b),
+                operation,
+            });
+        };
+    let mut one_sided = Vec::new();
+    let mut past_an_edit = false;
+    for segment in segments {
+        let (old, new) = (
+            &before_line[segment.before.clone()],
+            &after_line[segment.after.clone()],
         );
-    }
-    push(
-        TextRange::new(before_row, prefix, before_row, before_middle_end),
-        TextRange::new(after_row, prefix, after_row, after_middle_end),
-        TextOperation::Update,
-    );
-    if suffix > 0 {
-        push(
-            TextRange::new(before_row, before_middle_end, before_row, before_line.len()),
-            TextRange::new(after_row, after_middle_end, after_row, after_line.len()),
-            TextOperation::Identical,
+        if segment.kept {
+            let operation = if displaced && past_an_edit && !old.trim().is_empty() {
+                TextOperation::Move
+            } else {
+                TextOperation::Identical
+            };
+            pair(segment.before, segment.after, operation);
+            continue;
+        }
+        past_an_edit = true;
+        let (b, a) = (segment.before, segment.after);
+        let (prefix, suffix) = if old.trim().is_empty() || new.trim().is_empty() || whole {
+            (0, 0)
+        } else {
+            let prefix = common_prefix_byte_len(old, new);
+            (
+                prefix,
+                common_suffix_byte_len(&old[prefix..], &new[prefix..]),
+            )
+        };
+        let (b_middle, a_middle) = (
+            b.start + prefix..b.end - suffix,
+            a.start + prefix..a.end - suffix,
         );
+        if prefix > 0 {
+            pair(
+                b.start..b_middle.start,
+                a.start..a_middle.start,
+                TextOperation::Identical,
+            );
+        }
+        let blank = |text: &str| text.trim().is_empty();
+        let (old_middle, new_middle) = (
+            &before_line[b_middle.clone()],
+            &after_line[a_middle.clone()],
+        );
+        if !blank(old_middle) && !blank(new_middle) {
+            pair(b_middle, a_middle, TextOperation::Update);
+        } else {
+            // `true`: a before-side `Delete`; its partner is a point where the other row continues.
+            if !old_middle.is_empty() {
+                one_sided.push((true, b_middle, a_middle.start));
+            }
+            if !new_middle.is_empty() {
+                one_sided.push((false, a_middle, b.start + prefix));
+            }
+        }
+        if suffix > 0 {
+            pair(
+                b.end - suffix..b.end,
+                a.end - suffix..a.end,
+                TextOperation::Identical,
+            );
+        }
     }
-
-    Some((before_ranges, after_ranges))
+    for (before_side, columns, other_at) in one_sided {
+        if before_side {
+            before_ranges.push(RangeMatch {
+                source: before_span(columns),
+                destination: after_span(other_at..other_at),
+                operation: TextOperation::Delete,
+            });
+        } else {
+            after_ranges.push(RangeMatch {
+                source: after_span(columns),
+                destination: before_span(other_at..other_at),
+                operation: TextOperation::Insert,
+            });
+        }
+    }
+    let by_start = |range: &RangeMatch| range.source.start_column;
+    before_ranges.sort_by_key(by_start);
+    after_ranges.sort_by_key(by_start);
+    (before_ranges, after_ranges)
 }
 
 /// One `Identical` range per matched pair in `pairs`, and the gaps between them via [`emit_gap`].
@@ -609,6 +912,7 @@ pub(crate) fn build_line_ranges(
     before_lines: &[&str],
     after_lines: &[&str],
     pairs: &[(usize, usize)],
+    options: RenderOptions,
 ) -> (Vec<RangeMatch>, Vec<RangeMatch>) {
     let (before_line_count, after_line_count) = (before_lines.len(), after_lines.len());
     let mut before_ranges = Vec::new();
@@ -629,6 +933,7 @@ pub(crate) fn build_line_ranges(
             &last_after_match,
             &mut before_ranges,
             &mut after_ranges,
+            options,
         );
 
         let before_line = whole_line_range(bi);
@@ -659,6 +964,7 @@ pub(crate) fn build_line_ranges(
         &last_after_match,
         &mut before_ranges,
         &mut after_ranges,
+        options,
     );
 
     (before_ranges, after_ranges)
@@ -677,6 +983,7 @@ pub(crate) fn emit_gap(
     last_after_match: &TextRange,
     before_ranges: &mut Vec<RangeMatch>,
     after_ranges: &mut Vec<RangeMatch>,
+    options: RenderOptions,
 ) {
     if before_rows.is_empty() && after_rows.is_empty() {
         return;
@@ -735,8 +1042,7 @@ pub(crate) fn emit_gap(
                 flush_delete(&mut pending_delete, before_ranges);
                 flush_insert(&mut pending_insert, after_ranges);
                 let (before_parts, after_parts) =
-                    intra_line_ranges(b, before_lines[b], a, after_lines[a])
-                        .expect("plan_gap only emits Pair for rows shared_affix accepted");
+                    row_ranges(b, before_lines[b], a, after_lines[a], options);
                 before_ranges.extend(before_parts);
                 after_ranges.extend(after_parts);
             }
@@ -786,7 +1092,7 @@ pub(crate) fn plan_gap(
     before_rows: std::ops::Range<usize>,
     after_rows: std::ops::Range<usize>,
 ) -> Vec<GapOp> {
-    let pairs_up = |b: usize, a: usize| shared_affix(before_lines[b], after_lines[a]).is_some();
+    let pairs_up = |b: usize, a: usize| rows_pair_up(before_lines[b], after_lines[a]);
 
     let mut plan = Vec::new();
     let (mut b, mut a) = (before_rows.start, after_rows.start);

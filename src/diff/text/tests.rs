@@ -1088,7 +1088,82 @@ fn plain_text_line_diff_narrows_a_changed_line_to_the_changed_part() {
     assert_eq!(
         row_column_spans(&after_ranges, 1).len(),
         3,
-        "both sides must produce the same number of sub-ranges - see intra_line_ranges"
+        "both sides must produce the same number of sub-ranges - see row_ranges"
+    );
+}
+
+/// A word added inside a row is an `Insert` that takes the blank in front of it, not an `Update`
+/// with nothing on the before side.
+#[test]
+fn plain_text_line_diff_paints_a_word_added_inside_a_row_as_an_insert() {
+    let (before_ranges, after_ranges) = plain_text_line_diff(
+        "Shopping for the weekend\n",
+        "Shopping for the long weekend\n",
+    );
+    let changed = |ranges: &[RangeMatch]| -> Vec<_> {
+        row_column_spans(ranges, 0)
+            .into_iter()
+            .filter(|(operation, _, _)| *operation != TextOperation::Identical)
+            .collect()
+    };
+    assert_eq!(changed(&before_ranges), vec![]);
+    let at = "Shopping for the".len();
+    assert_eq!(
+        changed(&after_ranges),
+        vec![(TextOperation::Insert, at, at + " long".len())]
+    );
+}
+
+/// A row edited in several places shares little at its ends but most of its words, and is diffed
+/// word by word rather than deleted and inserted whole: under `MINIMAL` narrowed, under `EXTENDED`
+/// whole words, with the kept pieces after the first edit displaced (`settings-example-text`).
+#[test]
+fn plain_text_line_diff_pairs_a_row_edited_in_several_places() {
+    let before = "    - milk (two litres)\n";
+    let after = "    - oat milk (one litre)\n";
+    let changed = |ranges: &[RangeMatch], text: &str| -> Vec<(TextOperation, String)> {
+        let mut spans = row_column_spans(ranges, 0);
+        spans.sort_by_key(|&(_, start, _)| start);
+        spans
+            .into_iter()
+            .filter(|(operation, _, _)| *operation != TextOperation::Identical)
+            .map(|(operation, start, end)| (operation, text[start..end].to_string()))
+            .collect()
+    };
+    let (b, a) = plain_text_line_diff_with_options(before, after, RenderOptions::MINIMAL);
+    assert_eq!(
+        changed(&b, before),
+        vec![
+            (TextOperation::Update, "two".into()),
+            (TextOperation::Delete, "s".into())
+        ]
+    );
+    assert_eq!(
+        changed(&a, after),
+        vec![
+            (TextOperation::Insert, " oat".into()),
+            (TextOperation::Update, "one".into())
+        ]
+    );
+    let (b, a) = plain_text_line_diff_with_options(before, after, RenderOptions::EXTENDED);
+    assert_eq!(
+        changed(&b, before),
+        vec![
+            (TextOperation::Move, " milk (".into()),
+            (TextOperation::Update, "two".into()),
+            (TextOperation::Update, "litres".into()),
+            (TextOperation::Move, ")".into()),
+        ]
+    );
+    assert_eq!(
+        changed(&a, after),
+        vec![
+            (TextOperation::Insert, " oat".into()),
+            (TextOperation::Move, " milk (".into()),
+            (TextOperation::Update, "one".into()),
+            (TextOperation::Update, "litre".into()),
+            (TextOperation::Move, ")".into()),
+        ]
     );
 }
 
@@ -1289,7 +1364,7 @@ fn plain_text_line_diff_replaces_the_whole_file_past_the_edit_cap() {
         .map(|i| format!("after-unique-line-{i}\n"))
         .collect();
     let (before_ranges, after_ranges) =
-        plain_text_line_diff_with_max_edit(&before, &after, SMALL_CAP);
+        plain_text_line_diff_with_max_edit(&before, &after, SMALL_CAP, RenderOptions::MINIMAL);
 
     assert_eq!(before_ranges.len(), 1);
     assert_eq!(before_ranges[0].operation, TextOperation::Delete);

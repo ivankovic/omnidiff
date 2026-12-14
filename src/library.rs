@@ -49,7 +49,7 @@ use crate::code::{Code, Language, decode_text, language::language_for_path_and_c
 use crate::diff::{
     NodeCache,
     text::{
-        RangeMatch, RenderOptions, TextDiff, TextOperation, plain_text_line_diff,
+        RangeMatch, RenderOptions, TextDiff, TextOperation, plain_text_line_diff_with_options,
         ranges_for_options,
     },
     text_range::{SourceColumn, SourceRow, SourceText, TextRange},
@@ -517,7 +517,11 @@ impl Diff {
                             TextDiff::from_with_options(before, after, ast, &node_cache, options);
                         (text.all(0), text.all(1))
                     }),
-                    None => plain_text_line_diff(&before.contents, &after.contents),
+                    None => plain_text_line_diff_with_options(
+                        &before.contents,
+                        &after.contents,
+                        options,
+                    ),
                 };
             [
                 ranges_for_options(&before_ranges, &before.contents, options),

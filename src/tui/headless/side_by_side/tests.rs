@@ -323,12 +323,12 @@ fn a_line_exactly_the_column_wide_does_not_wrap_and_one_more_does() {
         &format!("{exact}\n"),
         &format!("{exact}y\n"),
         "e.txt",
-        RenderOptions::EXTENDED,
+        RenderOptions::MINIMAL,
     );
     let rows = body(&laid_out(&data, Layout::SideBySide, Some(70)));
     assert_eq!(rows.len(), 2, "{rows:#?}");
     assert!(
-        rows[0].starts_with(&format!("1    {exact}│ 1  ~ x")),
+        rows[0].starts_with(&format!("1    {exact}│ 1  + x")),
         "{rows:#?}"
     );
     assert!(rows[1].ends_with("│      y"), "{rows:#?}");

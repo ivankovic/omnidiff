@@ -25,7 +25,7 @@ use anyhow::Result;
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-text", 20.93)
+    assert_matches_human_painting_within_limit("settings-example-text", 0.0)
 }
 
 #[test]

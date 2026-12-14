@@ -37,8 +37,8 @@ pub(crate) mod trailing_whitespace;
 
 pub use plain_text_diff::{
     LineDiffCore, WholeFileClass, class_list_diff, line_diff_core, line_match_count,
-    plain_text_line_diff, plain_text_token_diff, text_layer_diff, token_edit_count,
-    whole_file_text_class,
+    plain_text_line_diff, plain_text_line_diff_with_options, plain_text_token_diff,
+    text_layer_diff, token_edit_count, whole_file_text_class,
 };
 pub use render_options::{
     OPTION_INFO, OptionInfo, RangeMatch, RenderOptions, TextOperation, is_structural_only,

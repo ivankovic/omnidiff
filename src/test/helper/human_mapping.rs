@@ -987,9 +987,12 @@ pub enum PaintingDiff<'code> {
         ast: Box<crate::diff::ASTDiff>,
         node_cache: crate::diff::NodeCache<'code>,
     },
-    /// No tree-sitter grammar for the language. Grades against
-    /// [`crate::diff::text::plain_text_line_diff`] because that is what the product renders for
-    /// such a pair. It never emits `Move`, so the two presets can legitimately coincide.
+    /// No tree-sitter grammar for the file's language. Grades against
+    /// [`crate::diff::text::plain_text_line_diff_with_options`] because that is what the product
+    /// renders for such a pair, built per preset when labelled: its construction-time options
+    /// differ between them.
+    PlainTextFile,
+    /// A plain-text embedded layer's ranges, already built for the preset being graded.
     PlainText {
         before: Vec<crate::diff::text::RangeMatch>,
         after: Vec<crate::diff::text::RangeMatch>,
@@ -1004,12 +1007,7 @@ pub fn omnidiff_diff_for_painting<'code>(
     // Keyed on the code, as the product is: `diff_code` returns `Some(ASTDiff)` even with no
     // trees, which would grade against an empty mapping instead of the fallback a reader sees.
     if before.ast.is_none() || after.ast.is_none() {
-        let (before_ranges, after_ranges) =
-            crate::diff::text::plain_text_line_diff(&before.contents, &after.contents);
-        return Ok(PaintingDiff::PlainText {
-            before: before_ranges,
-            after: after_ranges,
-        });
+        return Ok(PaintingDiff::PlainTextFile);
     }
     let diff = crate::diff::diff_code(before, after);
     let ast = diff
@@ -1037,6 +1035,15 @@ pub fn omnidiff_painting_labels(
                 before, after, ast, node_cache, options,
             );
             [text_diff.all(0), text_diff.all(1)]
+        }
+        PaintingDiff::PlainTextFile => {
+            let (before_ranges, after_ranges) =
+                crate::diff::text::plain_text_line_diff_with_options(
+                    &before.contents,
+                    &after.contents,
+                    options,
+                );
+            [before_ranges, after_ranges]
         }
         PaintingDiff::PlainText {
             before: before_ranges,
@@ -1226,7 +1233,7 @@ fn embedded_regions(
             PaintingDiff::Ast { ast, .. } => ast.embedded.iter().find(|found| {
                 found.before_id == decoded.before_id && found.after_id == decoded.after_id
             }),
-            PaintingDiff::PlainText { .. } => None,
+            PaintingDiff::PlainText { .. } | PaintingDiff::PlainTextFile => None,
         };
         let ours = match found {
             Some(found) => {
@@ -6340,21 +6347,14 @@ mod tests {
         );
 
         let diff = omnidiff_diff_for_painting(&before, &after)?;
-        let PaintingDiff::PlainText {
-            before: before_ranges,
-            after: after_ranges,
-        } = &diff
-        else {
-            panic!("a pair with no AST must fall back to the plain-text diff");
-        };
-        let (expected_before, expected_after) =
-            crate::diff::text::plain_text_line_diff(before_text, after_text);
-        assert_eq!(before_ranges.len(), expected_before.len());
-        assert_eq!(after_ranges.len(), expected_after.len());
+        assert!(
+            matches!(diff, PaintingDiff::PlainTextFile),
+            "a pair with no AST must fall back to the plain-text diff"
+        );
 
         // The fallback reaches the scorer: the one changed character is labelled on both sides
-        // (`intra_line_ranges` narrows the line). Both presets agree because every option that
-        // could differ governs moves, which the fallback never emits.
+        // (`row_ranges` narrows the row). Both presets agree: the row has one edit, so nothing
+        // after it is displaced, and `a` -> `b` is a whole word either way.
         for options in [
             crate::diff::text::RenderOptions::MINIMAL,
             crate::diff::text::RenderOptions::EXTENDED,

@@ -31,7 +31,7 @@ use crate::diff::{
     Diff, NodeCache,
     text::{
         ChangeCounts, DiffSummary, RenderOptions, TextDiff, change_counts, is_comment_only_diff,
-        plain_text_line_diff, summarize_diff_with_comment_check,
+        plain_text_line_diff_with_options, summarize_diff_with_comment_check,
     },
 };
 use crate::review::{self, ChangeSet, ChangedFile, ReviewTarget};
@@ -1807,9 +1807,13 @@ fn assemble_plain_text_diff_session_data(
     after_path: &Path,
     before_code: &Code,
     after_code: &Code,
+    render_options: RenderOptions,
 ) -> DiffSessionData {
-    let (before_ranges, after_ranges) =
-        plain_text_line_diff(&before_code.contents, &after_code.contents);
+    let (before_ranges, after_ranges) = plain_text_line_diff_with_options(
+        &before_code.contents,
+        &after_code.contents,
+        render_options,
+    );
     DiffSessionData {
         before_path: before_path.to_path_buf(),
         after_path: after_path.to_path_buf(),
@@ -1991,7 +1995,13 @@ fn diff_parsed(
     node_lines: bool,
 ) -> Result<(DiffSessionData, bool, Option<NodeLines>)> {
     if before_code.ast.is_none() || after_code.ast.is_none() {
-        let data = assemble_plain_text_diff_session_data(before, after, &before_code, &after_code);
+        let data = assemble_plain_text_diff_session_data(
+            before,
+            after,
+            &before_code,
+            &after_code,
+            render_options,
+        );
         return Ok((data, false, None));
     }
     use crate::tui::headless::alignment::mapping;

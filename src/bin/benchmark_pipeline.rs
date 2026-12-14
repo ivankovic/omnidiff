@@ -238,7 +238,11 @@ fn painted(before: &Code, after: &Code, diff: Option<&ASTDiff>, options: RenderO
             let text_diff = TextDiff::from_with_options(before, after, diff, &node_cache, options);
             (text_diff.all(0), text_diff.all(1))
         }
-        None => omnidiff::diff::text::plain_text_line_diff(&before.contents, &after.contents),
+        None => omnidiff::diff::text::plain_text_line_diff_with_options(
+            &before.contents,
+            &after.contents,
+            options,
+        ),
     };
     let before_shown = ranges_for_options(&before_ranges, &before.contents, options);
     let after_shown = ranges_for_options(&after_ranges, &after.contents, options);
