@@ -2573,13 +2573,34 @@ impl TextDiff {
 
         let mut before_ranges = merge_ranges(&before_ranges_plain, &after_ranges_plain);
         let mut after_ranges = merge_ranges(&after_ranges_plain, &before_ranges_plain);
-        before_ranges = new_line_breaks::without_indentation_runs(before_ranges, &before.contents);
+        let before_breaks =
+            new_line_breaks::removed_line_break_indentation(before, after, diff, node_cache);
+        before_ranges = trailing_whitespace::merged_by_position(
+            new_line_breaks::without_indentation_runs(before_ranges, &before.contents),
+            before_breaks,
+        );
         let after_breaks =
             new_line_breaks::new_line_break_indentation(before, after, diff, node_cache);
         after_ranges = trailing_whitespace::merged_by_position(
             new_line_breaks::without_indentation_runs(after_ranges, &after.contents),
             after_breaks,
         );
+        if options.interior_whitespace {
+            let before_blanks = updates_beside_added_words(
+                &before_ranges,
+                &before.contents,
+                &after_ranges,
+                &after.contents,
+            );
+            let after_blanks = updates_beside_added_words(
+                &after_ranges,
+                &after.contents,
+                &before_ranges,
+                &before.contents,
+            );
+            widen_to_blanks(&mut before_ranges, before_blanks);
+            widen_to_blanks(&mut after_ranges, after_blanks);
+        }
         if options.changed_trailing_whitespace {
             let (before_extra, after_extra) =
                 trailing_whitespace::changed_trailing_whitespace(&before.contents, &after.contents);
@@ -2621,6 +2642,106 @@ impl TextDiff {
         }
         self.after_ranges.clone()
     }
+}
+
+/// Each update of `ranges` that `blanks` names (by its start) starts at its blank instead.
+fn widen_to_blanks(ranges: &mut [RangeMatch], blanks: Vec<RangeMatch>) {
+    for blank in blanks {
+        let starts_there = |range: &&mut RangeMatch| {
+            range.operation == TextOperation::Update
+                && (range.source.start_row, range.source.start_column)
+                    == (blank.source.end_row, blank.source.end_column)
+        };
+        if let Some(range) = ranges.iter_mut().find(starts_there) {
+            range.source.start_column = blank.source.start_column;
+        }
+    }
+}
+
+/// The blank before each one-row `Update` of `ranges` whose counterpart follows a word added or
+/// removed on the other side, painted `Update`: there the blank before the counterpart goes with
+/// it ([`render_options::fill_whitespace_between_painted`]), and the update is painted alike on
+/// both sides. `let largest` -> `let mut biggest` paints ` largest` as ` biggest` is
+/// (`settings-example-rust`). Only a single blank after a kept token, mid-row.
+fn updates_beside_added_words(
+    ranges: &[RangeMatch],
+    text: &str,
+    other_ranges: &[RangeMatch],
+    other_text: &str,
+) -> Vec<RangeMatch> {
+    let lines: Vec<&str> = text.split('\n').collect();
+    let other_lines: Vec<&str> = other_text.split('\n').collect();
+    let one_blank_after_a_token = |line: &str, column: usize| {
+        column >= 2
+            && line.as_bytes().get(column - 1) == Some(&b' ')
+            && !line.as_bytes()[column - 2].is_ascii_whitespace()
+    };
+    let painted_at = |ranges: &[RangeMatch], row: usize, column: usize| {
+        ranges.iter().any(|range| {
+            range.operation != TextOperation::Identical
+                && range.operation != TextOperation::NotYetSet
+                && (range.source.start_row, range.source.start_column) <= (row, column)
+                && (row, column) < (range.source.end_row, range.source.end_column)
+        })
+    };
+    let mut blanks = Vec::new();
+    for range in ranges {
+        let r = &range.source;
+        if range.operation != TextOperation::Update || r.start_row != r.end_row {
+            continue;
+        }
+        // An update's destination is only where it lands; its counterpart is the other side's
+        // first update from there that lands back on this row.
+        let landing = &range.destination;
+        let Some(d) = other_ranges
+            .iter()
+            .filter(|other| {
+                other.operation == TextOperation::Update
+                    && other.source.start_row == landing.start_row
+                    && other.source.end_row == landing.start_row
+                    && other.source.start_column >= landing.start_column
+                    && other.destination.start_row == r.start_row
+            })
+            .map(|other| &other.source)
+            .min_by_key(|source| source.start_column)
+        else {
+            continue;
+        };
+        let (Some(line), Some(other_line)) = (lines.get(r.start_row), other_lines.get(d.start_row))
+        else {
+            continue;
+        };
+        if !one_blank_after_a_token(line, r.start_column)
+            || painted_at(ranges, r.start_row, r.start_column - 1)
+            || !one_blank_after_a_token(other_line, d.start_column)
+        {
+            continue;
+        }
+        // The word before the counterpart, added or removed, itself after a blank mid-row.
+        let word_end = d.start_column - 1;
+        let added = other_ranges.iter().find(|other| {
+            matches!(
+                other.operation,
+                TextOperation::Insert | TextOperation::Delete
+            ) && other.source.end_row == d.start_row
+                // The walk may have given it the blank after it already.
+                && (other.source.end_column == word_end || other.source.end_column == d.start_column)
+                && other.source.start_row == d.start_row
+                && other.source.start_column < word_end
+        });
+        let Some(added) = added else { continue };
+        if !one_blank_after_a_token(other_line, added.source.start_column)
+            || other_line[..word_end].ends_with(',')
+        {
+            continue;
+        }
+        blanks.push(RangeMatch {
+            source: TextRange::new(r.start_row, r.start_column - 1, r.start_row, r.start_column),
+            destination: TextRange::new(d.start_row, word_end, d.start_row, d.start_column),
+            operation: TextOperation::Update,
+        });
+    }
+    blanks
 }
 
 #[cfg(test)]

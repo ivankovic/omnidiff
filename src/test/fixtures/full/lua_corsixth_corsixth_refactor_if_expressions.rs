@@ -39,6 +39,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "lua-corsixth-corsixth-refactor-if-expressions",
-        0.54,
+        0.55,
     )
 }

@@ -62,6 +62,123 @@ fn extended_paints_the_blank_between_two_differently_painted_ranges() {
     assert_eq!(blank(RenderOptions::MINIMAL), None);
 }
 
+fn op_range(start: usize, end: usize, operation: TextOperation) -> RangeMatch {
+    RangeMatch {
+        source: text_range_on(0, start, end),
+        destination: text_range_on(0, start, end),
+        operation,
+    }
+}
+
+/// The painted operation of each byte of row 0 of `source` under `options`, `.` for none.
+fn painted_bytes(ranges: &[RangeMatch], source: &str, options: RenderOptions) -> String {
+    let row = source.lines().next().unwrap_or_default();
+    let shown = ranges_for_options(ranges, source, options);
+    (0..row.len())
+        .map(|column| {
+            let covering = shown.iter().filter(|range| {
+                range.source.start_row == 0
+                    && range.source.start_column <= column
+                    && column < range.source.end_column
+            });
+            // The innermost (shortest) range names the byte.
+            match covering
+                .min_by_key(|range| range.source.end_column - range.source.start_column)
+                .map(|range| &range.operation)
+            {
+                Some(TextOperation::Move) => 'M',
+                Some(TextOperation::Update) => 'U',
+                Some(TextOperation::Insert) => 'I',
+                Some(TextOperation::Delete) => 'D',
+                _ => '.',
+            }
+        })
+        .collect()
+}
+
+/// Under `Extended` a string's text between two word edits is painted moved, and a bracket so
+/// painted takes its partner: `"{label}: {total} square units"` (`settings-example-rust`).
+#[test]
+fn extended_moves_a_string_between_two_edits_and_the_bracket_partner() {
+    let source = "\"{label}: {total} square units\"\n";
+    let ranges = vec![
+        op_range(0, 11, TextOperation::Identical),
+        op_range(11, 16, TextOperation::Update),
+        op_range(16, 25, TextOperation::Identical),
+        op_range(25, 30, TextOperation::Update),
+        op_range(30, 31, TextOperation::Identical),
+    ];
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::EXTENDED),
+        "..........MUUUUUMMMMMMMMMUUUUU."
+    );
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::MINIMAL),
+        "...........UUUUU.........UUUUU."
+    );
+}
+
+/// Kept code between two edits that spans several tokens, outside a string, stays where it was
+/// (`go-caddy-rename-type`).
+#[test]
+fn extended_leaves_kept_code_between_two_renames() {
+    let source = "a = &b{key: c}\n";
+    let ranges = vec![
+        op_range(0, 1, TextOperation::Update),
+        op_range(1, 13, TextOperation::Identical),
+        op_range(13, 14, TextOperation::Update),
+    ];
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::EXTENDED),
+        "U............U"
+    );
+}
+
+/// Inside a bracket pair swapped on its own, what is kept moves with it: `(3, 4)` -> `[3, 4]`.
+#[test]
+fn extended_moves_what_a_swapped_bracket_pair_holds() {
+    let source = "x = [3, 4];\n";
+    let ranges = vec![
+        op_range(0, 4, TextOperation::Identical),
+        op_range(4, 5, TextOperation::Update),
+        op_range(5, 9, TextOperation::Identical),
+        op_range(9, 10, TextOperation::Update),
+        op_range(10, 11, TextOperation::Identical),
+    ];
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::EXTENDED),
+        "....UMMMMU."
+    );
+}
+
+/// A word added mid-row owns the blank before it and leaves the one after it to the update that
+/// follows: `let mut biggest` (`settings-example-rust`). After a `,` the comma keeps it.
+#[test]
+fn an_added_word_leaves_its_trailing_blank_to_the_update_after_it() {
+    let source = "let mut biggest = 1;\n";
+    let ranges = vec![
+        op_range(0, 3, TextOperation::Identical),
+        op_range(4, 7, TextOperation::Insert),
+        op_range(8, 15, TextOperation::Update),
+        op_range(16, 20, TextOperation::Identical),
+    ];
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::EXTENDED),
+        "...IIIIUUUUUUUU....."
+    );
+    let source = "f(a, biggest)\n";
+    let ranges = vec![
+        op_range(0, 2, TextOperation::Identical),
+        op_range(2, 4, TextOperation::Insert),
+        op_range(5, 12, TextOperation::Update),
+        op_range(12, 13, TextOperation::Identical),
+    ];
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::EXTENDED),
+        "..IIIUUUUUUU."
+    );
+}
+
 /// A blank after a comma stays with the comma, and one beside an `Update` goes to the other side.
 #[test]
 fn the_blank_follows_a_comma_and_avoids_an_update() {

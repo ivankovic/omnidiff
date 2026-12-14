@@ -97,7 +97,8 @@
 //!     (`Insert` after, `Delete` before); at a line's start, a change of indentation is painted
 //!     from column 0. A space that follows a token the other side of the pair moved is painted
 //!     with that side's label too; a move or an update at a line's start may carry the
-//!     indentation along painted `Move`/`Update`.
+//!     indentation along painted `Move`/`Update`. Where a word added or removed beside an edit
+//!     changed the stretch's spacing, the space before the edit may go with it.
 //! 31. [`changed_parts_are_painted_whole`] - in an `Extended` painting, a number, version part or
 //!     word of a comment or string that changed is painted whole and no further: a separator beside
 //!     it stays unpainted, except between two changed parts, where it goes with the right-hand one,
@@ -4532,7 +4533,10 @@ fn rows_lined_up_by<'a>(
 ///   `pub fn` -> `pub async fn` goes from one space to two, so ` async` is painted, its space
 ///   included; `foo(a)` -> `foo(a, b)` has no space before `,` to paint.
 /// * **An edit on both sides** - a replacement or an update: only the spacing right before each
-///   edit is compared. `= foo` -> `= bar` keeps its one space, which stays unpainted.
+///   edit is compared. `= foo` -> `= bar` keeps its one space, which stays unpainted. Where the
+///   stretches' spacing differs as a whole - a word added or removed beside the edit - the space
+///   right before the edit may also be painted with it, as the space belongs to what follows it
+///   (`let largest` -> `let mut biggest`: ` largest`/` biggest` updated, ` mut` added).
 /// * **At the start of the row**: the indentation is compared, and a change is painted from column
 ///   0 (`Delete` before, `Insert` after) rather than next to the token. Unchanged indentation stays
 ///   unpainted, however the row's first token changed - unless that first token is a move or an
@@ -4719,6 +4723,13 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                     // `matched`: whether spacing a match takes elsewhere is set aside, on both
                     // sides. The rule holds if it holds either way, so reading the matches only
                     // ever excuses a painting.
+                    let spacing_in = |row: Row, (from, to): (usize, usize)| {
+                        (from..to).filter(|&c| is_spacing(row.text[c])).count()
+                    };
+                    let word_added_beside = !at_row_start
+                        && other_edit.is_some()
+                        && spacing_in(row, (start, end))
+                            != spacing_in(other, (other_start, other_end));
                     let judge = |matched: bool| {
                         let ours_counts =
                             |c: usize| !(matched && elsewhere(side, c, other_here.clone()));
@@ -4780,6 +4791,14 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                                 // (rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file:
                                 // ` !is_conn_not_default` deleted where `self.handler` moved in).
                                 if other_label == Some(TextLabel::Move) && painted == Some(label) {
+                                    return false;
+                                }
+                                // A word added or removed beside the edit changed the stretch's
+                                // spacing, and the edit may own the space before it: the space
+                                // goes with what follows it (settings-example-rust: `let
+                                // largest` -> `let mut biggest` paints ` mut` added and
+                                // ` largest`/` biggest` updated, each with its space).
+                                if word_added_beside && painted == Some(label) {
                                     return false;
                                 }
                                 if wanted.contains(&c) {
@@ -8979,6 +8998,17 @@ mod tests {
             found[0].contains("so its spacing stays unpainted"),
             "{found:?}"
         );
+    }
+
+    /// The space before an edit belongs to what follows it, once a word added beside the edit
+    /// changed the spacing: `let largest` -> `let mut biggest` (settings-example-rust).
+    #[test]
+    fn an_update_beside_an_added_word_may_take_the_space_before_it() {
+        let (before, after) = (rust("let largest = 1;\n"), rust("let mut biggest = 1;\n"));
+        let mapping = extended_only(vec![inserted(3, 4), matched((3, 11), (7, 15))]);
+        assert!(violations_of(30, &mapping, &before, &after).is_empty());
+        let bare = extended_only(vec![inserted(3, 4), matched((4, 11), (8, 15))]);
+        assert!(violations_of(30, &bare, &before, &after).is_empty());
     }
 
     #[test]

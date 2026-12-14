@@ -66,6 +66,26 @@ pub(crate) fn new_line_break_indentation(
     .ranges(TextOperation::Insert)
 }
 
+/// The `Delete` indentation ranges of the before side's rows that were joined onto the row above
+/// after their first token was removed: `hash_map(` / `"name", name,` / `"age", age` / `)` ->
+/// `Person(name, age)` deletes `"name",` and `"age",` and joins what is left, and the `Extended`
+/// painting deletes those two rows' indentation with them (`settings-example-rust`). A row whose
+/// first token is kept (the `)`) keeps its indentation unpainted, as above.
+pub(crate) fn removed_line_break_indentation(
+    before: &Code,
+    after: &Code,
+    diff: &ASTDiff,
+    node_cache: &NodeCache,
+) -> Vec<RangeMatch> {
+    Side {
+        code: before,
+        other: after,
+        node_map: &diff.before_node_map,
+        node_cache,
+    }
+    .ranges_after_removed_heads(TextOperation::Delete)
+}
+
 struct Side<'a> {
     code: &'a Code,
     other: &'a Code,
@@ -105,6 +125,53 @@ impl Side<'_> {
                 self.partner(partners.by_first_byte.get(&first), |p| p.start_byte()),
                 self.partner(partners.by_last_byte.get(&(above - 1)), |p| p.end_byte()),
             ) else {
+                continue;
+            };
+            if tail <= head && !self.other.contents.as_bytes()[tail..head].contains(&b'\n') {
+                ranges.push(RangeMatch {
+                    source: TextRange::new(row, 0, row, indentation),
+                    destination: TextRange::zero(),
+                    operation: operation.clone(),
+                });
+            }
+        }
+        ranges
+    }
+
+    /// [`Self::ranges`] for rows whose first token is unpaired: the row's first paired token
+    /// stands in for its head.
+    fn ranges_after_removed_heads(&self, operation: TextOperation) -> Vec<RangeMatch> {
+        let (Some(tree), Some(_)) = (&self.code.ast, &self.other.ast) else {
+            return Vec::new();
+        };
+        let partners = Partners::of(tree.root_node(), self.node_map);
+        let mut ranges = Vec::new();
+        let mut row_start = 0;
+        let mut previous_end: Option<usize> = None;
+        for (row, raw_line) in self.code.contents.split('\n').enumerate() {
+            let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
+            let indentation = line.len() - line.trim_start_matches([' ', '\t']).len();
+            let first = row_start + indentation;
+            let visible_end = row_start + line.trim_end().len();
+            row_start += raw_line.len() + 1;
+            if line.trim().is_empty() {
+                previous_end = None;
+                continue;
+            }
+            let Some(above) = previous_end.replace(visible_end) else {
+                continue;
+            };
+            if indentation == 0 || partners.by_first_byte.get(&first) != Some(&0) {
+                continue;
+            }
+            let Some(head) = (first..visible_end).find_map(|byte| {
+                self.partner(partners.by_first_byte.get(&byte), |p| p.start_byte())
+            }) else {
+                continue;
+            };
+            let Some(tail) =
+                self.partner(partners.by_last_byte.get(&(above - 1)), |p| p.end_byte())
+            else {
                 continue;
             };
             if tail <= head && !self.other.contents.as_bytes()[tail..head].contains(&b'\n') {

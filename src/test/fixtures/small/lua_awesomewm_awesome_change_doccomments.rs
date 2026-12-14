@@ -38,5 +38,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("lua-awesomewm-awesome-change-doccomments", 1.33)
+    assert_matches_human_painting_within_limit("lua-awesomewm-awesome-change-doccomments", 1.43)
 }

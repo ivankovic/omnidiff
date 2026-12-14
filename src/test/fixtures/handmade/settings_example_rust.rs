@@ -22,16 +22,16 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
-        "settings-example-rust",
-        0,
-        0,
-    )
+    test::helper::human_mapping::assert_matches_human_mapping("settings-example-rust")
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-rust", 6.5)
+    // Extended, 18 bytes: `hash_map(` / `"name", name,` / `"age", age` / `)` -> `Person(name,
+    // age)` joins the arguments onto one row; the painting leaves them in place, the walk paints
+    // them moved. Keeping a joined argument list in place takes "Moves through rewritten code"'s
+    // example away in 13 languages (AGENT_LOG 2026-12-14).
+    assert_matches_human_painting_within_limit("settings-example-rust", 1.0)
 }
 
 #[test]
