@@ -153,15 +153,27 @@ mod settings_example_json;
 #[cfg(test)]
 mod settings_example_kotlin;
 #[cfg(test)]
+mod settings_example_lua;
+#[cfg(test)]
 mod settings_example_perl;
 #[cfg(test)]
 mod settings_example_php;
 #[cfg(test)]
 mod settings_example_python;
 #[cfg(test)]
+mod settings_example_r;
+#[cfg(test)]
+mod settings_example_ruby;
+#[cfg(test)]
 mod settings_example_rust;
 #[cfg(test)]
+mod settings_example_scala;
+#[cfg(test)]
+mod settings_example_sql;
+#[cfg(test)]
 mod settings_example_text;
+#[cfg(test)]
+mod settings_example_yaml;
 #[cfg(test)]
 mod typescript_add_error_handling;
 #[cfg(test)]

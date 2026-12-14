@@ -1,0 +1,4488 @@
+{
+  "entries": [
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [],
+      "after_path": []
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "import_declaration:1"
+      ],
+      "after_path": [
+        "import_declaration:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1"
+      ],
+      "after_path": [
+        "object_definition:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "object:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "object:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "{:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "{:1"
+      ]
+    },
+    {
+      "operation": "insert_with_children",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "def:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "def:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "parameters:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "parameters:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "=:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "infix_expression:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "infix_expression:1",
+        "string:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "infix_expression:1",
+        "operator_identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "infix_expression:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        ",:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "infix_expression:2"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "infix_expression:2",
+        "string:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "infix_expression:2",
+        "operator_identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "infix_expression:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "case:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "case:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "class:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "class:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "class_parameters:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "class_parameters:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "{:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "{:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "def:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:1",
+        "def:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "::1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "type_identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:1",
+        "type_identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "=:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "infix_expression:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:1",
+        "infix_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "infix_expression:1",
+        "operator_identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:1",
+        "infix_expression:1",
+        "operator_identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "infix_expression:1",
+        "identifier:2"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:1",
+        "infix_expression:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:1",
+        "infix_expression:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:1",
+        "infix_expression:1"
+      ]
+    },
+    {
+      "operation": "insert_with_children",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "def:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "def:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "parameters:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "parameters:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "::1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "::1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "type_identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "type_identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "=:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "{:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "{:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "var_definition:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "val:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "var_definition:1",
+        "var:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "var_definition:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "=:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "var_definition:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "identifier:2"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "var_definition:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "interpolated_string_expression:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "interpolated_string_expression:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "interpolated_string_expression:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "interpolated_string_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1",
+        "\":1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1",
+        "\":1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1",
+        "interpolation:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1",
+        "interpolation:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1",
+        "interpolation:2"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1",
+        "interpolation:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1",
+        "interpolation:2",
+        "$:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1",
+        "interpolation:2",
+        "$:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1",
+        "interpolation:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "interpolated_string_expression:1",
+        "interpolated_string:1",
+        "interpolation:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "}:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "function_definition:3",
+        "block:1",
+        "}:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:1",
+        "template_body:1",
+        "}:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "class_definition:2",
+        "template_body:1",
+        "}:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "def:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "def:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "parameters:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "parameters:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "::1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "::1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "type_identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "type_identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "=:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "{:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "{:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "val:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "val:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "=:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "call_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "call_expression:1",
+        "arguments:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "tuple_expression:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "tuple_expression:1",
+        "(:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "tuple_expression:1",
+        "integer_literal:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "integer_literal:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "tuple_expression:1",
+        ",:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "tuple_expression:1",
+        "integer_literal:2"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "integer_literal:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "tuple_expression:1",
+        "):1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "val:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "val:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "=:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "insert_with_children",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "field_expression:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "field_expression:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "field_expression:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "field_expression:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "integer_literal:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        ",:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:2"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "field_expression:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "field_expression:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "field_expression:2",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "field_expression:2",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "integer_literal:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        ",:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        ",:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:3",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "(:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:3",
+        "arguments:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "integer_literal:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:3",
+        "arguments:1",
+        "integer_literal:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        ",:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:3",
+        "arguments:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "integer_literal:2"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:3",
+        "arguments:1",
+        "integer_literal:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1",
+        "):1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:3",
+        "arguments:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:2",
+        "arguments:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:3",
+        "arguments:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:2",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "if:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1",
+        "field_expression:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1",
+        "field_expression:1",
+        "field_expression:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1",
+        "field_expression:1",
+        "field_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1",
+        "field_expression:1",
+        "field_expression:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1",
+        "field_expression:1",
+        "field_expression:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1",
+        "field_expression:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1",
+        "field_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1",
+        "arguments:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1",
+        "arguments:1",
+        "string:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "parenthesized_expression:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "{:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "for:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "for:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "(:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "enumerators:1",
+        "enumerator:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "enumerators:1",
+        "enumerator:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "enumerators:1",
+        "enumerator:1",
+        "<-:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "enumerators:1",
+        "enumerator:1",
+        "<-:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "enumerators:1",
+        "enumerator:1",
+        "identifier:2"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "enumerators:1",
+        "enumerator:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "enumerators:1",
+        "enumerator:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "enumerators:1",
+        "enumerator:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "enumerators:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "enumerators:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "):1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "{:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "{:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "field_expression:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "field_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "field_expression:1",
+        ".:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "field_expression:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "field_expression:1",
+        "identifier:2"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "field_expression:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "field_expression:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "field_expression:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "string:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "string:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1",
+        "arguments:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1",
+        "arguments:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "}:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1",
+        "}:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "for_expression:1",
+        "block:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "for_expression:1",
+        "block:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "if_expression:1",
+        "block:1",
+        "}:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:3"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:3",
+        "val:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:3",
+        "val:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:3",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:3",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:3",
+        "=:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:3",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:3",
+        "field_expression:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "val_definition:3",
+        "field_expression:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "tuple_expression:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "tuple_expression:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "tuple_expression:1",
+        "field_expression:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "tuple_expression:1",
+        "field_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "tuple_expression:1",
+        "field_expression:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "tuple_expression:1",
+        "field_expression:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "tuple_expression:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "tuple_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "tuple_expression:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "call_expression:1",
+        "arguments:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "}:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "function_definition:2",
+        "block:1",
+        "}:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "object_definition:1",
+        "template_body:1",
+        "}:1"
+      ],
+      "after_path": [
+        "object_definition:1",
+        "template_body:1",
+        "}:1"
+      ]
+    }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 2,
+              "end_row": 3,
+              "end_column": 43
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 43,
+              "end_row": 3,
+              "end_column": 46
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 43,
+              "end_row": 5,
+              "end_column": 49
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 4,
+              "end_row": 4,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 5,
+              "start_column": 4,
+              "end_row": 5,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 10,
+              "start_column": 4,
+              "end_row": 10,
+              "end_column": 45
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 13,
+              "start_column": 15,
+              "end_row": 13,
+              "end_column": 19
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 22,
+              "end_row": 14,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 13,
+              "start_column": 30,
+              "end_row": 13,
+              "end_column": 35
+            }
+          ],
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 34,
+              "end_row": 14,
+              "end_column": 40
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 19,
+              "start_column": 15,
+              "end_row": 19,
+              "end_column": 21
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 21,
+              "start_column": 6,
+              "end_row": 21,
+              "end_column": 22
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 25,
+              "start_column": 4,
+              "end_row": 25,
+              "end_column": 38
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 29,
+              "start_column": 4,
+              "end_row": 29,
+              "end_column": 5
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 22,
+              "start_column": 20,
+              "end_row": 22,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 22,
+              "start_column": 29,
+              "end_row": 22,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 20,
+              "start_column": 20,
+              "end_row": 20,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 20,
+              "start_column": 29,
+              "end_row": 20,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 26,
+              "start_column": 8,
+              "end_row": 26,
+              "end_column": 15
+            }
+          ],
+          "after": [
+            {
+              "start_row": 30,
+              "start_column": 8,
+              "end_row": 30,
+              "end_column": 15
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 31,
+              "start_column": 12,
+              "end_row": 31,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 27,
+              "start_column": 12,
+              "end_row": 27,
+              "end_column": 19
+            }
+          ],
+          "after": [
+            {
+              "start_row": 31,
+              "start_column": 26,
+              "end_row": 31,
+              "end_column": 33
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 31,
+              "start_column": 33,
+              "end_row": 31,
+              "end_column": 34
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 12,
+              "start_column": 8,
+              "end_row": 12,
+              "end_column": 9
+            }
+          ],
+          "after": [
+            {
+              "start_row": 13,
+              "start_column": 8,
+              "end_row": 13,
+              "end_column": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 0,
+              "end_row": 3,
+              "end_column": 43
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 43,
+              "end_row": 3,
+              "end_column": 46
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 43,
+              "end_row": 5,
+              "end_column": 49
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 4,
+              "end_row": 4,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 5,
+              "start_column": 4,
+              "end_row": 5,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 10,
+              "start_column": 0,
+              "end_row": 10,
+              "end_column": 45
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 13,
+              "start_column": 30,
+              "end_row": 13,
+              "end_column": 35
+            }
+          ],
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 34,
+              "end_row": 14,
+              "end_column": 40
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 21,
+              "start_column": 0,
+              "end_row": 21,
+              "end_column": 22
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 25,
+              "start_column": 0,
+              "end_row": 25,
+              "end_column": 38
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 29,
+              "start_column": 0,
+              "end_row": 29,
+              "end_column": 5
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 22,
+              "start_column": 20,
+              "end_row": 22,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 22,
+              "start_column": 29,
+              "end_row": 22,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 20,
+              "start_column": 20,
+              "end_row": 20,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 20,
+              "start_column": 29,
+              "end_row": 20,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 26,
+              "start_column": 8,
+              "end_row": 26,
+              "end_column": 15
+            }
+          ],
+          "after": [
+            {
+              "start_row": 30,
+              "start_column": 8,
+              "end_row": 30,
+              "end_column": 15
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 31,
+              "start_column": 12,
+              "end_row": 31,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 27,
+              "start_column": 12,
+              "end_row": 27,
+              "end_column": 19
+            }
+          ],
+          "after": [
+            {
+              "start_row": 31,
+              "start_column": 26,
+              "end_row": 31,
+              "end_column": 33
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 31,
+              "start_column": 33,
+              "end_row": 31,
+              "end_column": 34
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 0,
+              "end_row": 4,
+              "end_column": 4
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 5,
+              "start_column": 0,
+              "end_row": 5,
+              "end_column": 4
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 13,
+              "end_row": 4,
+              "end_column": 14
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 13,
+              "start_column": 17,
+              "end_row": 13,
+              "end_column": 22
+            }
+          ],
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 17,
+              "end_row": 14,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 13,
+              "start_column": 22,
+              "end_row": 13,
+              "end_column": 30
+            }
+          ],
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 26,
+              "end_row": 14,
+              "end_column": 34
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 19,
+              "start_column": 15,
+              "end_row": 19,
+              "end_column": 21
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 20,
+              "start_column": 23,
+              "end_row": 20,
+              "end_column": 29
+            }
+          ],
+          "after": [
+            {
+              "start_row": 22,
+              "start_column": 23,
+              "end_row": 22,
+              "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 23,
+              "start_column": 0,
+              "end_row": 23,
+              "end_column": 27
+            }
+          ],
+          "after": [
+            {
+              "start_row": 26,
+              "start_column": 2,
+              "end_row": 26,
+              "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 24,
+              "start_column": 0,
+              "end_row": 24,
+              "end_column": 36
+            }
+          ],
+          "after": [
+            {
+              "start_row": 27,
+              "start_column": 2,
+              "end_row": 27,
+              "end_column": 38
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 25,
+              "start_column": 0,
+              "end_row": 25,
+              "end_column": 5
+            }
+          ],
+          "after": [
+            {
+              "start_row": 28,
+              "start_column": 2,
+              "end_row": 28,
+              "end_column": 7
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 26,
+              "start_column": 0,
+              "end_row": 26,
+              "end_column": 2
+            },
+            {
+              "start_row": 27,
+              "start_column": 0,
+              "end_row": 27,
+              "end_column": 2
+            },
+            {
+              "start_row": 28,
+              "start_column": 0,
+              "end_row": 28,
+              "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 31,
+              "start_column": 25,
+              "end_row": 31,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 15,
+              "end_row": 2,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 12,
+              "start_column": 6,
+              "end_row": 12,
+              "end_column": 9
+            }
+          ],
+          "after": [
+            {
+              "start_row": 13,
+              "start_column": 6,
+              "end_row": 13,
+              "end_column": 9
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 12,
+              "start_column": 9,
+              "end_row": 12,
+              "end_column": 15
+            }
+          ],
+          "after": [
+            {
+              "start_row": 13,
+              "start_column": 9,
+              "end_row": 13,
+              "end_column": 19
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

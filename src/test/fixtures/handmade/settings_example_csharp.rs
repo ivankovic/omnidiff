@@ -33,7 +33,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-csharp", 7.92)
+    assert_matches_human_painting_within_limit("settings-example-csharp", 7.26)
 }
 
 #[test]

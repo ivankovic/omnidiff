@@ -1,0 +1,2889 @@
+{
+  "entries": [
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [],
+      "after_path": []
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "call:1"
+      ],
+      "after_path": [
+        "call:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "call:2"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "call:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "call:2",
+        "argument_list:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "call:2",
+        "argument_list:1",
+        "string:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "call:2",
+        "argument_list:1",
+        "string:1",
+        "\":1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "call:2",
+        "argument_list:1",
+        "string:1",
+        "string_content:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "call:2",
+        "argument_list:1",
+        "string:1",
+        "\":2"
+      ]
+    },
+    {
+      "operation": "insert_with_children",
+      "after_path": [
+        "assignment:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method:1"
+      ],
+      "after_path": [
+        "method:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "def:1"
+      ],
+      "after_path": [
+        "method:1",
+        "def:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "method:1",
+        "method_parameters:1"
+      ],
+      "after_path": [
+        "method:1",
+        "method_parameters:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "constant:1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "constant:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        ".:1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "(:1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:1",
+        "hash_key_symbol:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        ",:1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:2"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:2",
+        "hash_key_symbol:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:2",
+        "::1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:3"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:3",
+        "hash_key_symbol:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        ",:2"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        ",:2"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:3",
+        "::1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "pair:3",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "identifier:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "):1"
+      ],
+      "after_path": [
+        "method:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:1",
+        "end:1"
+      ],
+      "after_path": [
+        "method:1",
+        "end:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "class:1"
+      ],
+      "after_path": [
+        "class:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "class:1"
+      ],
+      "after_path": [
+        "class:1",
+        "class:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "constant:1"
+      ],
+      "after_path": [
+        "class:1",
+        "constant:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "simple_symbol:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "simple_symbol:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        ",:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "simple_symbol:2"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "simple_symbol:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "def:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "def:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1",
+        "(:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1",
+        ",:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1",
+        "identifier:2"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1",
+        "):1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "method_parameters:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:1",
+        "instance_variable:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:1",
+        "instance_variable:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:1",
+        "=:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:2",
+        "instance_variable:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:2",
+        "instance_variable:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:2",
+        "=:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:2",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:2"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1",
+        "assignment:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "body_statement:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "end:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:1",
+        "end:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "def:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "def:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        ".:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        "identifier:2"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "body_statement:1",
+        "call:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "body_statement:1",
+        "call:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "body_statement:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "body_statement:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "end:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:2",
+        "end:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "def:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "def:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "method_parameters:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "method_parameters:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "assignment:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "assignment:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "assignment:1",
+        "=:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "assignment:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "assignment:1",
+        "identifier:2"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "assignment:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "assignment:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "assignment:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "\":1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "\":1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:1",
+        "#{:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:1",
+        "#{:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:1",
+        "}:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:1",
+        "}:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "string_content:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "string_content:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:2",
+        "#{:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:2",
+        "#{:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:2",
+        "}:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:2",
+        "}:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:2"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "string_content:2"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "string_content:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:3",
+        "#{:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:3",
+        "#{:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:3",
+        "identifier:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:3",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:3",
+        "}:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:3",
+        "}:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:3"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "interpolation:3"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "string_content:3"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "string_content:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "\":2"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1",
+        "\":2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "body_statement:1",
+        "string:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "end:1"
+      ],
+      "after_path": [
+        "class:1",
+        "body_statement:1",
+        "method:3",
+        "end:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class:1",
+        "end:1"
+      ],
+      "after_path": [
+        "class:1",
+        "end:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method:2"
+      ],
+      "after_path": [
+        "method:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "def:1"
+      ],
+      "after_path": [
+        "method:2",
+        "def:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:1",
+        "=:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:1",
+        "call:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:1",
+        "array:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:1",
+        "call:1",
+        "array:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:1",
+        "call:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:1",
+        "call:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "=:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "[:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "[:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "constant:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "string:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "string:1",
+        "\":1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "string:1",
+        "string_content:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "string:1",
+        "\":2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "array:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "array:1",
+        "[:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "array:1",
+        "]:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "constant:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        "constant:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        ".:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        "argument_list:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "(:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        "argument_list:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "string:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        "argument_list:1",
+        "string:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        ",:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        "argument_list:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        "argument_list:1",
+        "call:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        "argument_list:1",
+        "call:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        "argument_list:1",
+        "call:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        "argument_list:1",
+        "call:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:1",
+        "argument_list:1",
+        "):1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2",
+        "argument_list:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        ",:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        ",:2"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:2"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "call:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        ",:2"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        ",:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "]:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:2",
+        "array:1",
+        "]:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "if:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "if:1",
+        "if:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "if:1",
+        "global_variable:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "if:1",
+        "then:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "call:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "if:1",
+        "then:1",
+        "call:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "if:1",
+        "end:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "=:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        ".:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "identifier:2"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1",
+        "(:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1",
+        "block_argument:1",
+        "&:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1",
+        "block_argument:1",
+        "&:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1",
+        "block_argument:1",
+        "simple_symbol:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1",
+        "block_argument:1",
+        "simple_symbol:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1",
+        "block_argument:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1",
+        "block_argument:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1",
+        "):1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1",
+        "argument_list:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "assignment:3",
+        "call:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "call:2"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "call:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "call:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "call:2",
+        "argument_list:1",
+        "call:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "call:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "call:2",
+        "argument_list:1",
+        "call:1",
+        ".:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "call:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "call:2",
+        "argument_list:1",
+        "call:1",
+        "identifier:2"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "call:1",
+        "identifier:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "call:2",
+        "argument_list:1",
+        "call:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1",
+        "call:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "body_statement:1",
+        "call:2",
+        "argument_list:1"
+      ],
+      "after_path": [
+        "method:2",
+        "body_statement:1",
+        "call:1",
+        "argument_list:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "method:2",
+        "end:1"
+      ],
+      "after_path": [
+        "method:2",
+        "end:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "identifier:1"
+      ],
+      "after_path": [
+        "identifier:1"
+      ]
+    }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 0,
+              "end_row": 1,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 31,
+              "start_column": 4,
+              "end_row": 31,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 29,
+              "start_column": 19,
+              "end_row": 29,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 32,
+              "start_column": 28,
+              "end_row": 32,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 35,
+              "start_column": 2,
+              "end_row": 35,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 39,
+              "start_column": 2,
+              "end_row": 39,
+              "end_column": 5
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 23,
+              "start_column": 9,
+              "end_row": 23,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 24,
+              "start_column": 22,
+              "end_row": 24,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 25,
+              "start_column": 42,
+              "end_row": 25,
+              "end_column": 46
+            }
+          ],
+          "after": [
+            {
+              "start_row": 24,
+              "start_column": 46,
+              "end_row": 24,
+              "end_column": 52
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 5,
+              "start_column": 4,
+              "end_row": 5,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 6,
+              "start_column": 4,
+              "end_row": 6,
+              "end_column": 11
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 4,
+              "end_row": 7,
+              "end_column": 8
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 2,
+              "end_row": 4,
+              "end_column": 12
+            }
+          ],
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 2,
+              "end_row": 7,
+              "end_column": 7
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 2,
+              "start_column": 0,
+              "end_row": 2,
+              "end_column": 47
+            },
+            {
+              "start_row": 3,
+              "start_column": 2,
+              "end_row": 3,
+              "end_column": 33
+            },
+            {
+              "start_row": 4,
+              "start_column": 0,
+              "end_row": 4,
+              "end_column": 3
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 34,
+              "end_row": 3,
+              "end_column": 36
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
