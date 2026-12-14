@@ -159,6 +159,8 @@ mod settings_example_php;
 #[cfg(test)]
 mod settings_example_python;
 #[cfg(test)]
+mod settings_example_rust;
+#[cfg(test)]
 mod settings_example_text;
 #[cfg(test)]
 mod typescript_add_error_handling;

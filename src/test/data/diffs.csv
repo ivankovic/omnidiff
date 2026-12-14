@@ -1314,7 +1314,7 @@ settings-example-php,src/test/data/diffs/handmade/settings-example-php,handmade,
 settings-example-python,src/test/data/diffs/handmade/settings-example-python,handmade,Python,,,,,42,329,46,377,0,0,0.000,minimal+extended,Extended|Minimal
 settings-example-r,src/test/data/diffs/handmade/settings-example-r,handmade,R,,,,,34,253,38,352,605,0,0.000,none,
 settings-example-ruby,src/test/data/diffs/handmade/settings-example-ruby,handmade,Ruby,,,,,44,219,46,260,479,0,0.000,none,
-settings-example-rust,src/test/data/diffs/handmade/settings-example-rust,handmade,Rust,,,,,41,295,47,362,657,0,0.000,none,
+settings-example-rust,src/test/data/diffs/handmade/settings-example-rust,handmade,Rust,,,,,41,295,47,362,0,0,0.000,minimal+extended,Extended|Minimal
 settings-example-scala,src/test/data/diffs/handmade/settings-example-scala,handmade,Scala,,,,,31,219,35,288,507,0,0.000,none,
 settings-example-sql,src/test/data/diffs/handmade/settings-example-sql,handmade,SQL,,,,,33,241,37,281,522,0,0.000,none,
 settings-example-swift,src/test/data/diffs/handmade/settings-example-swift,handmade,Swift,,,,,41,358,47,450,808,0,0.000,none,
