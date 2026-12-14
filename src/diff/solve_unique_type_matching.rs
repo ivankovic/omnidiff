@@ -17,7 +17,7 @@
 use crate::diff::PassCtx;
 use crate::diff::nodes::anchor_pair_via_apted;
 use crate::diff::{ASTDiff, ASTMappingReason};
-use std::collections::HashMap;
+use rustc_hash::FxHashMap as HashMap;
 
 /// GumTree Simple's "unique type matching" recovery step: under every matched pair, a child kind
 /// with exactly one unmatched child on each side pairs those two, and bounded APTED
@@ -67,7 +67,7 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
             continue;
         }
 
-        let mut before_by_kind: HashMap<&str, Vec<usize>> = HashMap::new();
+        let mut before_by_kind: HashMap<&str, Vec<usize>> = HashMap::default();
         for &child_id in &before_info.children {
             if diff.before_node_map.contains_key(&child_id) {
                 continue;
@@ -83,7 +83,7 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
             continue;
         }
 
-        let mut after_by_kind: HashMap<&str, Vec<usize>> = HashMap::new();
+        let mut after_by_kind: HashMap<&str, Vec<usize>> = HashMap::default();
         for &child_id in &after_info.children {
             if diff.after_node_map.contains_key(&child_id) {
                 continue;

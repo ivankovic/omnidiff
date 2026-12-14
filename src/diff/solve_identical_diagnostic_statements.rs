@@ -14,7 +14,8 @@
  *  You should have received a copy of the GNU Affero General Public License
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-use std::collections::{HashMap, VecDeque};
+use rustc_hash::FxHashMap as HashMap;
+use std::collections::VecDeque;
 
 use crate::diff::PassCtx;
 use crate::diff::nodes::{collect_unmatched, is_diagnostic_statement, map_identical_descendants};
@@ -54,7 +55,7 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
         return;
     }
 
-    let mut after_by_hash: HashMap<u64, VecDeque<usize>> = HashMap::new();
+    let mut after_by_hash: HashMap<u64, VecDeque<usize>> = HashMap::default();
     for node in &after_candidates {
         if let Some(&hash) = after_metadata.node_to_full_hash.get(&node.id()) {
             after_by_hash.entry(hash).or_default().push_back(node.id());
@@ -275,7 +276,7 @@ fn b() {
         assert_eq!(before_bails.len(), 2);
         assert_eq!(after_bails.len(), 2);
 
-        let targets: std::collections::HashSet<usize> = before_bails
+        let targets: rustc_hash::FxHashSet<usize> = before_bails
             .iter()
             .map(|b| {
                 *diff

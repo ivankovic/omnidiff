@@ -14,8 +14,8 @@
  *  You should have received a copy of the GNU Affero General Public License
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::cell::OnceCell;
-use std::collections::{HashMap, HashSet};
 
 use tree_sitter::Node;
 
@@ -382,8 +382,8 @@ fn resolve_orphan_members(
     }
 
     let mut pairs: Vec<(usize, usize)> = Vec::new();
-    let mut paired_before: HashSet<usize> = HashSet::new();
-    let mut paired_after: HashSet<usize> = HashSet::new();
+    let mut paired_before: HashSet<usize> = HashSet::default();
+    let mut paired_after: HashSet<usize> = HashSet::default();
     for &bi in &before_inside {
         let b = &before_orphans[bi];
         let same_name = |orphans: &'_ [OrphanMember], indices: &[usize], name: &str| {
@@ -498,7 +498,7 @@ fn collect_qualified_name_groups(
     language: &Language,
     code: &Code,
 ) -> HashMap<(String, String), Vec<usize>> {
-    let mut out: HashMap<(String, String), Vec<usize>> = HashMap::new();
+    let mut out: HashMap<(String, String), Vec<usize>> = HashMap::default();
     let mut scope: Vec<String> = Vec::new();
     // Preorder over one cursor, a cursor per node costing more than the visit. `pushed` holds, for
     // each node on the cursor's path, whether it opened a scope.
@@ -807,7 +807,7 @@ fn collect_rust_grouped_use_declarations<'a>(
                 && list_node.kind() == "use_list"
                 && let Ok(path_text) = path_node.utf8_text(bytes)
             {
-                let mut symbols = HashSet::new();
+                let mut symbols = HashSet::default();
                 for child in list_node.named_children(&mut cursor) {
                     if let Ok(text) = child.utf8_text(bytes) {
                         symbols.insert(text);

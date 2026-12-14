@@ -16,7 +16,7 @@
  */
 use crate::diff::PassCtx;
 use crate::diff::{ASTDiff, ASTMapping, ASTMappingOperation, ASTMappingReason};
-use std::collections::HashMap;
+use rustc_hash::FxHashMap as HashMap;
 
 /// Whether `before_id` and `after_id` sit between the same things: no immediate sibling on either
 /// side is matched to something other than its counterpart.
@@ -115,7 +115,7 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
                        metadata: &crate::code::ASTMetadata,
                        map: &rustc_hash::FxHashMap<usize, usize>|
          -> HashMap<(String, String), Vec<usize>> {
-            let mut out: HashMap<(String, String), Vec<usize>> = HashMap::new();
+            let mut out: HashMap<(String, String), Vec<usize>> = HashMap::default();
             for &id in ids {
                 if map.get(&id) != Some(&0) {
                     continue;

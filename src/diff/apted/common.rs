@@ -15,7 +15,7 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap as HashMap;
 
 use crate::code::{ASTMetadata, ASTNodeMetadata, Code, Language};
 use crate::diff::nodes::{self, kinds_update_allowed};
@@ -935,7 +935,7 @@ pub(crate) struct SlotCtx<'a> {
     pub(crate) after_parents: &'a rustc_hash::FxHashMap<usize, usize>,
     /// The before-side roots of this `resolve_forest` call's forest. Validation treats them like
     /// tree roots: the caller vouched for their context but has not yet written its anchor.
-    pub(crate) before_forest_roots: &'a std::collections::HashSet<usize>,
+    pub(crate) before_forest_roots: &'a rustc_hash::FxHashSet<usize>,
 }
 
 /// True if `before_id` has an ancestor within `max_depth` levels that is matched, by an earlier

@@ -14,7 +14,7 @@
  *  You should have received a copy of the GNU Affero General Public License
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::hash::Hash;
 
 use crate::diff::ASTDiff;
@@ -38,7 +38,7 @@ pub(crate) fn solve<K: Eq + Hash>(
     max_cost: Option<f64>,
     mut on_accept: impl FnMut(usize, usize, &mut ASTDiff),
 ) {
-    let mut after_by_key: HashMap<&K, Vec<usize>> = HashMap::new();
+    let mut after_by_key: HashMap<&K, Vec<usize>> = HashMap::default();
     for (after_id, key) in after_candidates {
         after_by_key.entry(key).or_default().push(*after_id);
     }
@@ -67,8 +67,8 @@ pub(crate) fn solve<K: Eq + Hash>(
     // Must stay a stable sort, for the determinism contract.
     scored.sort_by(|a, b| a.0.total_cmp(&b.0));
 
-    let mut before_claimed: HashSet<usize> = HashSet::new();
-    let mut after_claimed: HashSet<usize> = HashSet::new();
+    let mut before_claimed: HashSet<usize> = HashSet::default();
+    let mut after_claimed: HashSet<usize> = HashSet::default();
 
     for (_, before_id, after_id) in scored {
         if before_claimed.contains(&before_id) || after_claimed.contains(&after_id) {

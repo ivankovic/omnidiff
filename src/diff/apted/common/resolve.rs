@@ -436,8 +436,8 @@ pub(crate) fn resolve_forest(
         Some(&containment),
         &mut delta,
     );
-    let mut before_decision: HashMap<usize, BeforeDecision> = HashMap::new();
-    let mut after_decision: HashMap<usize, AfterDecision> = HashMap::new();
+    let mut before_decision: HashMap<usize, BeforeDecision> = HashMap::default();
+    let mut after_decision: HashMap<usize, AfterDecision> = HashMap::default();
     for decision in &decisions {
         match *decision {
             RawDecision::Match(b, a) => {
@@ -464,7 +464,7 @@ pub(crate) fn resolve_forest(
         &mut after_decision,
     );
 
-    let mut before_has_match_below = HashMap::new();
+    let mut before_has_match_below = HashMap::default();
     for &id in &before_root_ids {
         compute_has_match_below(
             id,
@@ -474,7 +474,7 @@ pub(crate) fn resolve_forest(
             &mut before_has_match_below,
         );
     }
-    let mut after_has_match_below = HashMap::new();
+    let mut after_has_match_below = HashMap::default();
     for &id in &after_root_ids {
         compute_has_match_below(
             id,

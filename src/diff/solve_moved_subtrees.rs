@@ -44,7 +44,7 @@
 //! the rest of the chain) costs O(n), not O(n × depth). The walks are iterative: a pass that
 //! recursed per tree level overflowed on deep input (100k nested brackets).
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet as HashSet;
 
 use crate::code::{ASTMetadata, Language};
 use crate::diff::PassCtx;
@@ -105,8 +105,8 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
         .collect();
     deleted.sort_unstable_by(|x, y| y.0.cmp(&x.0).then(x.1.cmp(&y.1)));
 
-    let mut claimed_before: HashSet<usize> = HashSet::new();
-    let mut claimed_after: HashSet<usize> = HashSet::new();
+    let mut claimed_before: HashSet<usize> = HashSet::default();
+    let mut claimed_after: HashSet<usize> = HashSet::default();
 
     let mut before_unmapped = FullyUnmapped::default();
     let mut after_unmapped = FullyUnmapped::default();

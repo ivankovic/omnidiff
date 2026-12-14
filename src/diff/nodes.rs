@@ -1723,9 +1723,9 @@ pub fn is_block_container(node_kind: &str, language: &Language) -> bool {
 }
 
 /// Jaccard similarity of two sets; 0.0 if either is empty, so two empty sets never match.
-pub fn flow_control_similarity_of_sets(
-    before_set: &std::collections::HashSet<&str>,
-    after_set: &std::collections::HashSet<&str>,
+pub fn flow_control_similarity_of_sets<S: std::hash::BuildHasher>(
+    before_set: &std::collections::HashSet<&str, S>,
+    after_set: &std::collections::HashSet<&str, S>,
 ) -> f64 {
     if before_set.is_empty() || after_set.is_empty() {
         return 0.0;

@@ -176,7 +176,7 @@ pub(crate) fn improve_slot_alignment(
     before_decision: &mut HashMap<usize, BeforeDecision>,
     after_decision: &mut HashMap<usize, AfterDecision>,
 ) {
-    let before_forest_roots: std::collections::HashSet<usize> =
+    let before_forest_roots: rustc_hash::FxHashSet<usize> =
         before_root_ids.iter().copied().collect();
     let ctx = SlotCtx {
         before_meta,
@@ -634,7 +634,7 @@ pub(crate) fn share_descendant_hash(
     before_meta: &ASTMetadata,
     after_meta: &ASTMetadata,
 ) -> bool {
-    fn collect_hashes(root: usize, meta: &ASTMetadata, out: &mut std::collections::HashSet<u64>) {
+    fn collect_hashes(root: usize, meta: &ASTMetadata, out: &mut rustc_hash::FxHashSet<u64>) {
         let Some(info) = meta.node_info.get(&root) else {
             return;
         };
@@ -646,13 +646,13 @@ pub(crate) fn share_descendant_hash(
         }
     }
 
-    let mut before_hashes = std::collections::HashSet::new();
+    let mut before_hashes = rustc_hash::FxHashSet::default();
     collect_hashes(b, before_meta, &mut before_hashes);
 
     fn any_shared(
         root: usize,
         meta: &ASTMetadata,
-        before_hashes: &std::collections::HashSet<u64>,
+        before_hashes: &rustc_hash::FxHashSet<u64>,
     ) -> bool {
         let Some(info) = meta.node_info.get(&root) else {
             return false;
@@ -721,7 +721,7 @@ pub(crate) fn promote_same_slot_pairs(
     before_decision: &mut HashMap<usize, BeforeDecision>,
     after_decision: &mut HashMap<usize, AfterDecision>,
 ) {
-    use std::collections::HashSet;
+    use rustc_hash::FxHashSet as HashSet;
 
     let mut queue: Vec<(usize, usize)> = Vec::new();
     for (&b, d) in before_decision.iter() {
@@ -742,7 +742,7 @@ pub(crate) fn promote_same_slot_pairs(
     });
     queue.dedup();
 
-    let mut seen: HashSet<(usize, usize)> = HashSet::new();
+    let mut seen: HashSet<(usize, usize)> = HashSet::default();
     while let Some((pb, pa)) = queue.pop() {
         if !seen.insert((pb, pa)) {
             continue;
