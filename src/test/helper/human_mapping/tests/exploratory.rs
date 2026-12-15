@@ -3379,7 +3379,7 @@ fn painting_convention_engine_census() -> Result<()> {
                     ))
                     .collect::<Vec<_>>()
             } else {
-                minimal_never_paints_leading_whitespace(preset, &labels, &before, &after)
+                minimal_never_paints_leading_whitespace(preset, &labels, None, &before, &after)
             };
             let found = call_dots_go_with_their_member(preset, &labels, &context, &before, &after)
                 .into_iter()
@@ -5047,7 +5047,7 @@ fn invariant_gap_census() -> Result<()> {
                     ));
                 } else {
                     violations.extend(minimal_never_paints_leading_whitespace(
-                        preset, &labels, before, after,
+                        preset, &labels, None, before, after,
                     ));
                 }
                 type LabelRule = fn(

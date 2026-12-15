@@ -37,7 +37,8 @@
 //!    indentation (the mirror of 5); whitespace inside a string literal is content, not
 //!    indentation, and is exempt, and so is indentation painted `Insert` or `Delete` in a language
 //!    where indentation is syntax ([`crate::code::language::indentation_is_syntax`], Python and
-//!    YAML), which invariant 32 requires.
+//!    YAML) on a kept line whose indentation changed or on a block opener, which invariants 32
+//!    and 36 require.
 //! 7. [`painted_ranges_do_not_overlap`] - no two ranges of one painting claim the same byte.
 //! 8. [`presets_agree_on_what_survives`] - a byte one preset paints `Move` is never painted
 //!    `Insert` or `Delete` by the other.
@@ -112,7 +113,7 @@
 //! 32. [`reindented_lines_paint_their_indentation_change`] - in an `Extended` painting, a line kept
 //!     on both sides whose indentation changed paints the change from column 0: the indentation
 //!     it gained `Insert`, the indentation it lost `Delete`. Where indentation is syntax (Python,
-//!     YAML), the `Minimal` painting does too.
+//!     YAML), the `Minimal` painting does too, except on a continuation line inside brackets.
 //! 33. [`reordered_sequences_are_moves`] - when the mapping pairs two nodes whose elements are the
 //!     same elements, unchanged, in another order, every element is paired with one that reads
 //!     the same: a strict reordering is moves, never updates.
@@ -123,6 +124,9 @@
 //!     byte differently, `Extended`'s label is `Update`: `Minimal` may split a renamed word into
 //!     kept and changed characters, but never paints `Update` what `Extended` moves, inserts or
 //!     deletes.
+//! 36. [`block_openers_paint_their_indentation`] - where indentation is syntax, a `Minimal`
+//!     painting paints a block opener, the new line right above kept lines re-indented under it,
+//!     from column 0 (`Delete` for a removed one the lines came out from under).
 //!
 //! 4 and 5 read only the paintings `EXTENDED` answers to (see [`paintings_with_labels`]); `MINIMAL`
 //! is free to leave whitespace alone. 9 is the only rule comparing the two ground truths'
@@ -447,6 +451,9 @@ pub fn ground_truth_invariant_violations_for(
     )?);
     violations.extend(changed_parts_are_painted_whole(mapping, before, after)?);
     violations.extend(reindented_lines_paint_their_indentation_change(
+        mapping, before, after,
+    )?);
+    violations.extend(block_openers_paint_their_indentation(
         mapping, before, after,
     )?);
     if let Some(context) = &context {
@@ -1051,24 +1058,44 @@ fn in_ranges(ranges: &[std::ops::Range<usize>], byte: usize) -> bool {
 /// included - that is exactly where the presets part company. A line with nothing visible is
 /// skipped, as in invariants 1 and 4. Whitespace inside a string literal is exempt: it is the
 /// string's content, not indentation (lua-neovim-neovim-constant-changes' expected-screen rows
-/// inside `[[...]]`), so a `Minimal` painting may claim it with the string. So is indentation
-/// painted `Insert` or `Delete` where indentation is syntax
-/// ([`crate::code::language::indentation_is_syntax`]): re-indenting a Python line changes what
-/// it means, so `Minimal` shows it (`settings-example-python`'s loop moved under `if __debug__:`),
-/// and invariant 32 holds it to that.
+/// inside `[[...]]`), so a `Minimal` painting may claim it with the string. Where indentation is
+/// syntax ([`crate::code::language::indentation_is_syntax`]) two more are exempt, painted
+/// `Insert` on the after side or `Delete` on the before side: the indentation a kept line gained
+/// or lost, which re-indenting a Python line changes the meaning of (`settings-example-python`'s
+/// loop moved under `if __debug__:`, invariant 32), and a block opener's whole indentation
+/// (invariant 36). Any other new line's indentation stays unpainted there too.
+///
+/// The mapping, when given, also lines up a line that changed besides its indentation (see
+/// [`syntax_indentation`]).
 pub(crate) fn minimal_never_paints_leading_whitespace(
     painting: &str,
     labels: &PaintedLabels,
+    mapping: Option<&super::HumanMapping>,
     before: &Code,
     after: &Code,
 ) -> Vec<GroundTruthViolation> {
     let mut violations = Vec::new();
+    let syntax =
+        crate::code::language::indentation_is_syntax(before.metadata.language.unwrap_or_default());
+    let claimed = if syntax {
+        syntax_indentation(mapping, before, after)
+    } else {
+        None
+    };
     for (side, contents) in [(0usize, &before.contents), (1usize, &after.contents)] {
         let code = if side == 0 { before } else { after };
         let strings = string_ranges(code);
-        let syntax = crate::code::language::indentation_is_syntax(
-            code.metadata.language.unwrap_or_default(),
-        );
+        // How many bytes from column 0 of `row` this side may paint as indentation that came or
+        // went: a re-indented kept row's change, a block opener's whole indentation.
+        let claimable = |row: usize, first: usize| -> usize {
+            claimed.as_ref().map_or(0, |claimed| {
+                if claimed.openers.contains(&(side, row)) {
+                    first
+                } else {
+                    claimed.reindented[side].get(&row).copied().unwrap_or(0)
+                }
+            })
+        };
         for (row, start, line) in rows_of(contents) {
             let Some(first) = line.find(|c: char| !c.is_whitespace()) else {
                 continue;
@@ -1077,11 +1104,9 @@ pub(crate) fn minimal_never_paints_leading_whitespace(
                 .filter(|&i| labels[side][start + i].is_some())
                 .filter(|&i| !in_ranges(&strings, start + i))
                 .filter(|&i| {
-                    !(syntax
-                        && matches!(
-                            labels[side][start + i],
-                            Some(TextLabel::Insert | TextLabel::Delete)
-                        ))
+                    !(i < claimable(row, first)
+                        && labels[side][start + i]
+                            == Some([TextLabel::Delete, TextLabel::Insert][side]))
                 })
                 .collect();
             if let (Some(&low), Some(&high)) = (painted.first(), painted.last()) {
@@ -1137,7 +1162,11 @@ pub fn extended_painting_whitespace_violations(
     for (painting, labels) in paintings_with_labels(mapping, before, after, RenderOptions::MINIMAL)?
     {
         minimal_indentation.extend(minimal_never_paints_leading_whitespace(
-            painting, &labels, before, after,
+            painting,
+            &labels,
+            Some(mapping),
+            before,
+            after,
         ));
     }
     Ok((leading, interior, minimal_indentation))
@@ -4522,6 +4551,12 @@ fn rows_lined_up_by<'a>(
                 .collect();
             for (offset, after_row) in rows[1][next_after..after_end].iter().enumerate() {
                 let theirs = surviving_columns(*after_row, &labels[1]);
+                // A row with nothing surviving is new, not the counterpart of one whose survivors
+                // hold no counted byte: `{1, 1},` inserted whole is not `{width, height},`, whose
+                // `{`, `, ` and `},` survive (settings-example-c, after row 34).
+                if theirs.is_empty() {
+                    continue;
+                }
                 if theirs
                     .iter()
                     .map(|&c| after_row.text[c])
@@ -5704,8 +5739,11 @@ fn rows_lined_up_by_trimmed_text(rows: &[Vec<Row<'_>>; 2]) -> Option<Vec<(usize,
 /// ([`crate::code::language::indentation_is_syntax`], Python and YAML), in one named for
 /// `Minimal` too - a line kept on both sides whose indentation changed paints that change from
 /// column 0: the bytes it gained `Insert` on the after side, the bytes it lost `Delete` on the
-/// before side (see [`indentation_change`] for which bytes). The rest of the indentation and the line's code are free: the paintings paint
-/// them with the code's `Match` or leave them alone (`c-openssl-openssl-whitespace-only-2`).
+/// before side (see [`indentation_change`] for which bytes). The rest of the indentation and the
+/// line's code are free: the paintings paint them with the code's `Match` or leave them alone
+/// (`c-openssl-openssl-whitespace-only-2`). `Minimal` judges only a line whose indentation is
+/// syntax: not a continuation line inside brackets opened on an earlier row
+/// ([`continues_inside_brackets`]), which Python and YAML read whatever its indentation.
 ///
 /// A line is *kept* when its text, without its leading and trailing whitespace, lines up with a
 /// row of the same text on the other side ([`rows_lined_up_by_trimmed_text`]) and the painting
@@ -5724,6 +5762,9 @@ fn reindented_lines_paint_their_indentation_change(
         return Ok(Vec::new());
     }
     let mut paintings = paintings_with_labels(mapping, before, after, RenderOptions::EXTENDED)?;
+    let extended_count = paintings.len();
+    // Under `Minimal` only the lines whose indentation is syntax: not a continuation line.
+    let syntax_rows = syntax_indentation(Some(mapping), before, after);
     if crate::code::language::indentation_is_syntax(before.metadata.language.unwrap_or_default()) {
         paintings.extend(paintings_with_labels(
             mapping,
@@ -5744,12 +5785,20 @@ fn reindented_lines_paint_their_indentation_change(
     };
 
     let mut violations = Vec::new();
-    for (name, labels) in &paintings {
+    for (index, (name, labels)) in paintings.iter().enumerate() {
+        let minimal = index >= extended_count;
         // The kept, re-indented pairs whose change is not painted, in order.
         let mut wrong: Vec<(usize, usize, IndentationChange)> = Vec::new();
         for &(b, a) in &pairs {
             let pair = [rows[0][b], rows[1][a]];
             if pair[0].text.trim_ascii().is_empty() {
+                continue;
+            }
+            if minimal
+                && !syntax_rows.as_ref().is_some_and(|rows| {
+                    rows.reindented[0].contains_key(&b) || rows.reindented[1].contains_key(&a)
+                })
+            {
                 continue;
             }
             let indentation = pair.map(|row| indentation_of(row.text));
@@ -5825,6 +5874,211 @@ fn reindented_lines_paint_their_indentation_change(
                     describe_indentation_change(first.2),
                 ),
                 sites,
+            ));
+        }
+    }
+    Ok(violations)
+}
+
+/// The rows whose indentation a `Minimal` painting claims where indentation is syntax, per side:
+/// each kept row whose indentation changed, with how many bytes from column 0 its change covers
+/// (invariant 32), and each block opener, the new row right above a block re-indented under it
+/// (or the removed one a block came out from under) with its whole indentation (invariant 36).
+/// Rows lined up by their trimmed text, as invariant 32 does, and, given the mapping, a changed
+/// row by its first token's partner; `None` when they cannot be lined up.
+struct SyntaxIndentation {
+    /// Row -> the bytes from column 0 its indentation change covers, per side.
+    reindented: [HashMap<usize, usize>; 2],
+    /// `(side, row)` of every block opener.
+    openers: Vec<(usize, usize)>,
+}
+
+/// Whether row `row` of `code` starts inside brackets opened on an earlier row: a continuation
+/// line, whose indentation Python and YAML ignore (`[` on its own row and the strings listed under
+/// it, `python-scrapy-scrapy-assert-to-assert`).
+fn continues_inside_brackets(code: &Code, row: usize, column: usize) -> bool {
+    let Some(tree) = code.ast.as_ref() else {
+        return false;
+    };
+    let point = tree_sitter::Point { row, column };
+    let mut node = tree.root_node().descendant_for_point_range(point, point);
+    while let Some(current) = node {
+        if current.start_position().row < row
+            && current
+                .child(0)
+                .is_some_and(|first| !first.is_named() && ["(", "[", "{"].contains(&first.kind()))
+        {
+            return true;
+        }
+        node = current.parent();
+    }
+    false
+}
+
+fn syntax_indentation(
+    mapping: Option<&super::HumanMapping>,
+    before: &Code,
+    after: &Code,
+) -> Option<SyntaxIndentation> {
+    let rows = &[
+        rows_without_cr(&before.contents),
+        rows_without_cr(&after.contents),
+    ];
+    let mut pairs = rows_lined_up_by_trimmed_text(rows)?;
+    let kept: [std::collections::HashSet<usize>; 2] = [
+        pairs.iter().map(|&(b, _)| b).collect(),
+        pairs.iter().map(|&(_, a)| a).collect(),
+    ];
+    // A line that changed as well as moved deeper is re-indented too when the mapping pairs its
+    // first token with the first token of a line indented differently: YAML's `node: [` ->
+    // `node-version: [18, 20]`, moved under a new `matrix:` (`settings-example-yaml` after row 17).
+    if let (Some(mapping), Some(before_tree), Some(after_tree)) =
+        (mapping, before.ast.as_ref(), after.ast.as_ref())
+    {
+        let context = TreeContext::build(mapping, before_tree.root_node(), after_tree.root_node());
+        for (a, row) in rows[1].iter().enumerate() {
+            if kept[1].contains(&a) || row.text.trim_ascii().is_empty() {
+                continue;
+            }
+            let column = indentation_of(row.text);
+            let Some(leaf) = context.leaves[1].iter().copied().find(|leaf| {
+                leaf.start_position().row == a && leaf.start_position().column == column
+            }) else {
+                continue;
+            };
+            // The leaf, or the nearest node starting with it that the mapping pairs.
+            let mut node = Some(leaf);
+            let mut partner = None;
+            while let Some(current) = node {
+                if current.start_byte() != leaf.start_byte() {
+                    break;
+                }
+                partner = context.partner(current, 1);
+                if partner.is_some() {
+                    break;
+                }
+                node = current.parent();
+            }
+            let Some(partner) = partner else {
+                continue;
+            };
+            let b = partner.start_position().row;
+            if kept[0].contains(&b)
+                || partner.start_position().column != indentation_of(rows[0][b].text)
+            {
+                continue;
+            }
+            pairs.push((b, a));
+        }
+    }
+    let mut reindented = [HashMap::new(), HashMap::new()];
+    let mut openers = Vec::new();
+    let codes = [before, after];
+    for &(b, a) in &pairs {
+        let pair = [rows[0][b], rows[1][a]];
+        if pair[0].text.trim_ascii().is_empty() {
+            continue;
+        }
+        let indentation = pair.map(|row| indentation_of(row.text));
+        if (0..2)
+            .any(|side| continues_inside_brackets(codes[side], [b, a][side], indentation[side]))
+        {
+            continue;
+        }
+        if pair[0].text[..indentation[0]] == pair[1].text[..indentation[1]] {
+            continue;
+        }
+        let change = indentation_change(
+            &pair[0].text[..indentation[0]],
+            &pair[1].text[..indentation[1]],
+        );
+        for (side, row) in [(0usize, b), (1usize, a)] {
+            if let Some((width, _)) = change[side] {
+                reindented[side].insert(row, width);
+            }
+        }
+        // The deeper side's block opener: the nearest non-blank row above, new on that side and
+        // indented less than the block there.
+        let side = if indentation[1] > indentation[0] {
+            1
+        } else if indentation[0] > indentation[1] {
+            0
+        } else {
+            continue;
+        };
+        let row = [b, a][side];
+        let above = (0..row)
+            .rev()
+            .find(|&r| !rows[side][r].text.trim_ascii().is_empty());
+        if let Some(above) = above
+            && !kept[side].contains(&above)
+            && indentation_of(rows[side][above].text) < indentation[side]
+            && !openers.contains(&(side, above))
+        {
+            openers.push((side, above));
+        }
+    }
+    Some(SyntaxIndentation {
+        reindented,
+        openers,
+    })
+}
+
+/// **Invariant 36.** Where indentation is syntax
+/// ([`crate::code::language::indentation_is_syntax`], Python and YAML), a `Minimal` painting
+/// paints a block opener from column 0: the new row right above lines kept but re-indented under
+/// it - `if __debug__:` over a kept `for` loop that gained four spaces, YAML's `matrix:` over the
+/// keys moved into it - is the line that added the indentation, so its own indentation is painted
+/// `Insert` with it (`settings-example-python` after row 37, `settings-example-yaml` after row 16;
+/// Marko, 2026-12-15). Mirrored on the before side: a removed opener that kept lines came out from
+/// under paints its indentation `Delete`. Every other new or removed row leaves its indentation
+/// unpainted under `Minimal`, which invariant 6 holds. Under `Extended` invariant 4 already paints
+/// a new row whole.
+fn block_openers_paint_their_indentation(
+    mapping: &super::HumanMapping,
+    before: &Code,
+    after: &Code,
+) -> Result<Vec<GroundTruthViolation>> {
+    if mapping.text_mappings.len() < 2
+        || !crate::code::language::indentation_is_syntax(
+            before.metadata.language.unwrap_or_default(),
+        )
+    {
+        return Ok(Vec::new());
+    }
+    let paintings = paintings_with_labels(mapping, before, after, RenderOptions::MINIMAL)?;
+    let rows = [
+        rows_without_cr(&before.contents),
+        rows_without_cr(&after.contents),
+    ];
+    let Some(indentation) = syntax_indentation(Some(mapping), before, after) else {
+        return Ok(Vec::new());
+    };
+    let mut violations = Vec::new();
+    for (name, labels) in &paintings {
+        for &(side, row) in &indentation.openers {
+            let row = rows[side][row];
+            let width = indentation_of(row.text);
+            let label = [TextLabel::Delete, TextLabel::Insert][side];
+            let unpainted = (0..width)
+                .filter(|&column| labels[side][row.start + column] != Some(label))
+                .count();
+            if unpainted == 0 {
+                continue;
+            }
+            violations.push(GroundTruthViolation::new(
+                36,
+                Some(name),
+                format!(
+                    "painting '{name}' {} row {} opens the block re-indented below it but leaves \
+                     {unpainted} of its {width} byte(s) of indentation not painted {} - a block \
+                     opener is painted from column 0: {:?}",
+                    side_name(side),
+                    row.index + 1,
+                    label_word(Some(label)),
+                    String::from_utf8_lossy(row.text),
+                ),
+                vec![site_on_row(side, row.index, 0, width)],
             ));
         }
     }
@@ -9644,6 +9898,106 @@ mod tests {
             ("Extended", python_wrapped_minimal()),
         ]);
         assert!(violations_of(32, &painted_both, &before, &after).is_empty());
+    }
+
+    /// `settings-example-python` after row 37: an indented `if` wrapping a kept loop.
+    fn python_nested_wrap() -> (Code, Code) {
+        (
+            python("def f():\n    for s in xs:\n        print(s)\n"),
+            python("def f():\n    if d:\n        for s in xs:\n            print(s)\n"),
+        )
+    }
+
+    fn python_nested_wrap_minimal(opener_from: usize) -> Vec<HumanTextEntry> {
+        [(1, opener_from, 9), (2, 0, 4), (3, 0, 4)]
+            .into_iter()
+            .map(|(row, from, to)| HumanTextEntry {
+                operation: HumanTextOperation::Insert,
+                before: Vec::new(),
+                after: vec![span(row, from, row, to)],
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_block_opener_is_painted_from_column_0_under_minimal() {
+        let (before, after) = python_nested_wrap();
+        let whole = painted(vec![
+            ("Minimal", python_nested_wrap_minimal(0)),
+            ("Extended", python_nested_wrap_minimal(0)),
+        ]);
+        for rule in [6, 32, 36] {
+            let found = violations_of(rule, &whole, &before, &after);
+            assert!(found.is_empty(), "{rule}: {found:#?}");
+        }
+
+        let from_the_keyword = painted(vec![
+            ("Minimal", python_nested_wrap_minimal(4)),
+            ("Extended", python_nested_wrap_minimal(0)),
+        ]);
+        let found = violations_of(36, &from_the_keyword, &before, &after);
+        assert_eq!(found.len(), 1, "{found:#?}");
+        assert!(found[0].contains("after row 2"), "{found:?}");
+    }
+
+    /// The mirror: a removed `if` the loop came out from under paints its indentation `Delete`.
+    #[test]
+    fn a_removed_block_opener_is_painted_from_column_0_under_minimal() {
+        let (after, before) = python_nested_wrap();
+        let entries = |opener_from: usize| -> Vec<HumanTextEntry> {
+            [(1, opener_from, 9), (2, 0, 4), (3, 0, 4)]
+                .into_iter()
+                .map(|(row, from, to)| HumanTextEntry {
+                    operation: HumanTextOperation::Delete,
+                    before: vec![span(row, from, row, to)],
+                    after: Vec::new(),
+                })
+                .collect()
+        };
+        let whole = painted(vec![("Minimal", entries(0)), ("Extended", entries(0))]);
+        assert!(violations_of(36, &whole, &before, &after).is_empty());
+        assert!(violations_of(6, &whole, &before, &after).is_empty());
+        let short = painted(vec![("Minimal", entries(4)), ("Extended", entries(0))]);
+        assert_eq!(violations_of(36, &short, &before, &after).len(), 1);
+    }
+
+    /// A continuation line's indentation is not syntax: list items that lost four spaces when
+    /// their `[` joined the line above need no `Minimal` painting
+    /// (`python-scrapy-scrapy-assert-to-assert`).
+    #[test]
+    fn a_python_continuation_line_is_not_held_to_its_indentation_under_minimal() {
+        let before = python("check(\n    x,\n        [\n            1,\n        ],\n)\n");
+        let after = python("check(\n    x,\n    [\n        1,\n    ],\n)\n");
+        let mapping = painted(vec![("Minimal", vec![]), ("Extended", vec![])]);
+        let minimal: Vec<String> = violations_of(32, &mapping, &before, &after)
+            .into_iter()
+            .filter(|found| found.contains("'Minimal'"))
+            .collect();
+        assert!(minimal.is_empty(), "{minimal:#?}");
+        assert!(!violations_of(32, &mapping, &before, &after).is_empty());
+    }
+
+    /// A new line that wraps nothing keeps its indentation unpainted under `Minimal`, Python too.
+    #[test]
+    fn a_new_python_line_that_opens_no_block_leaves_its_indentation_alone() {
+        let before = python("def f():\n    pass\n");
+        let after = python("def f():\n    y = 2\n    pass\n");
+        let entry = |from: usize| HumanTextEntry {
+            operation: HumanTextOperation::Insert,
+            before: Vec::new(),
+            after: vec![span(1, from, 1, 9)],
+        };
+        let claimed = painted(vec![
+            ("Minimal", vec![entry(0)]),
+            ("Extended", vec![entry(0)]),
+        ]);
+        assert_eq!(violations_of(6, &claimed, &before, &after).len(), 1);
+        let left = painted(vec![
+            ("Minimal", vec![entry(4)]),
+            ("Extended", vec![entry(0)]),
+        ]);
+        assert!(violations_of(6, &left, &before, &after).is_empty());
+        assert!(violations_of(36, &left, &before, &after).is_empty());
     }
 
     /// Elsewhere it stays an `Extended` rule.

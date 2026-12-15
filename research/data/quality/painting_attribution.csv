@@ -2018,8 +2018,8 @@ python-ansible-ansible-ridiculously-long-yaml-in-string-constant-and-actual-code
 python-ansible-ansible-ridiculously-long-yaml-in-string-constant-and-actual-code-changes,minimal,138525,93,1786,1714,2,0
 python-ansible-ansible-small-rename,extended,3028,0,0,0,2,0
 python-ansible-ansible-small-rename,minimal,3028,2,2,0,2,0
-python-api-change,extended,1528,136,136,0,2,0
-python-api-change,minimal,1528,4,4,0,2,0
+python-api-change,extended,1528,136,136,0,2,1
+python-api-change,minimal,1528,4,4,0,2,1
 python-bolero-murakami-sprout-change-copyright-year,extended,8090,0,0,0,2,0
 python-bolero-murakami-sprout-change-copyright-year,minimal,8090,0,0,0,2,0
 python-bugfix-loop,extended,1289,17,17,0,2,0
@@ -2382,8 +2382,8 @@ scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,extended,2036,27,2
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,minimal,2036,1,1,0,2,0
 settings-example-bash,extended,1144,84,101,57,2,0
 settings-example-bash,minimal,1144,33,10,23,2,0
-settings-example-c,extended,1627,107,90,19,2,1
-settings-example-c,minimal,1627,35,21,23,2,1
+settings-example-c,extended,1627,107,90,19,2,0
+settings-example-c,minimal,1627,35,21,23,2,0
 settings-example-cpp,extended,1910,56,52,14,2,0
 settings-example-cpp,minimal,1910,26,28,12,2,0
 settings-example-csharp,extended,1820,75,75,0,2,0
@@ -2428,8 +2428,8 @@ settings-example-typescript,extended,2031,142,80,64,2,0
 settings-example-typescript,minimal,2031,61,24,37,2,0
 settings-example-vim,extended,1657,82,82,0,2,0
 settings-example-vim,minimal,1657,5,5,0,2,0
-settings-example-vue,extended,1023,297,297,0,2,1
-settings-example-vue,minimal,1023,59,59,0,2,1
+settings-example-vue,extended,1023,123,123,0,2,0
+settings-example-vue,minimal,1023,59,59,0,2,0
 settings-example-xml,extended,1449,42,42,0,2,0
 settings-example-xml,minimal,1449,0,0,0,2,0
 settings-example-yaml,extended,1134,49,49,0,2,0

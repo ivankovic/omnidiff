@@ -133,7 +133,8 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 32, Minimal (awaiting a repaint): Python indentation is syntax, so Minimal paints
-    // a re-indentation; before row 21 -> after row 22 gains 4 bytes, unpainted.
-    assert_ground_truth_invariants_with_known_violations("python-added-if-block", 1)
+    // Awaiting a repaint, both Minimal (Python indentation is syntax): invariant 32, before row 21
+    // -> after row 22 gains 4 bytes, unpainted; invariant 36, the new `if` at after row 21 opens
+    // that block, its 4 bytes of indentation unpainted.
+    assert_ground_truth_invariants_with_known_violations("python-added-if-block", 2)
 }

@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -38,7 +38,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31: the Extended painting of after row 34 paints the unchanged `,` beside the
-    // changed `1` insert. Recorded as found in the human painting; not edited here.
-    assert_ground_truth_invariants_with_known_violations("settings-example-c", 1)
+    assert_ground_truth_invariants("settings-example-c")
 }
