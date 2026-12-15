@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -37,7 +37,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariants 35 and 27 (awaiting a repaint): `(180, 240)` -> `[180, 240]` reads `(` -> `[` Update
-    // under Minimal and Delete/Insert under Extended.
-    assert_ground_truth_invariants_with_known_violations("settings-example-perl", 2)
+    assert_ground_truth_invariants("settings-example-perl")
 }

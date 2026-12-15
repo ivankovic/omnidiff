@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -37,8 +37,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 30: before row 12 (`    count "$2"` deleted, indent 4 -> 2) paints all 4 indent
-    // bytes delete; only the 2 changed bytes (cols 0..2) should be painted at a row start.
-    // Recorded as found in the human painting; the mapping is the user's and is not edited here.
-    assert_ground_truth_invariants_with_known_violations("settings-example-bash", 1)
+    assert_ground_truth_invariants("settings-example-bash")
 }

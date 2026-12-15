@@ -1468,7 +1468,7 @@ settings-example-csharp,1,0
 settings-example-css,6,5
 settings-example-go,0,0
 settings-example-html,0,0
-settings-example-java,0,0
+settings-example-java,1,1
 settings-example-javascript,2,2
 settings-example-json,0,0
 settings-example-kotlin,0,0
@@ -1481,7 +1481,11 @@ settings-example-ruby,6,2
 settings-example-rust,0,0
 settings-example-scala,4,4
 settings-example-sql,0,0
-settings-example-yaml,0,0
+settings-example-swift,13,9
+settings-example-tsx,2,2
+settings-example-typescript,10,6
+settings-example-vim,0,0
+settings-example-yaml,4,0
 shellscript-ansible-ansible-a-small-add,0,0
 shellscript-ansible-ansible-add-commadn,0,0
 shellscript-ansible-ansible-add-variable-and-string-expansion,0,0

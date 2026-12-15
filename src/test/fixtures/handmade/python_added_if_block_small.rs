@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
@@ -31,5 +31,7 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("python-added-if-block-small")
+    // Invariant 32, Minimal (awaiting a repaint): Python indentation is syntax, so Minimal paints
+    // a re-indentation; before row 3 -> after row 4 gains 2 bytes, unpainted.
+    assert_ground_truth_invariants_with_known_violations("python-added-if-block-small", 1)
 }

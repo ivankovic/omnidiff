@@ -263,6 +263,14 @@ pub fn requires_clean_parse(language: Language) -> bool {
     language == Language::SQL || language == Language::Vue
 }
 
+/// Whether a line's indentation is part of the program's meaning: in Python, re-indenting a line
+/// moves it into or out of a block. A change of indentation there is a change of code, so even
+/// the `Minimal` reading shows it. Python alone for now; another offside-rule language joins
+/// here once its paintings read it the same way.
+pub fn indentation_is_syntax(language: Language) -> bool {
+    language == Language::Python
+}
+
 /// The most nodes (root included, anonymous ones too) a side's tree may have and still be diffed
 /// structurally; a bigger tree is dropped and the file diffed as plain text, as if there were no
 /// grammar. Why this value is in the `code` module doc.
