@@ -5916,6 +5916,115 @@
               "end_column": 27
             }
           ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 11,
+              "start_column": 0,
+              "end_row": 11,
+              "end_column": 8
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 11,
+              "start_column": 8,
+              "end_row": 11,
+              "end_column": 10
+            }
+          ],
+          "after": [
+            {
+              "start_row": 10,
+              "start_column": 35,
+              "end_row": 10,
+              "end_column": 37
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 10,
+              "start_column": 18,
+              "end_row": 10,
+              "end_column": 22
+            }
+          ],
+          "after": [
+            {
+              "start_row": 10,
+              "start_column": 31,
+              "end_row": 10,
+              "end_column": 35
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 9,
+              "start_column": 19,
+              "end_row": 9,
+              "end_column": 20
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 9,
+              "start_column": 20,
+              "end_row": 9,
+              "end_column": 25
+            }
+          ],
+          "after": [
+            {
+              "start_row": 10,
+              "start_column": 26,
+              "end_row": 10,
+              "end_column": 31
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 8,
+              "start_column": 27,
+              "end_row": 8,
+              "end_column": 28
+            }
+          ],
+          "after": [
+            {
+              "start_row": 10,
+              "start_column": 25,
+              "end_row": 10,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 10,
+              "start_column": 14,
+              "end_row": 10,
+              "end_column": 15
+            }
+          ]
         }
       ]
     }

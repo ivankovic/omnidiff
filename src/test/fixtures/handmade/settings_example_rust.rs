@@ -31,7 +31,7 @@ fn painting() -> Result<()> {
     // age)` joins the arguments onto one row; the painting leaves them in place, the walk paints
     // them moved. Keeping a joined argument list in place takes "Moves through rewritten code"'s
     // example away in 13 languages (AGENT_LOG 2026-12-14).
-    assert_matches_human_painting_within_limit("settings-example-rust", 1.0)
+    assert_matches_human_painting_within_limit("settings-example-rust", 0.45)
 }
 
 #[test]

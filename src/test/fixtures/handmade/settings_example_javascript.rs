@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-javascript", 8.33)
+    assert_matches_human_painting_within_limit("settings-example-javascript", 6.48)
 }
 
 #[test]

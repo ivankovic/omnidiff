@@ -3728,6 +3728,25 @@
               "end_column": 26
             }
           ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 11,
+              "start_column": 9,
+              "end_row": 11,
+              "end_column": 14
+            }
+          ],
+          "after": [
+            {
+              "start_row": 9,
+              "start_column": 11,
+              "end_row": 9,
+              "end_column": 16
+            }
+          ]
         }
       ]
     }

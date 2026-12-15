@@ -171,7 +171,13 @@ mod settings_example_scala;
 #[cfg(test)]
 mod settings_example_sql;
 #[cfg(test)]
+mod settings_example_swift;
+#[cfg(test)]
 mod settings_example_text;
+#[cfg(test)]
+mod settings_example_tsx;
+#[cfg(test)]
+mod settings_example_typescript;
 #[cfg(test)]
 mod settings_example_yaml;
 #[cfg(test)]

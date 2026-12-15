@@ -5607,28 +5607,6 @@
           ]
         },
         {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 23,
-              "start_column": 13,
-              "end_row": 23,
-              "end_column": 15
-            }
-          ]
-        },
-        {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 23,
-              "start_column": 23,
-              "end_row": 23,
-              "end_column": 24
-            }
-          ]
-        },
-        {
           "operation": "Insert",
           "after": [
             {
@@ -5710,28 +5688,6 @@
               "start_column": 35,
               "end_row": 38,
               "end_column": 36
-            }
-          ]
-        },
-        {
-          "operation": "Insert",
-          "after": [
-            {
-              "start_row": 25,
-              "start_column": 23,
-              "end_row": 25,
-              "end_column": 24
-            }
-          ]
-        },
-        {
-          "operation": "Insert",
-          "after": [
-            {
-              "start_row": 25,
-              "start_column": 13,
-              "end_row": 25,
-              "end_column": 15
             }
           ]
         },
@@ -6141,6 +6097,44 @@
               "start_column": 2,
               "end_row": 32,
               "end_column": 4
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 23,
+              "start_column": 13,
+              "end_row": 23,
+              "end_column": 15
+            }
+          ],
+          "after": [
+            {
+              "start_row": 25,
+              "start_column": 13,
+              "end_row": 25,
+              "end_column": 15
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 23,
+              "start_column": 23,
+              "end_row": 23,
+              "end_column": 24
+            }
+          ],
+          "after": [
+            {
+              "start_row": 25,
+              "start_column": 23,
+              "end_row": 25,
+              "end_column": 24
             }
           ]
         }
