@@ -2139,8 +2139,10 @@ fn python_leetcode_1_added_if_block_all_ranges() -> Result<()> {
 
     let after_ranges = text_diff.all(1);
     // Note the symmetric relationships between source and destination ranges in the
-    // before_ranges and after_ranges vectors.
-    assert_eq!(after_ranges.len(), before_ranges.len());
+    // before_ranges and after_ranges vectors - but for the two runs of indentation the after side
+    // adds: in Python the indentation is the block (`syntax_indentation`), so the new `if` paints
+    // its own and the line moved under it the four columns it gained.
+    assert_eq!(after_ranges.len(), before_ranges.len() + 2);
 
     assert_eq!(after_ranges[0].operation, TextOperation::Identical);
     assert_eq!(after_ranges[0].source.start_row, 0);
@@ -2152,27 +2154,38 @@ fn python_leetcode_1_added_if_block_all_ranges() -> Result<()> {
     assert_eq!(after_ranges[0].destination.end_row, 20);
     assert_eq!(after_ranges[0].destination.end_column, 0);
 
-    // The added "if" conditional (leading 4-space indentation ignored, same as above).
+    // The new `if` opens the block the old line moved into: its indentation is painted with it,
+    // destined for the line it wraps.
     assert_eq!(after_ranges[1].operation, TextOperation::Insert);
-    assert_eq!(after_ranges[1].source.start_row, 20);
-    assert_eq!(after_ranges[1].source.start_column, 4);
-    assert_eq!(after_ranges[1].source.end_row, 21);
-    assert_eq!(after_ranges[1].source.end_column, 0);
+    assert_eq!(after_ranges[1].source, TextRange::new(20, 0, 20, 4));
     assert_eq!(after_ranges[1].destination.start_row, 20);
-    assert_eq!(after_ranges[1].destination.start_column, 0);
-    assert_eq!(after_ranges[1].destination.end_row, 20);
-    assert_eq!(after_ranges[1].destination.end_column, 0);
 
-    // The matched existing implementation, moved one level deeper.
-    assert_eq!(after_ranges[2].operation, TextOperation::Move);
-    assert_eq!(after_ranges[2].source.start_row, 21);
-    assert_eq!(after_ranges[2].source.start_column, 8);
-    assert_eq!(after_ranges[2].source.end_row, 22);
+    // The added "if" conditional, from its first token.
+    assert_eq!(after_ranges[2].operation, TextOperation::Insert);
+    assert_eq!(after_ranges[2].source.start_row, 20);
+    assert_eq!(after_ranges[2].source.start_column, 4);
+    assert_eq!(after_ranges[2].source.end_row, 21);
     assert_eq!(after_ranges[2].source.end_column, 0);
     assert_eq!(after_ranges[2].destination.start_row, 20);
-    assert_eq!(after_ranges[2].destination.start_column, 4);
-    assert_eq!(after_ranges[2].destination.end_row, 21);
+    assert_eq!(after_ranges[2].destination.start_column, 0);
+    assert_eq!(after_ranges[2].destination.end_row, 20);
     assert_eq!(after_ranges[2].destination.end_column, 0);
+
+    // The four columns the moved line gained, destined for the line it was.
+    assert_eq!(after_ranges[3].operation, TextOperation::Insert);
+    assert_eq!(after_ranges[3].source, TextRange::new(21, 0, 21, 4));
+    assert_eq!(after_ranges[3].destination.start_row, 20);
+
+    // The matched existing implementation, moved one level deeper.
+    assert_eq!(after_ranges[4].operation, TextOperation::Move);
+    assert_eq!(after_ranges[4].source.start_row, 21);
+    assert_eq!(after_ranges[4].source.start_column, 8);
+    assert_eq!(after_ranges[4].source.end_row, 22);
+    assert_eq!(after_ranges[4].source.end_column, 0);
+    assert_eq!(after_ranges[4].destination.start_row, 20);
+    assert_eq!(after_ranges[4].destination.start_column, 4);
+    assert_eq!(after_ranges[4].destination.end_row, 21);
+    assert_eq!(after_ranges[4].destination.end_column, 0);
 
     Ok(())
 }
@@ -4035,4 +4048,174 @@ fn a_word_added_beside_a_kept_one_stays_inserted() {
         a.iter().any(|range| range.2 == TextOperation::Insert),
         "{a:?}"
     );
+}
+
+/// Every painted range of both sides under `options`, as `(row, start, end, operation)`.
+fn painted_rows(
+    before: &str,
+    after: &str,
+    language: crate::code::Language,
+    options: RenderOptions,
+) -> [Vec<(usize, usize, usize, TextOperation)>; 2] {
+    let before = Code::from_string(before, &language);
+    let after = Code::from_string(after, &language);
+    let ast = crate::diff::diff_code(&before, &after);
+    let node_cache = crate::diff::NodeCache::build(&before, &after);
+    let diff = TextDiff::from_with_options(
+        &before,
+        &after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        options,
+    );
+    [(0, &before), (1, &after)].map(|(side, code)| {
+        ranges_for_options(&diff.all(side), &code.contents, options)
+            .into_iter()
+            .filter(|range| range.operation != TextOperation::Identical && !range.source.is_empty())
+            .map(|range| {
+                let s = range.source;
+                assert_eq!(s.start_row, s.end_row, "one row each here");
+                (s.start_row, s.start_column, s.end_column, range.operation)
+            })
+            .collect()
+    })
+}
+
+/// The summary of the diff of `before` and `after` in `language`, built under `EXTENDED`.
+fn summary_of(before: &str, after: &str, language: crate::code::Language) -> Option<DiffSummary> {
+    let before = Code::from_string(before, &language);
+    let after = Code::from_string(after, &language);
+    let ast = crate::diff::diff_code(&before, &after);
+    let node_cache = crate::diff::NodeCache::build(&before, &after);
+    let diff = TextDiff::from_with_options(
+        &before,
+        &after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        RenderOptions::EXTENDED,
+    );
+    summarize_diff(
+        &before.contents,
+        &after.contents,
+        &diff.all(0),
+        &diff.all(1),
+    )
+}
+
+const ISSUE_147_BEFORE: &str = "def notify(active, send):\n    if active:\n        send('start')\n        send('done')\n    return None\n";
+const ISSUE_147_AFTER: &str = "def notify(active, send):\n    if active:\n        send('start')\n    send('done')\n    return None\n";
+
+/// Issue #147: `send('done')` dedented out of the `if` runs whatever `active` is. Every preset
+/// paints the four columns of indentation it lost, and the change is not "whitespace only".
+#[test]
+fn a_python_dedent_out_of_a_block_is_painted_by_every_preset() {
+    for options in [RenderOptions::MINIMAL, RenderOptions::EXTENDED] {
+        let [b, a] = painted_rows(
+            ISSUE_147_BEFORE,
+            ISSUE_147_AFTER,
+            crate::code::Language::Python,
+            options,
+        );
+        assert_eq!(b, vec![(3, 0, 4, TextOperation::Delete)], "{options:?}");
+        assert!(a.is_empty(), "{a:?}");
+    }
+    assert_ne!(
+        summary_of(
+            ISSUE_147_BEFORE,
+            ISSUE_147_AFTER,
+            crate::code::Language::Python
+        ),
+        Some(DiffSummary::WhitespaceOnly)
+    );
+}
+
+/// The other way round: a line indented into a block gains its four columns `Insert`.
+#[test]
+fn a_python_line_indented_into_a_block_is_painted_by_minimal() {
+    let [b, a] = painted_rows(
+        ISSUE_147_AFTER,
+        ISSUE_147_BEFORE,
+        crate::code::Language::Python,
+        RenderOptions::MINIMAL,
+    );
+    assert!(b.is_empty(), "{b:?}");
+    assert_eq!(a, vec![(3, 0, 4, TextOperation::Insert)]);
+}
+
+/// A new `if` wrapping kept lines: the opener paints its own indentation with it, the wrapped
+/// lines the four columns they gained (`settings-example-python`).
+#[test]
+fn a_new_python_block_opener_paints_its_indentation_under_minimal() {
+    let before = "def f(xs):\n    for x in xs:\n        print(x)\n";
+    let after = "def f(xs):\n    if xs:\n        for x in xs:\n            print(x)\n";
+    let [_, a] = painted_rows(
+        before,
+        after,
+        crate::code::Language::Python,
+        RenderOptions::MINIMAL,
+    );
+    assert!(a.contains(&(1, 0, 4, TextOperation::Insert)), "{a:?}");
+    assert!(a.contains(&(2, 0, 4, TextOperation::Insert)), "{a:?}");
+    assert!(a.contains(&(3, 0, 4, TextOperation::Insert)), "{a:?}");
+}
+
+/// A whole file re-indented keeps every block: whitespace only, nothing painted under `Minimal`.
+#[test]
+fn a_python_file_reindented_whole_stays_whitespace_only() {
+    let before = "def f(x):\n  if x:\n    return 1\n  return 2\n";
+    let after = "def f(x):\n    if x:\n        return 1\n    return 2\n";
+    let [b, a] = painted_rows(
+        before,
+        after,
+        crate::code::Language::Python,
+        RenderOptions::MINIMAL,
+    );
+    assert!(b.is_empty() && a.is_empty(), "{b:?} {a:?}");
+    assert_eq!(
+        summary_of(before, after, crate::code::Language::Python),
+        Some(DiffSummary::WhitespaceOnly)
+    );
+}
+
+/// A continuation line inside brackets is not syntax, however its indentation changes.
+#[test]
+fn a_python_continuation_line_is_not_painted_under_minimal() {
+    let before = "x = f(\n    1,\n)\n";
+    let after = "x = f(\n        1,\n)\n";
+    let [b, a] = painted_rows(
+        before,
+        after,
+        crate::code::Language::Python,
+        RenderOptions::MINIMAL,
+    );
+    assert!(b.is_empty() && a.is_empty(), "{b:?} {a:?}");
+}
+
+/// YAML: a key moved under a new mapping changes what it configures.
+#[test]
+fn a_yaml_key_moved_under_a_new_mapping_is_painted_under_minimal() {
+    let before = "strategy:\n  os: linux\n";
+    let after = "strategy:\n  matrix:\n    os: linux\n";
+    let [_, a] = painted_rows(
+        before,
+        after,
+        crate::code::Language::YAML,
+        RenderOptions::MINIMAL,
+    );
+    assert!(a.contains(&(2, 0, 2, TextOperation::Insert)), "{a:?}");
+    assert!(a.contains(&(1, 0, 2, TextOperation::Insert)), "{a:?}");
+}
+
+/// Elsewhere indentation stays `Extended`'s: a Rust block dedented paints nothing under `Minimal`.
+#[test]
+fn a_rust_dedent_is_not_painted_under_minimal() {
+    let before = "fn f(a: bool) {\n    if a {\n        g();\n    }\n}\n";
+    let after = "fn f(a: bool) {\n    if a {\n    }\n    g();\n}\n";
+    let [b, _] = painted_rows(
+        before,
+        after,
+        crate::code::Language::Rust,
+        RenderOptions::MINIMAL,
+    );
+    assert!(!b.iter().any(|range| range.1 == 0), "{b:?}");
 }

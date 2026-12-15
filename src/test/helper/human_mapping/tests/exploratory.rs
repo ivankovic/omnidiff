@@ -137,7 +137,7 @@ fn tree_painting_labels(
         .as_ref()
         .with_context(|| format!("omnidiff produced no AST diff for '{name}'"))?;
     let ast = if human {
-        let mut human_ast = as_ast_diff_for_mapping(&mapping, before, after)?;
+        let mut human_ast = as_ast_diff_for_mapping(mapping, before, after)?;
         for (key, pair) in human_ast.mapping.iter_mut() {
             if let Some(ours) = real.mapping.get(key) {
                 pair.reason = ours.reason;

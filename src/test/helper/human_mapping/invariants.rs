@@ -113,7 +113,8 @@
 //! 32. [`reindented_lines_paint_their_indentation_change`] - in an `Extended` painting, a line kept
 //!     on both sides whose indentation changed paints the change from column 0: the indentation
 //!     it gained `Insert`, the indentation it lost `Delete`. Where indentation is syntax (Python,
-//!     YAML), the `Minimal` painting does too, except on a continuation line inside brackets.
+//!     YAML), the `Minimal` painting does too where the line changed block, not on a line
+//!     re-indented within its block or a continuation line inside brackets.
 //! 33. [`reordered_sequences_are_moves`] - when the mapping pairs two nodes whose elements are the
 //!     same elements, unchanged, in another order, every element is paired with one that reads
 //!     the same: a strict reordering is moves, never updates.
@@ -5760,7 +5761,8 @@ fn rows_lined_up_by_trimmed_text(rows: &[Vec<Row<'_>>; 2]) -> Option<Vec<(usize,
 /// before side (see [`indentation_change`] for which bytes). The rest of the indentation and the
 /// line's code are free: the paintings paint them with the code's `Match` or leave them alone
 /// (`c-openssl-openssl-whitespace-only-2`). `Minimal` judges only a line whose indentation is
-/// syntax: not a continuation line inside brackets opened on an earlier row
+/// syntax and changed its block ([`block_nesting`]): not a line re-indented with its whole block,
+/// which is whitespace, and not a continuation line inside brackets opened on an earlier row
 /// ([`continues_inside_brackets`]), which Python and YAML read whatever its indentation.
 ///
 /// A line is *kept* when its text, without its leading and trailing whitespace, lines up with a
@@ -5933,6 +5935,37 @@ fn continues_inside_brackets(code: &Code, row: usize, column: usize) -> bool {
     false
 }
 
+/// How many indentation blocks (Python `block`, YAML `block_mapping`/`block_sequence`) enclose
+/// what opens row `row` of `code` at `column`; `None` without a tree.
+fn block_nesting(code: &Code, row: usize, column: usize) -> Option<usize> {
+    let is_block = |kind: &str| matches!(kind, "block" | "block_mapping" | "block_sequence");
+    let point = tree_sitter::Point { row, column };
+    let leaf = code
+        .ast
+        .as_ref()?
+        .root_node()
+        .descendant_for_point_range(point, point)?;
+    let mut line = leaf;
+    while let Some(parent) = line.parent() {
+        if parent.start_byte() != leaf.start_byte()
+            || is_block(parent.kind())
+            || parent.parent().is_none()
+        {
+            break;
+        }
+        line = parent;
+    }
+    let mut depth = 0;
+    let mut current = line.parent();
+    while let Some(parent) = current {
+        if is_block(parent.kind()) {
+            depth += 1;
+        }
+        current = parent.parent();
+    }
+    Some(depth)
+}
+
 fn syntax_indentation(
     mapping: Option<&super::HumanMapping>,
     before: &Code,
@@ -6001,6 +6034,13 @@ fn syntax_indentation(
         if (0..2)
             .any(|side| continues_inside_brackets(codes[side], [b, a][side], indentation[side]))
         {
+            continue;
+        }
+        // Only a change of block: the same nesting re-indented (a whole file from two spaces to
+        // four) is whitespace, which `Minimal` leaves alone (invariant 29), as the renderer does
+        // (`crate::diff::text::syntax_indentation`).
+        let nesting = |side: usize| block_nesting(codes[side], [b, a][side], indentation[side]);
+        if nesting(0).is_some() && nesting(0) == nesting(1) {
             continue;
         }
         if pair[0].text[..indentation[0]] == pair[1].text[..indentation[1]] {

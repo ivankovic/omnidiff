@@ -160,7 +160,22 @@ pub fn summarize_diff(
     if before_contents == after_contents {
         return Some(DiffSummary::NoChanges);
     }
-    if whitespace_stripped_equal(before_contents, after_contents) {
+    // Unless a line's indentation that is syntax changed its block: then the whitespace is the
+    // change (issue #147, `syntax_indentation`).
+    let syntax_indentation_changed = || {
+        [
+            (before_contents, before_ranges),
+            (after_contents, after_ranges),
+        ]
+        .iter()
+        .any(|(contents, ranges)| {
+            let lines: Vec<&str> = contents.split('\n').collect();
+            ranges
+                .iter()
+                .any(|range| super::syntax_indentation::is_syntax_indentation_run(&lines, range))
+        })
+    };
+    if whitespace_stripped_equal(before_contents, after_contents) && !syntax_indentation_changed() {
         return Some(DiffSummary::WhitespaceOnly);
     }
 

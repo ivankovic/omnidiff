@@ -158,6 +158,7 @@ const REINDENT_AFTER: &str =
     "def f(x):\n    if x:\n        if x > 1:\n            return 1\n    return 0\n";
 
 /// The design's second example: a nested `if` added around a line that is then the same line.
+/// Python's indentation is the block, so the line shows the indentation it gained (`+`).
 #[test]
 fn a_line_reindented_into_a_new_block_stays_beside_itself() {
     let data = diff_of(
@@ -171,7 +172,7 @@ fn a_line_reindented_into_a_new_block_stays_beside_itself() {
         "1    def f(x):                         │ 1    def f(x):",
         "2        if x:                         │ 2        if x:",
         "                                       │ 3  +         if x > 1:",
-        "3 |          return 1                  │ 4 |              return 1",
+        "3 |          return 1                  │ 4 |+             return 1",
         "4        return 0                      │ 5        return 0",
     ];
     assert_eq!(body(&text), expected, "\n{text}");

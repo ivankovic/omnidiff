@@ -34,6 +34,7 @@ mod plain_text_diff;
 mod reindented_moves;
 mod render_options;
 mod summary;
+pub(crate) mod syntax_indentation;
 pub(crate) mod trailing_whitespace;
 
 pub use plain_text_diff::{
@@ -2637,6 +2638,11 @@ impl TextDiff {
                 false,
             );
         }
+
+        let (before_runs, after_runs) =
+            syntax_indentation::syntax_indentation_runs(before, after, diff, node_cache);
+        before_ranges = trailing_whitespace::merged_by_position(before_ranges, before_runs);
+        after_ranges = trailing_whitespace::merged_by_position(after_ranges, after_runs);
 
         Self {
             before_ranges,

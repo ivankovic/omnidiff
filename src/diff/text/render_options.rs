@@ -871,6 +871,11 @@ pub(crate) fn ranges_for_options_impl(
                 return vec![range_match.clone()];
             }
 
+            // Indentation that is syntax, shown under every preset (`syntax_indentation`).
+            if super::syntax_indentation::is_syntax_indentation_run(&lines, range_match) {
+                return vec![range_match.clone()];
+            }
+
             // Built only for a new line break's indentation; the option is what shows it.
             if matches!(
                 range_match.operation,
