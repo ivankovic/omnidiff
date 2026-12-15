@@ -708,8 +708,8 @@ html-mozilla-firefox-firefox-interesting-case,minimal,964,188,188,0,2,0
 html-mozilla-firefox-firefox-path,single,1996,0,0,0,1,0
 html-mozilla-firefox-firefox-remove-li-around-button,extended,130698,3768,3768,0,2,0
 html-mozilla-firefox-firefox-remove-li-around-button,minimal,130698,0,0,0,2,0
-html-mozilla-firefox-firefox-test-span,extended,739,8,5,4,2,1
-html-mozilla-firefox-firefox-test-span,minimal,739,8,5,4,2,1
+html-mozilla-firefox-firefox-test-span,extended,739,8,5,4,2,0
+html-mozilla-firefox-firefox-test-span,minimal,739,8,5,4,2,0
 html-mozilla-pdf-add-closing-tags,single,482,0,0,0,1,0
 html-nzbgetcom-nzbget-add-to-attribute,extended,334526,58,58,0,2,0
 html-nzbgetcom-nzbget-add-to-attribute,minimal,334526,0,0,0,2,0

@@ -3439,12 +3439,21 @@ fn is_identifier_leaf(leaf: Node, contents: &str) -> bool {
             .all(|character| character.is_alphanumeric() || character == '_' || character == '$')
 }
 
+/// Whether `leaf` is prose, not a name: HTML or XML text, or the content of a string or a
+/// comment. A word there reads like an identifier (`office` -> `ice` in an HTML text,
+/// `html-mozilla-firefox-firefox-test-span`) but is not one, and invariant 31 judges it.
+fn is_prose_leaf(leaf: Node) -> bool {
+    let kind = leaf.kind();
+    kind == "text" || kind.contains("string") || crate::diff::nodes::is_comment(kind)
+}
+
 /// **Invariant 16.** When the tree mapping pairs two identifiers that differ, `Minimal` paints
 /// only the differing words or characters and `Extended` paints the whole identifier on both sides.
 ///
 /// The presets are two conventions (`text_painting_findings.md`, rule 1), and a rename is the edit
 /// where they must differ. Only paintings named for a preset are checked: a lone painting is held
-/// to both presets, whose halves of this rule contradict each other.
+/// to both presets, whose halves of this rule contradict each other. Prose is not an identifier,
+/// however it reads ([`is_prose_leaf`]).
 pub(crate) fn identifier_updates_are_painted_by_preset(
     painting: &str,
     painted: &PaintedLabels,
@@ -3464,6 +3473,8 @@ pub(crate) fn identifier_updates_are_painted_by_preset(
         };
         if !is_identifier_leaf(*leaf, &before.contents)
             || !is_identifier_leaf(partner, &after.contents)
+            || is_prose_leaf(*leaf)
+            || is_prose_leaf(partner)
         {
             continue;
         }
@@ -3547,21 +3558,28 @@ pub(crate) fn identifier_updates_are_painted_by_preset(
                 .filter(|(start, end)| start < end)
                 .map(|&(start, end)| format!("{:?}", &text[start..end]))
                 .collect();
-            let wanted = if words.is_empty() {
-                "nothing".to_string()
+            let message = if words.is_empty() {
+                format!(
+                    "painting {painting:?} {} row {} paints {text:?} against {other:?} wrongly for \
+                     a Minimal reading - no word of {text:?} differs, {other:?} only adds to it or \
+                     takes from it, so none of it should be painted",
+                    side_name(side),
+                    row_of(contents, node.start_byte()),
+                )
             } else {
-                words.join(" and ")
+                format!(
+                    "painting {painting:?} {} row {} paints {text:?} against {other:?} wrongly for \
+                     a Minimal reading - the differing words are {}, and everything else in the \
+                     identifier should be left alone",
+                    side_name(side),
+                    row_of(contents, node.start_byte()),
+                    words.join(" and "),
+                )
             };
             violations.push(GroundTruthViolation::new(
                 16,
                 Some(painting),
-                format!(
-                    "painting {painting:?} {} row {} paints {text:?} against {other:?} wrongly for \
-                     a Minimal reading - the differing words are {wanted}, and everything else in \
-                     the identifier should be left alone",
-                    side_name(side),
-                    row_of(contents, node.start_byte()),
-                ),
+                message,
                 sites_from_offsets(
                     side,
                     contents,

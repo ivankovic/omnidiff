@@ -28,11 +28,12 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariants 16 and 31, Extended: row 2 paints only the differing letters of
-    // `SimulatorReaderManagerPlugIn` -> `SimulatorReaderManagerPlugin`, not the whole name.
+    // Invariant 31, Extended: row 2 paints only the differing letters of
+    // `SimulatorReaderManagerPlugIn` -> `SimulatorReaderManagerPlugin`, not the whole word. (A JSON
+    // string, so not invariant 16's: that one judges names, not prose.)
     assert_ground_truth_invariants_with_known_violations(
         "json-governikus-ausweisapp-whitespace-only",
-        4,
+        2,
     )
 }
 

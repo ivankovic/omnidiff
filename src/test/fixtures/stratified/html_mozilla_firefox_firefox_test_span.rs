@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -38,14 +38,7 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // RECORDED, NOT ACCEPTED: the tree mapping pairs the identifier `office` with `ice`, and the
-    // paintings do not mark the rename at the preset's granularity (Minimal paints `off` only,
-    // Extended does not paint the whole identifier) - three invariant-16 violations. Either the
-    // mapping should not pair them, or the paintings need the rename marked. A human has to
-    // decide. (A fourth, invariant 12 on the 1->3 `text` group, is gone: the three `text` nodes
-    // form a sequence that reads the same as the one before it.)
-    assert_ground_truth_invariants_with_known_violations(
-        "html-mozilla-firefox-firefox-test-span",
-        3,
-    )
+    // `office` -> `ice` is HTML text, prose that invariant 16 no longer judges as an identifier;
+    // the three violations it gave are gone.
+    assert_ground_truth_invariants("html-mozilla-firefox-firefox-test-span")
 }
