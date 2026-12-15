@@ -81,7 +81,7 @@ pub const EXAMPLES: &[SettingsExample] = &[
     example!("html", "html", Language::HTML, MARKUP_NO_EFFECT),
     example!("xml", "xml", Language::XML, MARKUP_NO_EFFECT),
     example!("vue", "vue", Language::Vue, MARKUP_NO_EFFECT),
-    example!("json", "json", Language::JSON, &[(6, JSON_NO_NAMES)]),
+    example!("json", "json", Language::JSON, &[]),
     example!("yaml", "yaml", Language::YAML, &[]),
     example!("c", "c", Language::C, &[]),
     example!("cpp", "cpp", Language::CPP, &[]),
@@ -130,9 +130,6 @@ const SQL_NO_RESHAPED_MOVES: &str = "In SQL, both sides measure moved code the s
     reshaping we tried, so there is no second, larger account of a move to show.";
 
 /// Why JSON has no renamed name to show: every key is a string.
-const JSON_NO_NAMES: &str = "JSON has no names, only strings: a changed key or value shows the \
-    letters that differ whichever way this is set.";
-
 /// The example in `language`: its own, plain text for a language without one, Rust for none.
 pub fn example_for(language: Option<Language>) -> &'static SettingsExample {
     let wanted = language.unwrap_or(Language::Rust);

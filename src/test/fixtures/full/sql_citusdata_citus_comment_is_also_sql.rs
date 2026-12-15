@@ -29,7 +29,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("sql-citusdata-citus-comment-is-also-sql", 5.21)
+    assert_matches_human_painting_within_limit("sql-citusdata-citus-comment-is-also-sql", 0.3)
 }
 
 #[test]

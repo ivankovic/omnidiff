@@ -36,8 +36,8 @@
 //! 6. [`minimal_never_paints_leading_whitespace`] - a `Minimal` painting never claims a line's
 //!    indentation (the mirror of 5); whitespace inside a string literal is content, not
 //!    indentation, and is exempt, and so is indentation painted `Insert` or `Delete` in a language
-//!    where indentation is syntax ([`crate::code::language::indentation_is_syntax`], Python),
-//!    which invariant 32 requires.
+//!    where indentation is syntax ([`crate::code::language::indentation_is_syntax`], Python and
+//!    YAML), which invariant 32 requires.
 //! 7. [`painted_ranges_do_not_overlap`] - no two ranges of one painting claim the same byte.
 //! 8. [`presets_agree_on_what_survives`] - a byte one preset paints `Move` is never painted
 //!    `Insert` or `Delete` by the other.
@@ -111,8 +111,8 @@
 //!     too, unless it is named `Minimal`.
 //! 32. [`reindented_lines_paint_their_indentation_change`] - in an `Extended` painting, a line kept
 //!     on both sides whose indentation changed paints the change from column 0: the indentation
-//!     it gained `Insert`, the indentation it lost `Delete`. Where indentation is syntax (Python),
-//!     the `Minimal` painting does too.
+//!     it gained `Insert`, the indentation it lost `Delete`. Where indentation is syntax (Python,
+//!     YAML), the `Minimal` painting does too.
 //! 33. [`reordered_sequences_are_moves`] - when the mapping pairs two nodes whose elements are the
 //!     same elements, unchanged, in another order, every element is paired with one that reads
 //!     the same: a strict reordering is moves, never updates.
@@ -5701,10 +5701,10 @@ fn rows_lined_up_by_trimmed_text(rows: &[Vec<Row<'_>>; 2]) -> Option<Vec<(usize,
 }
 
 /// **Invariant 32.** In a painting named for `Extended` - and, where indentation is syntax
-/// ([`crate::code::language::indentation_is_syntax`], Python), in one named for `Minimal` too -
-/// a line kept on both sides whose indentation changed paints that change from column 0: the bytes it gained `Insert` on the
-/// after side, the bytes it lost `Delete` on the before side (see [`indentation_change`] for
-/// which bytes). The rest of the indentation and the line's code are free: the paintings paint
+/// ([`crate::code::language::indentation_is_syntax`], Python and YAML), in one named for
+/// `Minimal` too - a line kept on both sides whose indentation changed paints that change from
+/// column 0: the bytes it gained `Insert` on the after side, the bytes it lost `Delete` on the
+/// before side (see [`indentation_change`] for which bytes). The rest of the indentation and the line's code are free: the paintings paint
 /// them with the code's `Match` or leave them alone (`c-openssl-openssl-whitespace-only-2`).
 ///
 /// A line is *kept* when its text, without its leading and trailing whitespace, lines up with a

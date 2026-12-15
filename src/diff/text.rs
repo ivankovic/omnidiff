@@ -28,6 +28,7 @@ use crate::{
 };
 
 mod edit_spacing;
+mod glued_words;
 mod new_line_breaks;
 mod plain_text_diff;
 mod reindented_moves;
@@ -2585,6 +2586,14 @@ impl TextDiff {
             new_line_breaks::without_indentation_runs(after_ranges, &after.contents),
             after_breaks,
         );
+        if options.whole_identifier_updates {
+            glued_words::glued_words_as_updates(
+                &mut before_ranges,
+                &mut after_ranges,
+                before,
+                after,
+            );
+        }
         if options.interior_whitespace {
             let before_blanks = updates_beside_added_words(
                 &before_ranges,

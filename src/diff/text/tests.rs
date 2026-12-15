@@ -3969,3 +3969,70 @@ fn a_new_line_breaks_indentation_is_painted_inserted_under_extended() {
     assert!(displayed_texts(language, before, after, 1, RenderOptions::MINIMAL).is_empty());
     assert!(displayed_texts(language, after, before, 1, RenderOptions::EXTENDED).is_empty());
 }
+
+/// The text ranges of one row under `options`, as `(start, end, operation)` without the unchanged.
+fn painted_row(
+    before: &str,
+    after: &str,
+    language: crate::code::Language,
+    options: RenderOptions,
+) -> [Vec<(usize, usize, TextOperation)>; 2] {
+    let before = Code::from_string(before, &language);
+    let after = Code::from_string(after, &language);
+    let ast = crate::diff::diff_code(&before, &after);
+    let node_cache = crate::diff::NodeCache::build(&before, &after);
+    let diff = TextDiff::from_with_options(
+        &before,
+        &after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        options,
+    );
+    [(0, &before), (1, &after)].map(|(side, code)| {
+        ranges_for_options(&diff.all(side), &code.contents, options)
+            .into_iter()
+            .filter(|range| range.operation != TextOperation::Identical && !range.source.is_empty())
+            .map(|range| {
+                (
+                    range.source.start_column,
+                    range.source.end_column,
+                    range.operation,
+                )
+            })
+            .collect()
+    })
+}
+
+/// Vim's `no` is a node of its own around the kept option, but one word on screen: `Extended`
+/// paints `expandtab` -> `noexpandtab` as the word changed, `Minimal` the `no` it gained
+/// (`settings-example-vim`).
+#[test]
+fn a_piece_glued_onto_a_kept_word_reads_as_the_word_changed() {
+    let (before, after) = ("set ts=4 expandtab\n", "set ts=2 noexpandtab\n");
+    let vim = crate::code::Language::Vimscript;
+    let [b, a] = painted_row(before, after, vim, RenderOptions::EXTENDED);
+    assert!(b.contains(&(9, 18, TextOperation::Update)), "{b:?}");
+    assert!(a.contains(&(9, 20, TextOperation::Update)), "{a:?}");
+    assert!(
+        !a.iter().any(|range| range.2 == TextOperation::Insert),
+        "{a:?}"
+    );
+
+    let [_, a] = painted_row(before, after, vim, RenderOptions::MINIMAL);
+    assert!(a.contains(&(9, 11, TextOperation::Insert)), "{a:?}");
+}
+
+/// A word added with a blank between is a word of its own, still inserted.
+#[test]
+fn a_word_added_beside_a_kept_one_stays_inserted() {
+    let [_, a] = painted_row(
+        "fn f() { let x = 1; }\n",
+        "fn f() { let mut x = 1; }\n",
+        crate::code::Language::Rust,
+        RenderOptions::EXTENDED,
+    );
+    assert!(
+        a.iter().any(|range| range.2 == TextOperation::Insert),
+        "{a:?}"
+    );
+}

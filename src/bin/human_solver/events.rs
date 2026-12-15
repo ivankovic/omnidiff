@@ -2003,6 +2003,12 @@ pub(crate) fn action_save(
         }
         Err(err) => status.push_str(&format!(". Not measured ({err:#})")),
     }
+    if source_newer_than_binary() {
+        status.push_str(
+            ". WARNING: the source changed since human_solver was built, so these numbers are \
+             the old code's - restart it (make human-solver) and save again",
+        );
+    }
     Ok(status)
 }
 

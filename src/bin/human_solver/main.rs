@@ -1030,7 +1030,7 @@ fn scan_cache_path(kind: &str) -> Option<PathBuf> {
     )
 }
 
-fn mtime_secs(path: &Path) -> Option<u64> {
+pub(crate) fn mtime_secs(path: &Path) -> Option<u64> {
     let modified = fs::metadata(path).ok()?.modified().ok()?;
     Some(
         modified
@@ -1051,7 +1051,7 @@ fn case_stamp(name: &str) -> Option<u64> {
         .max()
 }
 
-fn binary_stamp() -> u64 {
+pub(crate) fn binary_stamp() -> u64 {
     std::env::current_exe()
         .ok()
         .and_then(|exe| mtime_secs(&exe))

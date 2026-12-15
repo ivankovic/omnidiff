@@ -27,7 +27,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-vim", 6.28)
+    assert_matches_human_painting_within_limit("settings-example-vim", 4.95)
 }
 
 #[test]
