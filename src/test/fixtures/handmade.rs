@@ -181,6 +181,10 @@ mod settings_example_typescript;
 #[cfg(test)]
 mod settings_example_vim;
 #[cfg(test)]
+mod settings_example_vue;
+#[cfg(test)]
+mod settings_example_xml;
+#[cfg(test)]
 mod settings_example_yaml;
 #[cfg(test)]
 mod typescript_add_error_handling;
