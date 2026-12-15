@@ -2017,25 +2017,6 @@
           "before": [
             {
               "start_row": 17,
-              "start_column": 16,
-              "end_row": 17,
-              "end_column": 21
-            }
-          ],
-          "after": [
-            {
-              "start_row": 14,
-              "start_column": 15,
-              "end_row": 14,
-              "end_column": 20
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 17,
               "start_column": 2,
               "end_row": 17,
               "end_column": 15
@@ -2047,17 +2028,6 @@
               "start_column": 2,
               "end_row": 14,
               "end_column": 15
-            }
-          ]
-        },
-        {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 17,
-              "start_column": 15,
-              "end_row": 17,
-              "end_column": 16
             }
           ]
         },
@@ -2167,6 +2137,44 @@
               "start_column": 41,
               "end_row": 32,
               "end_column": 42
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 17,
+              "start_column": 15,
+              "end_row": 17,
+              "end_column": 17
+            }
+          ],
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 15,
+              "end_row": 14,
+              "end_column": 16
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 17,
+              "start_column": 17,
+              "end_row": 17,
+              "end_column": 21
+            }
+          ],
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 16,
+              "end_row": 14,
+              "end_column": 20
             }
           ]
         }

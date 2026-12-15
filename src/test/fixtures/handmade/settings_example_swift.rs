@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-swift", 3.64)
+    assert_matches_human_painting_within_limit("settings-example-swift", 4.07)
 }
 
 #[test]

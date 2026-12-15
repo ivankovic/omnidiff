@@ -8760,25 +8760,6 @@
           "operation": "Match",
           "before": [
             {
-              "start_row": 28,
-              "start_column": 8,
-              "end_row": 28,
-              "end_column": 13
-            }
-          ],
-          "after": [
-            {
-              "start_row": 32,
-              "start_column": 8,
-              "end_row": 32,
-              "end_column": 13
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
               "start_row": 30,
               "start_column": 35,
               "end_row": 30,

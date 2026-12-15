@@ -1321,7 +1321,7 @@ settings-example-swift,src/test/data/diffs/handmade/settings-example-swift,handm
 settings-example-text,src/test/data/diffs/handmade/settings-example-text,handmade,Unknown,,,,,8,0,9,0,0,0,,minimal+extended,Extended|Minimal
 settings-example-tsx,src/test/data/diffs/handmade/settings-example-tsx,handmade,TSX,,,,,40,395,45,462,0,0,0.000,minimal+extended,Extended|Minimal
 settings-example-typescript,src/test/data/diffs/handmade/settings-example-typescript,handmade,TypeScript,,,,,40,383,47,487,0,0,0.000,minimal+extended,Extended|Minimal
-settings-example-vim,src/test/data/diffs/handmade/settings-example-vim,handmade,Vimscript,,,,,32,201,35,231,432,0,0.000,none,
+settings-example-vim,src/test/data/diffs/handmade/settings-example-vim,handmade,Vimscript,,,,,32,201,35,231,0,0,0.000,minimal+extended,Extended|Minimal
 settings-example-vue,src/test/data/diffs/handmade/settings-example-vue,handmade,Vue,,,,,24,126,27,166,292,0,0.000,none,
 settings-example-xml,src/test/data/diffs/handmade/settings-example-xml,handmade,XML,,,,,26,268,28,304,572,0,0.000,none,
 settings-example-yaml,src/test/data/diffs/handmade/settings-example-yaml,handmade,YAML,,,,,31,245,32,280,0,0,0.000,minimal+extended,Extended|Minimal

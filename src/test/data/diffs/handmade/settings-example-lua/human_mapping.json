@@ -6265,25 +6265,6 @@
           "before": [
             {
               "start_row": 25,
-              "start_column": 21,
-              "end_row": 25,
-              "end_column": 26
-            }
-          ],
-          "after": [
-            {
-              "start_row": 24,
-              "start_column": 21,
-              "end_row": 24,
-              "end_column": 26
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 25,
               "start_column": 49,
               "end_row": 25,
               "end_column": 50

@@ -4003,7 +4003,7 @@
           "before": [
             {
               "start_row": 12,
-              "start_column": 8,
+              "start_column": 6,
               "end_row": 12,
               "end_column": 9
             }
@@ -4011,7 +4011,7 @@
           "after": [
             {
               "start_row": 13,
-              "start_column": 8,
+              "start_column": 6,
               "end_row": 13,
               "end_column": 9
             }
