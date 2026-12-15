@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -27,11 +27,10 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-vue", 29.04)
+    assert_matches_human_painting_within_limit("settings-example-vue", 12.03)
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    // Recorded as found, not examined: invariant(s) 32 (human_solver's V lists them).
-    assert_ground_truth_invariants_with_known_violations("settings-example-vue", 1)
+    assert_ground_truth_invariants("settings-example-vue")
 }

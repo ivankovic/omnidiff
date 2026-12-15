@@ -2620,6 +2620,104 @@
               "end_column": 5
             }
           ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 0,
+              "end_row": 5,
+              "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 5,
+              "start_column": 0,
+              "end_row": 5,
+              "end_column": 54
+            }
+          ],
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 2,
+              "end_row": 6,
+              "end_column": 56
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 0,
+              "end_row": 6,
+              "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 0,
+              "end_row": 4,
+              "end_column": 21
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 2,
+              "end_row": 5,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 36,
+              "end_row": 4,
+              "end_column": 61
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 41,
+              "end_row": 5,
+              "end_column": 66
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 44,
+              "end_row": 3,
+              "end_column": 48
+            }
+          ],
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 52,
+              "end_row": 3,
+              "end_column": 56
+            }
+          ]
         }
       ]
     }
