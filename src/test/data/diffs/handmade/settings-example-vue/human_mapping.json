@@ -1,0 +1,2725 @@
+{
+  "entries": [
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [],
+      "after_path": []
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1"
+      ],
+      "after_path": [
+        "template_element:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "template_element:1",
+        "start_tag:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "start_tag:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "<:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "<:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "tag_name:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "attribute:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "attribute_name:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "attribute_value:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":2"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "attribute:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        "attribute:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        ">:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "start_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "start_tag:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "start_tag:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "start_tag:1",
+        "<:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "start_tag:1",
+        "<:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "start_tag:1",
+        "tag_name:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "start_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "start_tag:1",
+        ">:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "start_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "text:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "text:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "end_tag:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "end_tag:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "end_tag:1",
+        "</:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "end_tag:1",
+        "</:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "end_tag:1",
+        "tag_name:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "end_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "end_tag:1",
+        ">:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:1",
+        "end_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:2"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "<:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "<:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "tag_name:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "attribute:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "attribute_name:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "attribute_value:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        ">:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "start_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "text:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "text:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "end_tag:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:2",
+        "end_tag:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "<:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "attribute_name:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "attribute_value:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "<:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "<:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "tag_name:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "directive_attribute:1",
+        "directive_name:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "directive_attribute:1",
+        "directive_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "directive_attribute:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "directive_attribute:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "directive_attribute:2",
+        "::1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "directive_attribute:2",
+        "::1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "directive_attribute:2",
+        "directive_value:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "directive_attribute:2",
+        "directive_value:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "directive_attribute:2",
+        "=:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "directive_attribute:2",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "directive_attribute:2",
+        "quoted_attribute_value:1",
+        "\":1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "directive_attribute:2",
+        "quoted_attribute_value:1",
+        "\":1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "directive_attribute:2",
+        "quoted_attribute_value:1",
+        "attribute_value:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "directive_attribute:2",
+        "quoted_attribute_value:1",
+        "attribute_value:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "directive_attribute:2",
+        "quoted_attribute_value:1",
+        "\":2"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "directive_attribute:2",
+        "quoted_attribute_value:1",
+        "\":2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "directive_attribute:2",
+        "quoted_attribute_value:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "directive_attribute:2",
+        "quoted_attribute_value:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "directive_attribute:2"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "directive_attribute:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "attribute_name:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "attribute_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "=:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "attribute_value:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "attribute_value:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":2"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        "attribute:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        "attribute:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1",
+        ">:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "start_tag:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "start_tag:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "text:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "text:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "end_tag:1",
+        "</:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "end_tag:1",
+        "</:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "end_tag:1",
+        "tag_name:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "end_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "end_tag:1",
+        ">:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "end_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "end_tag:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:1",
+        "end_tag:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "<:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "<:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "tag_name:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "directive_attribute:1",
+        "directive_name:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1",
+        "directive_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "directive_attribute:1",
+        "directive_modifiers:1",
+        ".:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1",
+        "directive_modifiers:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "directive_attribute:1",
+        "directive_modifiers:1",
+        "directive_modifier:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1",
+        "directive_modifiers:1",
+        "directive_modifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "directive_attribute:1",
+        "directive_modifiers:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1",
+        "directive_modifiers:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "directive_attribute:1",
+        "=:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "directive_attribute:1",
+        "quoted_attribute_value:1",
+        "\":1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1",
+        "quoted_attribute_value:1",
+        "\":1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "directive_attribute:1",
+        "quoted_attribute_value:1",
+        "attribute_value:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1",
+        "quoted_attribute_value:1",
+        "attribute_value:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "directive_attribute:1",
+        "quoted_attribute_value:1",
+        "\":2"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1",
+        "quoted_attribute_value:1",
+        "\":2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "directive_attribute:1",
+        "quoted_attribute_value:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1",
+        "quoted_attribute_value:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "directive_attribute:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "directive_attribute:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "attribute:1",
+        "attribute_name:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "attribute_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "attribute:1",
+        "=:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "attribute_value:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "attribute_value:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":2"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1",
+        "\":2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "attribute:1",
+        "quoted_attribute_value:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        "attribute:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        "attribute:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1",
+        ">:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "element:4",
+        "start_tag:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:2",
+        "start_tag:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:3"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:3",
+        "start_tag:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:3",
+        "start_tag:1",
+        "<:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:3",
+        "start_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:3",
+        "start_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:3",
+        "text:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:3",
+        "end_tag:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:3",
+        "end_tag:1",
+        "</:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:3",
+        "end_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "element:3",
+        "end_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "end_tag:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "end_tag:1",
+        "</:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "end_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "element:3",
+        "end_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "template_element:1",
+        "element:1",
+        "end_tag:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "element:1",
+        "end_tag:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "template_element:1",
+        "end_tag:1"
+      ],
+      "after_path": [
+        "template_element:1",
+        "end_tag:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "script_element:1"
+      ],
+      "after_path": [
+        "script_element:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "script_element:1",
+        "start_tag:1",
+        "<:1"
+      ],
+      "after_path": [
+        "script_element:1",
+        "start_tag:1",
+        "<:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "script_element:1",
+        "start_tag:1",
+        "tag_name:1"
+      ],
+      "after_path": [
+        "script_element:1",
+        "start_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "script_element:1",
+        "start_tag:1",
+        "attribute:1",
+        "attribute_name:1"
+      ],
+      "after_path": [
+        "script_element:1",
+        "start_tag:1",
+        "attribute:1",
+        "attribute_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "script_element:1",
+        "start_tag:1",
+        "attribute:1"
+      ],
+      "after_path": [
+        "script_element:1",
+        "start_tag:1",
+        "attribute:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "script_element:1",
+        "start_tag:1",
+        ">:1"
+      ],
+      "after_path": [
+        "script_element:1",
+        "start_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "script_element:1",
+        "start_tag:1"
+      ],
+      "after_path": [
+        "script_element:1",
+        "start_tag:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "script_element:1",
+        "raw_text:1"
+      ],
+      "after_path": [
+        "script_element:1",
+        "raw_text:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "script_element:1",
+        "end_tag:1",
+        "</:1"
+      ],
+      "after_path": [
+        "script_element:1",
+        "end_tag:1",
+        "</:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "script_element:1",
+        "end_tag:1",
+        "tag_name:1"
+      ],
+      "after_path": [
+        "script_element:1",
+        "end_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "script_element:1",
+        "end_tag:1",
+        ">:1"
+      ],
+      "after_path": [
+        "script_element:1",
+        "end_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "script_element:1",
+        "end_tag:1"
+      ],
+      "after_path": [
+        "script_element:1",
+        "end_tag:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "style_element:1"
+      ],
+      "after_path": [
+        "style_element:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "style_element:1",
+        "start_tag:1",
+        "<:1"
+      ],
+      "after_path": [
+        "style_element:1",
+        "start_tag:1",
+        "<:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "style_element:1",
+        "start_tag:1",
+        "tag_name:1"
+      ],
+      "after_path": [
+        "style_element:1",
+        "start_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "style_element:1",
+        "start_tag:1",
+        "attribute:1",
+        "attribute_name:1"
+      ],
+      "after_path": [
+        "style_element:1",
+        "start_tag:1",
+        "attribute:1",
+        "attribute_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "style_element:1",
+        "start_tag:1",
+        "attribute:1"
+      ],
+      "after_path": [
+        "style_element:1",
+        "start_tag:1",
+        "attribute:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "style_element:1",
+        "start_tag:1",
+        ">:1"
+      ],
+      "after_path": [
+        "style_element:1",
+        "start_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "style_element:1",
+        "start_tag:1"
+      ],
+      "after_path": [
+        "style_element:1",
+        "start_tag:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "style_element:1",
+        "raw_text:1"
+      ],
+      "after_path": [
+        "style_element:1",
+        "raw_text:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "style_element:1",
+        "end_tag:1",
+        "</:1"
+      ],
+      "after_path": [
+        "style_element:1",
+        "end_tag:1",
+        "</:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "style_element:1",
+        "end_tag:1",
+        "tag_name:1"
+      ],
+      "after_path": [
+        "style_element:1",
+        "end_tag:1",
+        "tag_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "style_element:1",
+        "end_tag:1",
+        ">:1"
+      ],
+      "after_path": [
+        "style_element:1",
+        "end_tag:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "style_element:1",
+        "end_tag:1"
+      ],
+      "after_path": [
+        "style_element:1",
+        "end_tag:1"
+      ]
+    }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 1,
+              "start_column": 8,
+              "end_row": 1,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 6,
+              "end_row": 2,
+              "end_column": 7
+            }
+          ],
+          "after": [
+            {
+              "start_row": 2,
+              "start_column": 6,
+              "end_row": 2,
+              "end_column": 7
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 28,
+              "end_row": 2,
+              "end_column": 29
+            }
+          ],
+          "after": [
+            {
+              "start_row": 2,
+              "start_column": 28,
+              "end_row": 2,
+              "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 22,
+              "end_row": 3,
+              "end_column": 34
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 28,
+              "end_row": 3,
+              "end_column": 38
+            }
+          ],
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 42,
+              "end_row": 3,
+              "end_column": 48
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 39,
+              "end_row": 3,
+              "end_column": 41
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 4,
+              "end_row": 4,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 8,
+              "start_column": 4,
+              "end_row": 8,
+              "end_column": 14
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 6,
+              "end_row": 7,
+              "end_column": 40
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 31,
+              "end_row": 4,
+              "end_column": 35
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 34,
+              "end_row": 5,
+              "end_column": 40
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 22,
+              "end_row": 4,
+              "end_column": 25
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 24,
+              "end_row": 5,
+              "end_column": 28
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 11,
+              "start_column": 13,
+              "end_row": 11,
+              "end_column": 21
+            }
+          ],
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 13,
+              "end_row": 14,
+              "end_column": 19
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 1,
+              "start_column": 7,
+              "end_row": 1,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 5,
+              "end_row": 2,
+              "end_column": 7
+            }
+          ],
+          "after": [
+            {
+              "start_row": 2,
+              "start_column": 5,
+              "end_row": 2,
+              "end_column": 7
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 27,
+              "end_row": 2,
+              "end_column": 29
+            }
+          ],
+          "after": [
+            {
+              "start_row": 2,
+              "start_column": 27,
+              "end_row": 2,
+              "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 21,
+              "end_row": 3,
+              "end_column": 34
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 0,
+              "end_row": 4,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 8,
+              "start_column": 0,
+              "end_row": 8,
+              "end_column": 14
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 0,
+              "end_row": 7,
+              "end_column": 40
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 31,
+              "end_row": 4,
+              "end_column": 35
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 34,
+              "end_row": 5,
+              "end_column": 40
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 22,
+              "end_row": 4,
+              "end_column": 25
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 24,
+              "end_row": 5,
+              "end_column": 28
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 11,
+              "start_column": 13,
+              "end_row": 11,
+              "end_column": 21
+            }
+          ],
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 13,
+              "end_row": 14,
+              "end_column": 19
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 28,
+              "end_row": 3,
+              "end_column": 44
+            }
+          ],
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 42,
+              "end_row": 3,
+              "end_column": 52
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 21,
+              "end_row": 3,
+              "end_column": 28
+            }
+          ],
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 35,
+              "end_row": 3,
+              "end_column": 42
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 34,
+              "end_row": 3,
+              "end_column": 35
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 4,
+              "end_row": 3,
+              "end_column": 21
+            }
+          ],
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 4,
+              "end_row": 3,
+              "end_column": 21
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 21,
+              "end_row": 4,
+              "end_column": 22
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 23,
+              "end_row": 5,
+              "end_column": 24
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 25,
+              "end_row": 4,
+              "end_column": 31
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 28,
+              "end_row": 5,
+              "end_column": 34
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 35,
+              "end_row": 4,
+              "end_column": 36
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 40,
+              "end_row": 5,
+              "end_column": 41
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 23,
+              "start_column": 17,
+              "end_row": 23,
+              "end_column": 20
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 7,
+              "end_row": 2,
+              "end_column": 27
+            }
+          ],
+          "after": [
+            {
+              "start_row": 2,
+              "start_column": 7,
+              "end_row": 2,
+              "end_column": 27
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 29,
+              "end_row": 2,
+              "end_column": 30
+            }
+          ],
+          "after": [
+            {
+              "start_row": 2,
+              "start_column": 29,
+              "end_row": 2,
+              "end_column": 30
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 2,
+              "start_column": 4,
+              "end_row": 2,
+              "end_column": 5
+            }
+          ],
+          "after": [
+            {
+              "start_row": 2,
+              "start_column": 4,
+              "end_row": 2,
+              "end_column": 5
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 0,
+              "end_row": 5,
+              "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 5,
+              "start_column": 0,
+              "end_row": 5,
+              "end_column": 54
+            }
+          ],
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 2,
+              "end_row": 6,
+              "end_column": 56
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 0,
+              "end_row": 6,
+              "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 0,
+              "end_row": 4,
+              "end_column": 21
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 2,
+              "end_row": 5,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 4,
+              "start_column": 36,
+              "end_row": 4,
+              "end_column": 61
+            }
+          ],
+          "after": [
+            {
+              "start_row": 5,
+              "start_column": 41,
+              "end_row": 5,
+              "end_column": 66
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 44,
+              "end_row": 3,
+              "end_column": 48
+            }
+          ],
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 52,
+              "end_row": 3,
+              "end_column": 56
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

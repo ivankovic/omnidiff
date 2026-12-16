@@ -14,7 +14,7 @@
  *  You should have received a copy of the GNU Affero General Public License
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-use std::collections::HashMap;
+use rustc_hash::FxHashMap as HashMap;
 
 use crate::code::{ASTMetadata, Code, Language};
 use crate::diff::PassCtx;
@@ -137,8 +137,8 @@ fn top_level_identities(
     language: &crate::code::Language,
     code: &Code,
 ) -> HashMap<(String, String), usize> {
-    let mut result = HashMap::new();
-    let mut identified_ids = std::collections::HashSet::new();
+    let mut result = HashMap::default();
+    let mut identified_ids = rustc_hash::FxHashSet::default();
     let mut cursor = root_node.walk();
     for child in root_node.children(&mut cursor) {
         if let Some(key) = nodes::is_semantically_structural(&child, language, code) {
@@ -161,7 +161,7 @@ fn top_level_identities(
     // named child: `only_named_child` handles that case kind-agnostically, which also covers a root
     // value whose kind changed (a JSON object rewritten as an array).
     if root_node.named_child_count() > 1 {
-        let mut kind_counts: HashMap<&str, usize> = HashMap::new();
+        let mut kind_counts: HashMap<&str, usize> = HashMap::default();
         let mut cursor = root_node.walk();
         for child in root_node.children(&mut cursor) {
             if !identified_ids.contains(&child.id()) {

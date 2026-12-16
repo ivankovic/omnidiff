@@ -67,6 +67,8 @@ mod python_api_change;
 #[cfg(test)]
 mod python_bugfix_loop;
 #[cfg(test)]
+mod python_dedent_out_of_if_block;
+#[cfg(test)]
 mod python_refactoring;
 #[cfg(test)]
 mod rust_add_comments_and_real_new_logic;
@@ -130,6 +132,62 @@ mod rust_turbopack_persistence_tools_main;
 mod rust_zed_git_panel_settings;
 #[cfg(test)]
 mod rust_zed_workspace_tasks;
+#[cfg(test)]
+mod settings_example_bash;
+#[cfg(test)]
+mod settings_example_c;
+#[cfg(test)]
+mod settings_example_cpp;
+#[cfg(test)]
+mod settings_example_csharp;
+#[cfg(test)]
+mod settings_example_css;
+#[cfg(test)]
+mod settings_example_go;
+#[cfg(test)]
+mod settings_example_html;
+#[cfg(test)]
+mod settings_example_java;
+#[cfg(test)]
+mod settings_example_javascript;
+#[cfg(test)]
+mod settings_example_json;
+#[cfg(test)]
+mod settings_example_kotlin;
+#[cfg(test)]
+mod settings_example_lua;
+#[cfg(test)]
+mod settings_example_perl;
+#[cfg(test)]
+mod settings_example_php;
+#[cfg(test)]
+mod settings_example_python;
+#[cfg(test)]
+mod settings_example_r;
+#[cfg(test)]
+mod settings_example_ruby;
+#[cfg(test)]
+mod settings_example_rust;
+#[cfg(test)]
+mod settings_example_scala;
+#[cfg(test)]
+mod settings_example_sql;
+#[cfg(test)]
+mod settings_example_swift;
+#[cfg(test)]
+mod settings_example_text;
+#[cfg(test)]
+mod settings_example_tsx;
+#[cfg(test)]
+mod settings_example_typescript;
+#[cfg(test)]
+mod settings_example_vim;
+#[cfg(test)]
+mod settings_example_vue;
+#[cfg(test)]
+mod settings_example_xml;
+#[cfg(test)]
+mod settings_example_yaml;
 #[cfg(test)]
 mod typescript_add_error_handling;
 #[cfg(test)]

@@ -1,0 +1,5000 @@
+{
+  "entries": [
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [],
+      "after_path": []
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1"
+      ],
+      "after_path": [
+        "document:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "[:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "[:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:1",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:1",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        ",:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        ",:2"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "]:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "]:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "flow_node:1",
+        "plain_scalar:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "flow_node:1",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "flow_node:1",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "flow_node:1",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "anchor:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "anchor:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "anchor:1",
+        "&:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "anchor:1",
+        "&:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "anchor:1",
+        "anchor_name:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "anchor:1",
+        "anchor_name:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1",
+        "plain_scalar:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "::1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1",
+        "*:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1",
+        "*:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1",
+        "alias_name:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1",
+        "alias_name:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1",
+        "boolean_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1",
+        "plain_scalar:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "[:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "[:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:1",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:1",
+        "plain_scalar:1",
+        "integer_scalar:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        ",:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:3"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "]:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "flow_sequence:1",
+        "]:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "-:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "-:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2",
+        "-:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:3"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:3"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:4"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1",
+        "*:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1",
+        "*:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1",
+        "alias_name:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "alias:1",
+        "alias_name:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "::1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:2",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:2",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "-:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "-:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "::1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "flow_node:2",
+        "plain_scalar:1",
+        "string_scalar:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:3",
+        "block_node:1",
+        "block_sequence:1",
+        "block_sequence_item:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "block_node:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "::1"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:4",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:2",
+        "::1"
+      ]
+    }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 15,
+              "end_row": 3,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 0,
+              "end_row": 6,
+              "end_column": 4
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 15,
+              "end_row": 6,
+              "end_column": 19
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 8,
+              "start_column": 9,
+              "end_row": 8,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 12,
+              "start_column": 9,
+              "end_row": 12,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 6,
+              "end_row": 14,
+              "end_column": 22
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 15,
+              "start_column": 6,
+              "end_row": 15,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 16,
+              "start_column": 12,
+              "end_row": 16,
+              "end_column": 20
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 15,
+              "start_column": 8,
+              "end_row": 15,
+              "end_column": 11
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 20,
+              "start_column": 32,
+              "end_row": 20,
+              "end_column": 33
+            }
+          ],
+          "after": [
+            {
+              "start_row": 19,
+              "start_column": 32,
+              "end_row": 19,
+              "end_column": 33
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 20,
+              "start_column": 6,
+              "end_row": 20,
+              "end_column": 35
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 26,
+              "start_column": 9,
+              "end_row": 26,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 27,
+              "start_column": 4,
+              "end_row": 27,
+              "end_column": 39
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 28,
+              "start_column": 32,
+              "end_row": 28,
+              "end_column": 33
+            }
+          ],
+          "after": [
+            {
+              "start_row": 29,
+              "start_column": 32,
+              "end_row": 29,
+              "end_column": 33
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 16,
+              "start_column": 0,
+              "end_row": 16,
+              "end_column": 2
+            },
+            {
+              "start_row": 17,
+              "start_column": 0,
+              "end_row": 17,
+              "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 15,
+              "start_column": 0,
+              "end_row": 15,
+              "end_column": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 15,
+              "end_row": 3,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 0,
+              "end_row": 14,
+              "end_column": 22
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 15,
+              "start_column": 0,
+              "end_row": 15,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 15,
+              "start_column": 8,
+              "end_row": 15,
+              "end_column": 11
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 20,
+              "start_column": 31,
+              "end_row": 20,
+              "end_column": 33
+            }
+          ],
+          "after": [
+            {
+              "start_row": 19,
+              "start_column": 31,
+              "end_row": 19,
+              "end_column": 33
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 20,
+              "start_column": 0,
+              "end_row": 20,
+              "end_column": 35
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 27,
+              "start_column": 0,
+              "end_row": 27,
+              "end_column": 39
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 28,
+              "start_column": 31,
+              "end_row": 28,
+              "end_column": 33
+            }
+          ],
+          "after": [
+            {
+              "start_row": 29,
+              "start_column": 31,
+              "end_row": 29,
+              "end_column": 33
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 0,
+              "start_column": 11,
+              "end_row": 0,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 6,
+              "start_column": 0,
+              "end_row": 6,
+              "end_column": 8
+            }
+          ],
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 0,
+              "end_row": 6,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 6,
+              "start_column": 11,
+              "end_row": 6,
+              "end_column": 19
+            }
+          ],
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 15,
+              "end_row": 6,
+              "end_column": 27
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 6,
+              "start_column": 8,
+              "end_row": 6,
+              "end_column": 11
+            }
+          ],
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 12,
+              "end_row": 6,
+              "end_column": 15
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 8,
+              "start_column": 2,
+              "end_row": 8,
+              "end_column": 9
+            }
+          ],
+          "after": [
+            {
+              "start_row": 8,
+              "start_column": 2,
+              "end_row": 8,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 12,
+              "start_column": 9,
+              "end_row": 12,
+              "end_column": 17
+            }
+          ],
+          "after": [
+            {
+              "start_row": 12,
+              "start_column": 9,
+              "end_row": 12,
+              "end_column": 21
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 14,
+              "start_column": 6,
+              "end_row": 14,
+              "end_column": 10
+            }
+          ],
+          "after": [
+            {
+              "start_row": 16,
+              "start_column": 8,
+              "end_row": 16,
+              "end_column": 20
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 14,
+              "start_column": 10,
+              "end_row": 14,
+              "end_column": 13
+            }
+          ],
+          "after": [
+            {
+              "start_row": 16,
+              "start_column": 20,
+              "end_row": 16,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 15,
+              "start_column": 0,
+              "end_row": 15,
+              "end_column": 8
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 16,
+              "start_column": 0,
+              "end_row": 16,
+              "end_column": 7
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 15,
+              "start_column": 11,
+              "end_row": 15,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 15,
+              "start_column": 12,
+              "end_row": 15,
+              "end_column": 15
+            }
+          ],
+          "after": [
+            {
+              "start_row": 16,
+              "start_column": 23,
+              "end_row": 16,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 26,
+              "start_column": 9,
+              "end_row": 26,
+              "end_column": 17
+            }
+          ],
+          "after": [
+            {
+              "start_row": 26,
+              "start_column": 9,
+              "end_row": 26,
+              "end_column": 21
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 14,
+              "start_column": 0,
+              "end_row": 14,
+              "end_column": 6
+            }
+          ],
+          "after": [
+            {
+              "start_row": 16,
+              "start_column": 2,
+              "end_row": 16,
+              "end_column": 8
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 17,
+              "start_column": 0,
+              "end_row": 17,
+              "end_column": 6
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 16,
+              "start_column": 0,
+              "end_row": 16,
+              "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 18,
+              "start_column": 0,
+              "end_row": 18,
+              "end_column": 39
+            }
+          ],
+          "after": [
+            {
+              "start_row": 17,
+              "start_column": 2,
+              "end_row": 17,
+              "end_column": 41
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 17,
+              "start_column": 0,
+              "end_row": 17,
+              "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 16,
+              "start_column": 7,
+              "end_row": 16,
+              "end_column": 10
+            }
+          ],
+          "after": [
+            {
+              "start_row": 16,
+              "start_column": 26,
+              "end_row": 16,
+              "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 17,
+              "start_column": 6,
+              "end_row": 17,
+              "end_column": 7
+            }
+          ],
+          "after": [
+            {
+              "start_row": 16,
+              "start_column": 29,
+              "end_row": 16,
+              "end_column": 30
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 23,
+              "end_row": 3,
+              "end_column": 24
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

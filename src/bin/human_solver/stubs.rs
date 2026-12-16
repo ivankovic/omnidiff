@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-use crate::{case_dataset, legacy_dataset};
+use crate::{binary_stamp, case_dataset, legacy_dataset, mtime_secs};
 
 // ---------------------------------------------------------------------------------------------
 
@@ -352,6 +352,9 @@ pub(crate) struct SaveMeasurement {
     /// (`graded_cases`), as a percentage rounded up to two decimals. `None` when the fixture is unpainted.
     pub(crate) painting_percent: Option<f64>,
     pub(crate) invariant_violations: usize,
+    /// The rules those violations break, by number, ascending and each once: what a recorded
+    /// count's note names.
+    pub(crate) invariant_rules: Vec<u8>,
 }
 
 /// Measures `name` as its fixture tests would, from what is on disk, so a save is followed by the
@@ -388,13 +391,50 @@ pub(crate) fn measure_saved_case(name: &str, text_only: bool) -> Result<SaveMeas
         Some(round_up_percent(worst))
     };
 
-    let invariant_violations = ground_truth_invariant_violations(name)?.len();
+    let violations = ground_truth_invariant_violations(name)?;
+    let mut invariant_rules: Vec<u8> = violations.iter().map(|found| found.invariant).collect();
+    invariant_rules.sort_unstable();
+    invariant_rules.dedup();
 
     Ok(SaveMeasurement {
         mismatches,
         painting_percent,
-        invariant_violations,
+        invariant_violations: violations.len(),
+        invariant_rules,
     })
+}
+
+/// Whether a Rust source this binary is built from changed after it was built: then what a save
+/// measures (mismatches, invariants) is the old code's, and the numbers it records can disagree
+/// with `cargo test` on the current tree. `make human-solver` rebuilds on start, but a session
+/// left open across a commit keeps the old binary. The data (`src/test/data/`) and the fixture
+/// stubs (which a save itself writes) are not sources here.
+pub(crate) fn source_newer_than_binary() -> bool {
+    let built = binary_stamp();
+    if built == 0 {
+        return false;
+    }
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut stack = vec![root];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                let skipped = path.ends_with("test/data") || path.ends_with("test/fixtures");
+                if !skipped {
+                    stack.push(path);
+                }
+            } else if path.extension().is_some_and(|ext| ext == "rs")
+                && mtime_secs(&path).is_some_and(|changed| changed > built)
+            {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Up to the next hundredth, so the recorded limit is never below the measurement the test
@@ -455,8 +495,15 @@ pub(crate) fn record_measurement_in_stub(
 ///   reader knows nobody has looked yet.
 /// - `mapping()` clamped, measured at or under it: the numbers tighten in place, prose kept.
 ///   Measured at zero: back to the exact call, and the unexamined note (only that one) goes.
-/// - `mapping()` clamped, measured above it: untouched. A clamp is a reviewed number; loosening
-///   it is a decision, so the note says the test will fail and why.
+/// - `mapping()` clamped, measured above it: a clamp carrying [`UNEXAMINED_CLAMP_NOTE`] was this
+///   tool's number, not a reviewed one, so it follows the measurement up too. Any other clamp is
+///   untouched: it is a reviewed number, loosening it is a decision, so the note says the test
+///   will fail and why.
+/// - `invariants()`: the count of known violations follows the same split. A repair lowers it
+///   (to the plain `assert_ground_truth_invariants` at zero, dropping the note that described
+///   what is now repaired); a new violation raises a count that is this tool's - the plain call,
+///   or one under [`unexamined_invariants_note`] - and writes that note naming the rules, so the
+///   stub says nobody has looked. A count under a human's note is only lowered.
 ///
 /// A stub whose calls match neither shape (hand-written) is left alone.
 pub(crate) fn rewrite_stub_source(
@@ -565,6 +612,13 @@ pub(crate) fn rewrite_stub_source(
                 notes.push(format!(
                     "mapping clamp tightened {recorded_total}/{recorded_visible} -> {total}/{visible}"
                 ));
+            } else if test_prose(&out, whole.start) == UNEXAMINED_CLAMP_NOTE {
+                out.replace_range(visible_range, &visible.to_string());
+                out.replace_range(total_range, &total.to_string());
+                notes.push(format!(
+                    "mapping clamp {recorded_total}/{recorded_visible} -> {total}/{visible}, not \
+                     examined"
+                ));
             } else {
                 notes.push(format!(
                     "{total} mismatches ({visible} visible) exceed the clamp of \
@@ -575,5 +629,123 @@ pub(crate) fn rewrite_stub_source(
         }
     }
 
+    record_invariants(&mut out, &mut notes, name, measurement);
+
     (out, notes)
+}
+
+/// The comment lines between the `#[test]` that holds `at` and `at`'s line: the prose a reader
+/// sees above the call.
+fn test_prose(source: &str, at: usize) -> String {
+    let line_start = source[..at].rfind('\n').map_or(0, |found| found + 1);
+    let test_at = source[..line_start].rfind("#[test]").unwrap_or(0);
+    source[test_at..line_start]
+        .lines()
+        .filter(|line| line.trim_start().starts_with("//"))
+        .map(|line| format!("{line}\n"))
+        .collect()
+}
+
+/// Replaces the prose [`test_prose`] finds above `at` with `prose`; returns how far `at` moved.
+fn replace_test_prose(source: &mut String, at: usize, prose: &str) -> isize {
+    let line_start = source[..at].rfind('\n').map_or(0, |found| found + 1);
+    let test_at = source[..line_start].rfind("#[test]").unwrap_or(0);
+    let body_start = source[test_at..line_start]
+        .find("{\n")
+        .map_or(line_start, |found| test_at + found + 2);
+    let old_len = line_start - body_start;
+    source.replace_range(body_start..line_start, prose);
+    prose.len() as isize - old_len as isize
+}
+
+/// The note on an `invariants()` count this tool recorded: the rules it found broken, not yet
+/// examined by anyone.
+pub(crate) fn unexamined_invariants_note(rules: &[u8]) -> String {
+    let rules = rules
+        .iter()
+        .map(u8::to_string)
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "    // Recorded as found, not examined: invariant(s) {rules} (human_solver's V lists them).\n"
+    )
+}
+
+const INVARIANTS_USE: &str =
+    "use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;";
+const KNOWN_VIOLATIONS_USE: &str = "use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;";
+
+/// The `invariants()` half of [`rewrite_stub_source`].
+fn record_invariants(
+    out: &mut String,
+    notes: &mut Vec<String>,
+    name: &str,
+    measurement: &SaveMeasurement,
+) {
+    let quoted = regex::escape(name);
+    let plain = regex::Regex::new(&format!(
+        r#"assert_ground_truth_invariants\(\s*"{quoted}"\s*,?\s*\)"#
+    ))
+    .expect("valid regex");
+    let known = regex::Regex::new(&format!(
+        r#"assert_ground_truth_invariants_with_known_violations\(\s*"{quoted}"\s*,\s*(\d+)\s*,?\s*\)"#
+    ))
+    .expect("valid regex");
+    let (call, recorded) = if let Some(found) = known.captures(out) {
+        (
+            found.get(0).expect("group 0").range(),
+            found[1].parse::<usize>().unwrap_or(0),
+        )
+    } else if let Some(found) = plain.find(out) {
+        (found.range(), 0)
+    } else {
+        return;
+    };
+    let measured = measurement.invariant_violations;
+    if measured == recorded {
+        return;
+    }
+    let prose = test_prose(out, call.start);
+    let tool_note = prose.is_empty()
+        || (prose.starts_with("    // Recorded as found, not examined: invariant")
+            && prose.lines().count() == 1);
+    if measured > recorded && !tool_note {
+        notes.push(format!(
+            "{measured} invariant violation(s) exceed the {recorded} recorded under a reviewed \
+             note: invariants() will fail until the stub is examined and edited"
+        ));
+        return;
+    }
+
+    let new_call = if measured == 0 {
+        format!("assert_ground_truth_invariants(\"{name}\")")
+    } else {
+        format!("assert_ground_truth_invariants_with_known_violations(\"{name}\", {measured})")
+    };
+    out.replace_range(call.clone(), &new_call);
+    let new_prose = if measured == 0 {
+        // Everything the note described is repaired.
+        String::new()
+    } else if tool_note {
+        unexamined_invariants_note(&measurement.invariant_rules)
+    } else {
+        // A human's note on fewer violations than it described: kept, for them to trim.
+        prose
+    };
+    replace_test_prose(out, call.start, &new_prose);
+    let (from, to) = if measured == 0 {
+        (KNOWN_VIOLATIONS_USE, INVARIANTS_USE)
+    } else {
+        (INVARIANTS_USE, KNOWN_VIOLATIONS_USE)
+    };
+    if out.contains(from) && !out.contains(to) {
+        *out = out.replacen(from, to, 1);
+    }
+    notes.push(if measured == 0 {
+        format!("invariants hold now (were {recorded} known violation(s))")
+    } else if measured < recorded {
+        format!("known invariant violations {recorded} -> {measured}")
+    } else {
+        format!("known invariant violations {recorded} -> {measured}, not examined")
+    });
 }

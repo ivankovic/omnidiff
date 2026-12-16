@@ -23,8 +23,8 @@ use anyhow::Result;
 fn mapping() -> Result<()> {
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "swift-nextcloud-ios-refactor-and-change",
-        25,
-        15,
+        22,
+        12,
     )
 }
 

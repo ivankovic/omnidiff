@@ -20,11 +20,8 @@ use anyhow::Result;
 
 #[test]
 fn mapping() -> Result<()> {
-    // Residual not yet root-caused.
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
+    test::helper::human_mapping::assert_matches_human_mapping(
         "kotlin-yairm210-unciv-yet-another-vector2-removal",
-        1,
-        1,
     )
 }
 

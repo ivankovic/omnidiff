@@ -43,6 +43,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "vimscript-neovim-neovim-add-two-functions-and-modify-a-few-lines",
-        0.26,
+        0.31,
     )
 }

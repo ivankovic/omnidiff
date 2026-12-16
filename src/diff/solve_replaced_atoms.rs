@@ -79,7 +79,7 @@ fn is_atom(meta: &ASTMetadata, id: usize) -> bool {
         return false;
     }
     info.children.is_empty()
-        || (info.kind.contains("literal")
+        || ((info.kind.contains("literal") || info.kind.contains("type"))
             && info.children.iter().all(|child| {
                 meta.node_info
                     .get(child)
@@ -151,34 +151,31 @@ fn named_after(meta: &ASTMetadata, id: usize, value: &str, map: &FxHashMap<usize
     })
 }
 
-/// The one wholly unpaired named child of `parent`, by its index among the named children, and
-/// how many named children there are.
-fn sole_unpaired_child(
+/// Every wholly unpaired named child of `parent`, as (index among named children, child), in order.
+/// A half-paired child (unpaired itself but with matched descendants) disqualifies the parent: what
+/// replaced it is not a plain swap.
+fn unpaired_children(
     meta: &ASTMetadata,
     parent: usize,
     map: &FxHashMap<usize, usize>,
-) -> Option<(usize, usize, usize)> {
-    let named: Vec<usize> = meta
-        .node_info
-        .get(&parent)?
+) -> Vec<(usize, usize)> {
+    let Some(info) = meta.node_info.get(&parent) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (index, &child) in info
         .children
         .iter()
-        .copied()
         .filter(|child| meta.node_info.get(child).is_some_and(|c| c.is_named))
-        .collect();
-    let mut found = None;
-    for (index, &child) in named.iter().enumerate() {
+        .enumerate()
+    {
         if subtree(meta, child).iter().all(|&id| unpaired(map, id)) {
-            if found.is_some() {
-                return None;
-            }
-            found = Some((index, child));
+            out.push((index, child));
         } else if unpaired(map, child) {
-            // Half-paired: whatever replaced it is not a plain swap.
-            return None;
+            return Vec::new();
         }
     }
-    found.map(|(index, child)| (index, child, named.len()))
+    out
 }
 
 /// A construct whose operands a reader reads as values compared or passed: an argument list, a
@@ -198,6 +195,22 @@ fn is_value_slot(meta: &ASTMetadata, id: usize) -> bool {
         }),
         kind => kind.contains("argument"),
     }
+}
+
+/// A construct whose child slot holds a type or a declared name: a declaration, a specifier, a
+/// test command's brackets. A replaced type keyword reads as one edit (`int` -> `long`), not a
+/// removal and an unrelated addition.
+fn is_type_or_declaration_slot(meta: &ASTMetadata, id: usize) -> bool {
+    let Some(info) = meta.node_info.get(&id) else {
+        return false;
+    };
+    let kind = info.kind.as_str();
+    kind.contains("declaration")
+        || kind.contains("specifier")
+        || kind.ends_with("_type")
+        || kind == "test_command"
+        || kind == "init_declarator"
+        || kind.ends_with("declarator")
 }
 
 /// A built-in type that wraps its keyword: Java's `integral_type`, `floating_point_type` and
@@ -249,8 +262,9 @@ fn pair_builtin_type_keywords(before: &ASTMetadata, after: &ASTMetadata, diff: &
             declared_name(after, after_parent),
         ) {
             (Some(before_name), Some(after_name)) => {
+                // The names must be paired with each other, but may differ in text: a renamed
+                // variable's type is still an update (`int first` -> `long front`).
                 diff.before_node_map.get(&before_name) == Some(&after_name)
-                    && before.node_info[&before_name].text == after.node_info[&after_name].text
             }
             _ => false,
         }
@@ -304,61 +318,73 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
     let before_texts = unpaired_atom_texts(before, &diff.before_node_map);
     let after_texts = unpaired_atom_texts(after, &diff.after_node_map);
     for (before_parent, after_parent) in parents {
-        if !is_value_slot(before, before_parent) || !is_value_slot(after, after_parent) {
+        if !(is_value_slot(before, before_parent) && is_value_slot(after, after_parent))
+            && !(is_type_or_declaration_slot(before, before_parent)
+                && is_type_or_declaration_slot(after, after_parent))
+        {
             continue;
         }
-        let Some((before_index, before_child, before_count)) =
-            sole_unpaired_child(before, before_parent, &diff.before_node_map)
-        else {
-            continue;
-        };
-        let Some((after_index, after_child, after_count)) =
-            sole_unpaired_child(after, after_parent, &diff.after_node_map)
-        else {
-            continue;
-        };
-        if before_index != after_index
-            || before_count != after_count
-            || !is_atom(before, before_child)
-            || !is_atom(after, after_child)
+        // Every wholly unpaired named child must correspond by index across the pair:
+        // `[ $# -gt 0 ]` -> `[[ $# -gt 0 ]]` swaps both brackets at once, so one slot is not required.
+        let before_slots = unpaired_children(before, before_parent, &diff.before_node_map);
+        let after_slots = unpaired_children(after, after_parent, &diff.after_node_map);
+        if before_slots.is_empty()
+            || before_slots.len() != after_slots.len()
+            || !before_slots
+                .iter()
+                .zip(&after_slots)
+                .all(|((bi, bc), (ai, ac))| bi == ai && is_atom(before, *bc) && is_atom(after, *ac))
         {
             continue;
         }
         // A value that still has an unpaired copy on the other side was moved, not replaced: a
         // literal extracted into a constant (`"DISPLAY"` into `ENV_KEY_DISPLAY`), or two argument
         // lists the tree edit distance paired one call apart.
-        let (before_text, after_text) = (
-            atom_text(before, before_child),
-            atom_text(after, after_child),
-        );
-        let same = usize::from(before_text == after_text);
-        if after_texts.get(before_text.as_str()).copied().unwrap_or(0) > same
-            || before_texts.get(after_text.as_str()).copied().unwrap_or(0) > same
-        {
+        let mut movable = true;
+        for &(_, before_child) in &before_slots {
+            for &(_, after_child) in &after_slots {
+                let (before_text, after_text) = (
+                    atom_text(before, before_child),
+                    atom_text(after, after_child),
+                );
+                let same = usize::from(before_text == after_text);
+                if after_texts.get(before_text.as_str()).copied().unwrap_or(0) > same
+                    || before_texts.get(after_text.as_str()).copied().unwrap_or(0) > same
+                    || named_after(before, before_child, &after_text, &diff.before_node_map)
+                    || named_after(after, after_child, &before_text, &diff.after_node_map)
+                {
+                    movable = false;
+                }
+            }
+        }
+        if !movable {
             continue;
         }
-        if named_after(before, before_child, &after_text, &diff.before_node_map)
-            || named_after(after, after_child, &before_text, &diff.after_node_map)
-        {
-            continue;
+        for &(_, before_child) in &before_slots {
+            let before_members = subtree(before, before_child);
+            for &id in &before_members {
+                diff.remove_delete_mapping(id);
+            }
         }
-        let before_members = subtree(before, before_child);
-        let after_members = subtree(after, after_child);
-        for &id in &before_members {
-            diff.remove_delete_mapping(id);
+        for &(_, after_child) in &after_slots {
+            let after_members = subtree(after, after_child);
+            for &id in &after_members {
+                diff.remove_insert_mapping(id);
+            }
         }
-        for &id in &after_members {
-            diff.remove_insert_mapping(id);
-        }
-        let mapping = ASTMapping {
-            cost: 0,
-            operation: ASTMappingOperation::MatchButNotIdentical,
-            reason: ASTMappingReason::ReplacedAtom,
-        };
-        if before_members.len() == 1 && after_members.len() == 1 {
-            diff.add_mapping(before_child, after_child, mapping);
-        } else {
-            diff.add_group(&before_members, &after_members, mapping);
+        for (&(_, before_child), &(_, after_child)) in before_slots.iter().zip(&after_slots) {
+            let before_members = subtree(before, before_child);
+            let after_members = subtree(after, after_child);
+            let mapping = ASTMapping {
+                cost: 0,
+                operation: ASTMappingOperation::MatchButNotIdentical,
+                reason: ASTMappingReason::ReplacedAtom,
+            };
+            if before_members.len() == 1 && after_members.len() == 1 {
+                diff.add_mapping(before_child, after_child, mapping);
+            } else {
+                diff.add_group(&before_members, &after_members, mapping);
+            }
         }
     }
 }
@@ -376,6 +402,54 @@ mod tests {
             .values()
             .filter(|m| m.reason == ASTMappingReason::ReplacedAtom)
             .count()
+    }
+
+    #[test]
+    fn a_renamed_variables_type_keyword_pairs_as_one_edit() {
+        // settings-example-c / -java shape: `int first = area(r);` -> `long front = area(r);`.
+        // The type slot is not a value slot, but the type is one edit, not a removal and an
+        // unrelated addition. The tree edit distance pairs it already (`C_SIZED_TYPE_KINDS`), so
+        // this checks the pair, not which pass made it.
+        let before = Code::from_string(
+            "int main(void) { int first = area(0); return first; }",
+            &Language::C,
+        );
+        let after = Code::from_string(
+            "int main(void) { long front = area(0); return front; }",
+            &Language::C,
+        );
+        let diff = diff_code(&before, &after).ast.expect("ast diff");
+        let int = before.contents.find("int first").unwrap();
+        let long = after.contents.find("long").unwrap();
+        let node_at = |code: &Code, start: usize, kind: &str| {
+            let mut stack = vec![code.ast.as_ref().unwrap().root_node()];
+            while let Some(node) = stack.pop() {
+                if node.start_byte() == start && node.kind() == kind {
+                    return node.id();
+                }
+                let mut cursor = node.walk();
+                stack.extend(node.children(&mut cursor));
+            }
+            panic!("no {kind} at {start}");
+        };
+        assert_eq!(
+            diff.before_node_map
+                .get(&node_at(&before, int, "primitive_type")),
+            Some(&node_at(&after, long, "long"))
+        );
+    }
+
+    #[test]
+    fn a_java_builtin_type_keyword_pairs_when_the_declared_name_is_renamed() {
+        // settings-example-java shape: `int first = ...` -> `long front = ...`; the names are
+        // paired with each other but read differently, and the type keywords still pair.
+        assert!(
+            replaced(
+                "class C { int f() { int first = g(); return first; } }",
+                "class C { int f() { long front = g(); return front; } }",
+                Language::Java,
+            ) > 0
+        );
     }
 
     #[test]

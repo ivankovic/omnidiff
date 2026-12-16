@@ -34,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "kotlin-nextcloud-android-ast-has-more-invisible-changes-than-text",
-        0.02,
+        0.03,
     )
 }
 

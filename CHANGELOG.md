@@ -16,6 +16,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and the vers
 
 ### Fixed
 
+- Python and YAML: a line moved into or out of a block by its indentation alone, such as a call
+  dedented out of an `if`, was called "Whitespace changes only" and painted nothing in any mode.
+  The indentation is what changed what the code does there, so every mode, Minimal included, now
+  paints the indentation the line gained or lost, and a new line that opens the block (a new `if`,
+  a new YAML key) paints its own indentation with it. A file re-indented as a whole, every block
+  kept, is still whitespace only ([#147](https://github.com/ivankovic/omnidiff/issues/147)).
 - Library: `DiffView::search` returned the position of the match the cursor is on, not how many
   matches there are.
 - Library: a Rust file in `tests/`, `examples/`, `benches/` or `src/bin/` that is a module rather

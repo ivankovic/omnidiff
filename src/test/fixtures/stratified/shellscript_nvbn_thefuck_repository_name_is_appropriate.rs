@@ -22,12 +22,8 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // Interesting case. [[ being changed to [ has no unique solution, because obviously either
-    // can match.
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
+    test::helper::human_mapping::assert_matches_human_mapping(
         "shellscript-nvbn-thefuck-repository-name-is-appropriate",
-        2,
-        2,
     )
 }
 
@@ -35,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "shellscript-nvbn-thefuck-repository-name-is-appropriate",
-        3.09,
+        3.12,
     )
 }
 

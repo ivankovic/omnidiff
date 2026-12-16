@@ -66,6 +66,26 @@ pub(crate) fn new_line_break_indentation(
     .ranges(TextOperation::Insert)
 }
 
+/// The `Delete` indentation ranges of the before side's rows that were joined onto the row above
+/// after their first token was removed: `hash_map(` / `"name", name,` / `"age", age` / `)` ->
+/// `Person(name, age)` deletes `"name",` and `"age",` and joins what is left, and the `Extended`
+/// painting deletes those two rows' indentation with them (`settings-example-rust`). A row whose
+/// first token is kept (the `)`) keeps its indentation unpainted, as above.
+pub(crate) fn removed_line_break_indentation(
+    before: &Code,
+    after: &Code,
+    diff: &ASTDiff,
+    node_cache: &NodeCache,
+) -> Vec<RangeMatch> {
+    Side {
+        code: before,
+        other: after,
+        node_map: &diff.before_node_map,
+        node_cache,
+    }
+    .ranges_after_removed_heads(TextOperation::Delete)
+}
+
 struct Side<'a> {
     code: &'a Code,
     other: &'a Code,
@@ -78,7 +98,7 @@ impl Side<'_> {
         let (Some(tree), Some(_)) = (&self.code.ast, &self.other.ast) else {
             return Vec::new();
         };
-        let root = tree.root_node();
+        let partners = Partners::of(tree.root_node(), self.node_map);
         let text = self.code.contents.as_bytes();
         let mut ranges = Vec::new();
         let mut row_start = 0;
@@ -102,8 +122,8 @@ impl Side<'_> {
                 continue;
             }
             let (Some(head), Some(tail)) = (
-                self.partner(root, first, |n| n.start_byte(), |p| p.start_byte()),
-                self.partner(root, above - 1, |n| n.end_byte() - 1, |p| p.end_byte()),
+                self.partner(partners.by_first_byte.get(&first), |p| p.start_byte()),
+                self.partner(partners.by_last_byte.get(&(above - 1)), |p| p.end_byte()),
             ) else {
                 continue;
             };
@@ -118,35 +138,115 @@ impl Side<'_> {
         ranges
     }
 
-    /// The partner on the other side of the smallest paired node whose `edge` is byte `at`,
-    /// read at the partner's `partner_edge`. `None` when no node has its edge exactly there (a
-    /// row inside a multi-row token, such as a comment) or the node there is unpaired.
-    fn partner(
-        &self,
-        root: Node,
-        at: usize,
-        edge: impl Fn(Node) -> usize,
-        partner_edge: impl Fn(Node) -> usize,
-    ) -> Option<usize> {
-        let mut node = root.descendant_for_byte_range(at, at + 1)?;
-        while edge(node) == at {
-            match self.node_map.get(&node.id()) {
-                Some(0) => return None,
-                Some(partner) => {
-                    return self
-                        .node_cache
-                        .get_in_any(partner)
-                        .map(|p| partner_edge(*p));
-                }
-                None => node = node.parent()?,
+    /// [`Self::ranges`] for rows whose first token is unpaired: the row's first paired token
+    /// stands in for its head.
+    fn ranges_after_removed_heads(&self, operation: TextOperation) -> Vec<RangeMatch> {
+        let (Some(tree), Some(_)) = (&self.code.ast, &self.other.ast) else {
+            return Vec::new();
+        };
+        let partners = Partners::of(tree.root_node(), self.node_map);
+        let mut ranges = Vec::new();
+        let mut row_start = 0;
+        let mut previous_end: Option<usize> = None;
+        for (row, raw_line) in self.code.contents.split('\n').enumerate() {
+            let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
+            let indentation = line.len() - line.trim_start_matches([' ', '\t']).len();
+            let first = row_start + indentation;
+            let visible_end = row_start + line.trim_end().len();
+            row_start += raw_line.len() + 1;
+            if line.trim().is_empty() {
+                previous_end = None;
+                continue;
+            }
+            let Some(above) = previous_end.replace(visible_end) else {
+                continue;
+            };
+            if indentation == 0 || partners.by_first_byte.get(&first) != Some(&0) {
+                continue;
+            }
+            let Some(head) = (first..visible_end).find_map(|byte| {
+                self.partner(partners.by_first_byte.get(&byte), |p| p.start_byte())
+            }) else {
+                continue;
+            };
+            let Some(tail) =
+                self.partner(partners.by_last_byte.get(&(above - 1)), |p| p.end_byte())
+            else {
+                continue;
+            };
+            if tail <= head && !self.other.contents.as_bytes()[tail..head].contains(&b'\n') {
+                ranges.push(RangeMatch {
+                    source: TextRange::new(row, 0, row, indentation),
+                    destination: TextRange::zero(),
+                    operation: operation.clone(),
+                });
             }
         }
-        None
+        ranges
+    }
+
+    /// `partner` (see [`Partners`]) read at its `partner_edge`; `None` for an unpaired node or
+    /// none.
+    fn partner(
+        &self,
+        partner: Option<&usize>,
+        partner_edge: impl Fn(Node) -> usize,
+    ) -> Option<usize> {
+        match partner? {
+            0 => None,
+            partner => self
+                .node_cache
+                .get_in_any(partner)
+                .map(|p| partner_edge(*p)),
+        }
     }
 }
 
-/// Whether `range` is exactly one row's indentation in `lines`, on a row with visible text: the
-/// shape of the ranges built here, which
+/// For each byte, the partner (0 for unpaired) of the smallest paired node that starts there,
+/// and of the smallest that ends there, of the nodes with that edge: what descending to the
+/// smallest node over the byte and climbing while the edge holds finds. One pre-order walk, which
+/// meets an enclosing node before the nodes inside it, so the innermost is written last. Asking
+/// tree-sitter per row instead (`descendant_for_byte_range`, then `parent`) descends from the root
+/// twice a row, 4% of the whole pipeline.
+struct Partners {
+    by_first_byte: rustc_hash::FxHashMap<usize, usize>,
+    by_last_byte: rustc_hash::FxHashMap<usize, usize>,
+}
+
+impl Partners {
+    fn of(root: Node, node_map: &rustc_hash::FxHashMap<usize, usize>) -> Self {
+        let mut partners = Partners {
+            by_first_byte: rustc_hash::FxHashMap::default(),
+            by_last_byte: rustc_hash::FxHashMap::default(),
+        };
+        let mut cursor = root.walk();
+        loop {
+            let node = cursor.node();
+            // A node of no width holds no byte, so no lookup over a byte reaches it.
+            if node.end_byte() > node.start_byte()
+                && let Some(&partner) = node_map.get(&node.id())
+            {
+                partners.by_first_byte.insert(node.start_byte(), partner);
+                partners.by_last_byte.insert(node.end_byte() - 1, partner);
+            }
+            if cursor.goto_first_child() {
+                continue;
+            }
+            loop {
+                if cursor.goto_next_sibling() {
+                    break;
+                }
+                if !cursor.goto_parent() {
+                    return partners;
+                }
+            }
+        }
+    }
+}
+
+/// Whether `range` is one row's indentation in `lines` from column 0, all of it or its first
+/// columns, on a row with visible text: the shape of the ranges built here and by
+/// [`super::reindented_moves`] (a reindented row's added columns), which
 /// [`ranges_for_options`](super::render_options::ranges_for_options) keeps whole under
 /// `leading_whitespace` rather than trimming it to nothing.
 pub(crate) fn is_indentation_run(lines: &[&str], range: &TextRange) -> bool {
@@ -158,7 +258,7 @@ pub(crate) fn is_indentation_run(lines: &[&str], range: &TextRange) -> bool {
     };
     let line = line.strip_suffix('\r').unwrap_or(line);
     let indentation = line.len() - line.trim_start_matches([' ', '\t']).len();
-    indentation > 0 && indentation < line.len() && range.end_column == indentation
+    indentation > 0 && indentation < line.len() && (1..=indentation).contains(&range.end_column)
 }
 
 /// `ranges` without the `Insert`/`Delete` ranges that are exactly a row's indentation, which the

@@ -62,6 +62,123 @@ fn extended_paints_the_blank_between_two_differently_painted_ranges() {
     assert_eq!(blank(RenderOptions::MINIMAL), None);
 }
 
+fn op_range(start: usize, end: usize, operation: TextOperation) -> RangeMatch {
+    RangeMatch {
+        source: text_range_on(0, start, end),
+        destination: text_range_on(0, start, end),
+        operation,
+    }
+}
+
+/// The painted operation of each byte of row 0 of `source` under `options`, `.` for none.
+fn painted_bytes(ranges: &[RangeMatch], source: &str, options: RenderOptions) -> String {
+    let row = source.lines().next().unwrap_or_default();
+    let shown = ranges_for_options(ranges, source, options);
+    (0..row.len())
+        .map(|column| {
+            let covering = shown.iter().filter(|range| {
+                range.source.start_row == 0
+                    && range.source.start_column <= column
+                    && column < range.source.end_column
+            });
+            // The innermost (shortest) range names the byte.
+            match covering
+                .min_by_key(|range| range.source.end_column - range.source.start_column)
+                .map(|range| &range.operation)
+            {
+                Some(TextOperation::Move) => 'M',
+                Some(TextOperation::Update) => 'U',
+                Some(TextOperation::Insert) => 'I',
+                Some(TextOperation::Delete) => 'D',
+                _ => '.',
+            }
+        })
+        .collect()
+}
+
+/// Under `Extended` a string's text between two word edits is painted moved, and a bracket so
+/// painted takes its partner: `"{label}: {total} square units"` (`settings-example-rust`).
+#[test]
+fn extended_moves_a_string_between_two_edits_and_the_bracket_partner() {
+    let source = "\"{label}: {total} square units\"\n";
+    let ranges = vec![
+        op_range(0, 11, TextOperation::Identical),
+        op_range(11, 16, TextOperation::Update),
+        op_range(16, 25, TextOperation::Identical),
+        op_range(25, 30, TextOperation::Update),
+        op_range(30, 31, TextOperation::Identical),
+    ];
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::EXTENDED),
+        "..........MUUUUUMMMMMMMMMUUUUU."
+    );
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::MINIMAL),
+        "...........UUUUU.........UUUUU."
+    );
+}
+
+/// Kept code between two edits that spans several tokens, outside a string, stays where it was
+/// (`go-caddy-rename-type`).
+#[test]
+fn extended_leaves_kept_code_between_two_renames() {
+    let source = "a = &b{key: c}\n";
+    let ranges = vec![
+        op_range(0, 1, TextOperation::Update),
+        op_range(1, 13, TextOperation::Identical),
+        op_range(13, 14, TextOperation::Update),
+    ];
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::EXTENDED),
+        "U............U"
+    );
+}
+
+/// Inside a bracket pair swapped on its own, what is kept moves with it: `(3, 4)` -> `[3, 4]`.
+#[test]
+fn extended_moves_what_a_swapped_bracket_pair_holds() {
+    let source = "x = [3, 4];\n";
+    let ranges = vec![
+        op_range(0, 4, TextOperation::Identical),
+        op_range(4, 5, TextOperation::Update),
+        op_range(5, 9, TextOperation::Identical),
+        op_range(9, 10, TextOperation::Update),
+        op_range(10, 11, TextOperation::Identical),
+    ];
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::EXTENDED),
+        "....UMMMMU."
+    );
+}
+
+/// A word added mid-row owns the blank before it and leaves the one after it to the update that
+/// follows: `let mut biggest` (`settings-example-rust`). After a `,` the comma keeps it.
+#[test]
+fn an_added_word_leaves_its_trailing_blank_to_the_update_after_it() {
+    let source = "let mut biggest = 1;\n";
+    let ranges = vec![
+        op_range(0, 3, TextOperation::Identical),
+        op_range(4, 7, TextOperation::Insert),
+        op_range(8, 15, TextOperation::Update),
+        op_range(16, 20, TextOperation::Identical),
+    ];
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::EXTENDED),
+        "...IIIIUUUUUUUU....."
+    );
+    let source = "f(a, biggest)\n";
+    let ranges = vec![
+        op_range(0, 2, TextOperation::Identical),
+        op_range(2, 4, TextOperation::Insert),
+        op_range(5, 12, TextOperation::Update),
+        op_range(12, 13, TextOperation::Identical),
+    ];
+    assert_eq!(
+        painted_bytes(&ranges, source, RenderOptions::EXTENDED),
+        "..IIIUUUUUUU."
+    );
+}
+
 /// A blank after a comma stays with the comma, and one beside an `Update` goes to the other side.
 #[test]
 fn the_blank_follows_a_comma_and_avoids_an_update() {
@@ -571,13 +688,32 @@ fn extended_returns_every_range_unchanged() {
 #[test]
 fn minimal_drops_a_standalone_bracket_but_keeps_its_neighbour() {
     let source = "foo(bar);\n";
-    // `(` alone, then `bar`.
-    let ranges = vec![changed(0, 3, 4), changed(0, 4, 7)];
+    // `(` alone, shifted, then `bar`. A lone bracket `Update` is a bracket swapped, which
+    // `minimal_keeps_a_swapped_bracket` covers.
+    let shifted = RangeMatch {
+        operation: TextOperation::Move,
+        ..changed(0, 3, 4)
+    };
+    let ranges = vec![shifted, changed(0, 4, 7)];
 
     let minimal = ranges_for_options(&ranges, source, RenderOptions::MINIMAL);
 
     assert_eq!(minimal.len(), 1, "got {minimal:?}");
     assert_eq!(minimal[0].source, text_range_on(0, 4, 7));
+}
+
+/// `(3, 4)` -> `[3, 4]`: the bracket is the edit, so `Minimal` keeps it (`settings-example-rust`);
+/// half of a doubled bracket (`]` -> `]]`) is not a swap.
+#[test]
+fn minimal_keeps_a_swapped_bracket() {
+    let minimal = ranges_for_options(
+        &[changed(0, 8, 9)],
+        "let s = (3, 4);\n",
+        RenderOptions::MINIMAL,
+    );
+    assert_eq!(minimal.len(), 1, "got {minimal:?}");
+    let doubled = ranges_for_options(&[changed(0, 9, 10)], "[[ -n x ]]\n", RenderOptions::MINIMAL);
+    assert!(doubled.is_empty(), "got {doubled:?}");
 }
 
 /// A bracket *inside* a larger range is not a standalone bracket - only whole ranges are
@@ -1088,7 +1224,82 @@ fn plain_text_line_diff_narrows_a_changed_line_to_the_changed_part() {
     assert_eq!(
         row_column_spans(&after_ranges, 1).len(),
         3,
-        "both sides must produce the same number of sub-ranges - see intra_line_ranges"
+        "both sides must produce the same number of sub-ranges - see row_ranges"
+    );
+}
+
+/// A word added inside a row is an `Insert` that takes the blank in front of it, not an `Update`
+/// with nothing on the before side.
+#[test]
+fn plain_text_line_diff_paints_a_word_added_inside_a_row_as_an_insert() {
+    let (before_ranges, after_ranges) = plain_text_line_diff(
+        "Shopping for the weekend\n",
+        "Shopping for the long weekend\n",
+    );
+    let changed = |ranges: &[RangeMatch]| -> Vec<_> {
+        row_column_spans(ranges, 0)
+            .into_iter()
+            .filter(|(operation, _, _)| *operation != TextOperation::Identical)
+            .collect()
+    };
+    assert_eq!(changed(&before_ranges), vec![]);
+    let at = "Shopping for the".len();
+    assert_eq!(
+        changed(&after_ranges),
+        vec![(TextOperation::Insert, at, at + " long".len())]
+    );
+}
+
+/// A row edited in several places shares little at its ends but most of its words, and is diffed
+/// word by word rather than deleted and inserted whole: under `MINIMAL` narrowed, under `EXTENDED`
+/// whole words, with the kept pieces after the first edit displaced (`settings-example-text`).
+#[test]
+fn plain_text_line_diff_pairs_a_row_edited_in_several_places() {
+    let before = "    - milk (two litres)\n";
+    let after = "    - oat milk (one litre)\n";
+    let changed = |ranges: &[RangeMatch], text: &str| -> Vec<(TextOperation, String)> {
+        let mut spans = row_column_spans(ranges, 0);
+        spans.sort_by_key(|&(_, start, _)| start);
+        spans
+            .into_iter()
+            .filter(|(operation, _, _)| *operation != TextOperation::Identical)
+            .map(|(operation, start, end)| (operation, text[start..end].to_string()))
+            .collect()
+    };
+    let (b, a) = plain_text_line_diff_with_options(before, after, RenderOptions::MINIMAL);
+    assert_eq!(
+        changed(&b, before),
+        vec![
+            (TextOperation::Update, "two".into()),
+            (TextOperation::Delete, "s".into())
+        ]
+    );
+    assert_eq!(
+        changed(&a, after),
+        vec![
+            (TextOperation::Insert, " oat".into()),
+            (TextOperation::Update, "one".into())
+        ]
+    );
+    let (b, a) = plain_text_line_diff_with_options(before, after, RenderOptions::EXTENDED);
+    assert_eq!(
+        changed(&b, before),
+        vec![
+            (TextOperation::Move, " milk (".into()),
+            (TextOperation::Update, "two".into()),
+            (TextOperation::Update, "litres".into()),
+            (TextOperation::Move, ")".into()),
+        ]
+    );
+    assert_eq!(
+        changed(&a, after),
+        vec![
+            (TextOperation::Insert, " oat".into()),
+            (TextOperation::Move, " milk (".into()),
+            (TextOperation::Update, "one".into()),
+            (TextOperation::Update, "litre".into()),
+            (TextOperation::Move, ")".into()),
+        ]
     );
 }
 
@@ -1289,7 +1500,7 @@ fn plain_text_line_diff_replaces_the_whole_file_past_the_edit_cap() {
         .map(|i| format!("after-unique-line-{i}\n"))
         .collect();
     let (before_ranges, after_ranges) =
-        plain_text_line_diff_with_max_edit(&before, &after, SMALL_CAP);
+        plain_text_line_diff_with_max_edit(&before, &after, SMALL_CAP, RenderOptions::MINIMAL);
 
     assert_eq!(before_ranges.len(), 1);
     assert_eq!(before_ranges[0].operation, TextOperation::Delete);
@@ -1928,8 +2139,10 @@ fn python_leetcode_1_added_if_block_all_ranges() -> Result<()> {
 
     let after_ranges = text_diff.all(1);
     // Note the symmetric relationships between source and destination ranges in the
-    // before_ranges and after_ranges vectors.
-    assert_eq!(after_ranges.len(), before_ranges.len());
+    // before_ranges and after_ranges vectors - but for the two runs of indentation the after side
+    // adds: in Python the indentation is the block (`syntax_indentation`), so the new `if` paints
+    // its own and the line moved under it the four columns it gained.
+    assert_eq!(after_ranges.len(), before_ranges.len() + 2);
 
     assert_eq!(after_ranges[0].operation, TextOperation::Identical);
     assert_eq!(after_ranges[0].source.start_row, 0);
@@ -1941,27 +2154,38 @@ fn python_leetcode_1_added_if_block_all_ranges() -> Result<()> {
     assert_eq!(after_ranges[0].destination.end_row, 20);
     assert_eq!(after_ranges[0].destination.end_column, 0);
 
-    // The added "if" conditional (leading 4-space indentation ignored, same as above).
+    // The new `if` opens the block the old line moved into: its indentation is painted with it,
+    // destined for the line it wraps.
     assert_eq!(after_ranges[1].operation, TextOperation::Insert);
-    assert_eq!(after_ranges[1].source.start_row, 20);
-    assert_eq!(after_ranges[1].source.start_column, 4);
-    assert_eq!(after_ranges[1].source.end_row, 21);
-    assert_eq!(after_ranges[1].source.end_column, 0);
+    assert_eq!(after_ranges[1].source, TextRange::new(20, 0, 20, 4));
     assert_eq!(after_ranges[1].destination.start_row, 20);
-    assert_eq!(after_ranges[1].destination.start_column, 0);
-    assert_eq!(after_ranges[1].destination.end_row, 20);
-    assert_eq!(after_ranges[1].destination.end_column, 0);
 
-    // The matched existing implementation, moved one level deeper.
-    assert_eq!(after_ranges[2].operation, TextOperation::Move);
-    assert_eq!(after_ranges[2].source.start_row, 21);
-    assert_eq!(after_ranges[2].source.start_column, 8);
-    assert_eq!(after_ranges[2].source.end_row, 22);
+    // The added "if" conditional, from its first token.
+    assert_eq!(after_ranges[2].operation, TextOperation::Insert);
+    assert_eq!(after_ranges[2].source.start_row, 20);
+    assert_eq!(after_ranges[2].source.start_column, 4);
+    assert_eq!(after_ranges[2].source.end_row, 21);
     assert_eq!(after_ranges[2].source.end_column, 0);
     assert_eq!(after_ranges[2].destination.start_row, 20);
-    assert_eq!(after_ranges[2].destination.start_column, 4);
-    assert_eq!(after_ranges[2].destination.end_row, 21);
+    assert_eq!(after_ranges[2].destination.start_column, 0);
+    assert_eq!(after_ranges[2].destination.end_row, 20);
     assert_eq!(after_ranges[2].destination.end_column, 0);
+
+    // The four columns the moved line gained, destined for the line it was.
+    assert_eq!(after_ranges[3].operation, TextOperation::Insert);
+    assert_eq!(after_ranges[3].source, TextRange::new(21, 0, 21, 4));
+    assert_eq!(after_ranges[3].destination.start_row, 20);
+
+    // The matched existing implementation, moved one level deeper.
+    assert_eq!(after_ranges[4].operation, TextOperation::Move);
+    assert_eq!(after_ranges[4].source.start_row, 21);
+    assert_eq!(after_ranges[4].source.start_column, 8);
+    assert_eq!(after_ranges[4].source.end_row, 22);
+    assert_eq!(after_ranges[4].source.end_column, 0);
+    assert_eq!(after_ranges[4].destination.start_row, 20);
+    assert_eq!(after_ranges[4].destination.start_column, 4);
+    assert_eq!(after_ranges[4].destination.end_row, 21);
+    assert_eq!(after_ranges[4].destination.end_column, 0);
 
     Ok(())
 }
@@ -2750,6 +2974,53 @@ fn a_names_middle_slides_onto_whole_words() {
     assert_eq!(slide_to_whole_words("nums", 3, 4), None);
 }
 
+/// A name replaced by one that shares only letters is renamed whole; a shared word, a respelling
+/// and a change of case keep their narrow reading.
+#[test]
+fn a_rename_sharing_only_letters_is_whole() {
+    let affixes = |a: &str, b: &str| {
+        let prefix = common_prefix_byte_len(a, b);
+        let suffix = common_suffix_byte_len(&a[prefix..], &b[prefix..]);
+        word_aligned_rename_affixes(a, b, prefix, suffix)
+    };
+    assert_eq!(affixes("largest", "biggest"), (0, 0));
+    assert_eq!(affixes("first", "front"), (0, 0));
+    assert_eq!(affixes("const", "let"), (0, 0));
+    assert_eq!(affixes("val", "var"), (0, 0));
+    assert_eq!(affixes("fooCount", "barCount"), (0, 5));
+    assert_eq!(affixes("minMiddleIndex", "maxMiddleIndex"), (1, 11));
+    assert_eq!(affixes("childs", "children"), (5, 0));
+    assert_eq!(affixes("Imaging", "imaging"), (0, 6));
+    assert_eq!(affixes("chromosomes", "getChromosomes"), (0, 10));
+    // One middle empty: not a replacement, left alone.
+    assert_eq!(affixes("options", "tee_options"), (0, 7));
+}
+
+/// Under `MINIMAL`, `largest` -> `biggest` paints each name whole.
+#[test]
+fn minimal_paints_a_rename_sharing_only_letters_whole() {
+    let before = Code::from_string("fn f() { g(largest); }\n", &crate::code::Language::Rust);
+    let after = Code::from_string("fn f() { g(biggest); }\n", &crate::code::Language::Rust);
+    let ast = crate::diff::diff_code(&before, &after);
+    let node_cache = crate::diff::NodeCache::build(&before, &after);
+    let text_diff = TextDiff::from_with_options(
+        &before,
+        &after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        RenderOptions::MINIMAL,
+    );
+    for side in [0, 1] {
+        let updates: Vec<_> = text_diff
+            .all(side)
+            .iter()
+            .filter(|r| r.operation == TextOperation::Update)
+            .map(|r| (r.source.start_column, r.source.end_column))
+            .collect();
+        assert_eq!(updates, vec![(11, 18)], "side {side}");
+    }
+}
+
 /// A changed operator is a renamed name too, so `%%` -> `%` stays one `Update`
 /// (`scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution`); content never is.
 #[test]
@@ -2827,6 +3098,62 @@ fn paint_displaced_moves_gates_a_node_between_two_edits_on_its_own_row() {
         !type_is_identical(RenderOptions::EXTENDED),
         "EXTENDED still paints a displaced node, the same split paint_displaced_moves already makes"
     );
+}
+
+/// `settings-example-go` under `MINIMAL`: `func (s Shelf) Label() string {\n\treturn ..\n}` ->
+/// `func (s Shelf) Name() string { return .. }` joins a body onto its signature's row, and
+/// `largest := slices.Max(pair[:])` -> `heaviest := slices.Max(pair)` renames what precedes a
+/// call. Every token stays a child of its partner's parent, in order, so none is a `Move`.
+#[test]
+fn a_token_slid_inside_its_own_construct_is_not_moved_under_minimal() -> Result<()> {
+    let (before, after) = &*crate::test::helper::handmade_test_code_pair("settings-example-go")?;
+    let ast = crate::diff::diff_code(before, after);
+    let node_cache = crate::diff::NodeCache::build(before, after);
+    let text_diff = TextDiff::from_with_options(
+        before,
+        after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        RenderOptions::MINIMAL,
+    );
+    let moved_on = |row: usize| {
+        text_diff
+            .all(0)
+            .iter()
+            .any(|r| r.operation == TextOperation::Move && r.source.start_row == row)
+    };
+    assert!(!moved_on(13), "`() string {{` joined by its body");
+    assert!(!moved_on(14), "`return` joined onto the signature's row");
+    Ok(())
+}
+
+/// `settings-example-java`: `List.of(3, 4)` -> `{3, 4}` keeps `3, 4` where it was in a wrapper
+/// replaced by another construct, so `MINIMAL` does not paint it moved.
+#[test]
+fn values_kept_in_a_replaced_wrapper_are_not_moved_under_minimal() -> Result<()> {
+    let (before, after) = &*crate::test::helper::handmade_test_code_pair("settings-example-java")?;
+    let ast = crate::diff::diff_code(before, after);
+    let node_cache = crate::diff::NodeCache::build(before, after);
+    let text_diff = TextDiff::from_with_options(
+        before,
+        after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        RenderOptions::MINIMAL,
+    );
+    let row = before
+        .contents
+        .lines()
+        .position(|line| line.contains("List.of(3, 4)"))
+        .unwrap();
+    assert!(
+        !text_diff
+            .all(0)
+            .iter()
+            .any(|r| r.operation == TextOperation::Move && r.source.start_row == row),
+        "`3, 4` painted moved"
+    );
+    Ok(())
 }
 
 /// A row rewritten around its one surviving fragment (`typescript-async-await`): `function
@@ -3654,4 +3981,241 @@ fn a_new_line_breaks_indentation_is_painted_inserted_under_extended() {
     );
     assert!(displayed_texts(language, before, after, 1, RenderOptions::MINIMAL).is_empty());
     assert!(displayed_texts(language, after, before, 1, RenderOptions::EXTENDED).is_empty());
+}
+
+/// The text ranges of one row under `options`, as `(start, end, operation)` without the unchanged.
+fn painted_row(
+    before: &str,
+    after: &str,
+    language: crate::code::Language,
+    options: RenderOptions,
+) -> [Vec<(usize, usize, TextOperation)>; 2] {
+    let before = Code::from_string(before, &language);
+    let after = Code::from_string(after, &language);
+    let ast = crate::diff::diff_code(&before, &after);
+    let node_cache = crate::diff::NodeCache::build(&before, &after);
+    let diff = TextDiff::from_with_options(
+        &before,
+        &after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        options,
+    );
+    [(0, &before), (1, &after)].map(|(side, code)| {
+        ranges_for_options(&diff.all(side), &code.contents, options)
+            .into_iter()
+            .filter(|range| range.operation != TextOperation::Identical && !range.source.is_empty())
+            .map(|range| {
+                (
+                    range.source.start_column,
+                    range.source.end_column,
+                    range.operation,
+                )
+            })
+            .collect()
+    })
+}
+
+/// Vim's `no` is a node of its own around the kept option, but one word on screen: `Extended`
+/// paints `expandtab` -> `noexpandtab` as the word changed, `Minimal` the `no` it gained
+/// (`settings-example-vim`).
+#[test]
+fn a_piece_glued_onto_a_kept_word_reads_as_the_word_changed() {
+    let (before, after) = ("set ts=4 expandtab\n", "set ts=2 noexpandtab\n");
+    let vim = crate::code::Language::Vimscript;
+    let [b, a] = painted_row(before, after, vim, RenderOptions::EXTENDED);
+    assert!(b.contains(&(9, 18, TextOperation::Update)), "{b:?}");
+    assert!(a.contains(&(9, 20, TextOperation::Update)), "{a:?}");
+    assert!(
+        !a.iter().any(|range| range.2 == TextOperation::Insert),
+        "{a:?}"
+    );
+
+    let [_, a] = painted_row(before, after, vim, RenderOptions::MINIMAL);
+    assert!(a.contains(&(9, 11, TextOperation::Insert)), "{a:?}");
+}
+
+/// A word added with a blank between is a word of its own, still inserted.
+#[test]
+fn a_word_added_beside_a_kept_one_stays_inserted() {
+    let [_, a] = painted_row(
+        "fn f() { let x = 1; }\n",
+        "fn f() { let mut x = 1; }\n",
+        crate::code::Language::Rust,
+        RenderOptions::EXTENDED,
+    );
+    assert!(
+        a.iter().any(|range| range.2 == TextOperation::Insert),
+        "{a:?}"
+    );
+}
+
+/// Every painted range of both sides under `options`, as `(row, start, end, operation)`.
+fn painted_rows(
+    before: &str,
+    after: &str,
+    language: crate::code::Language,
+    options: RenderOptions,
+) -> [Vec<(usize, usize, usize, TextOperation)>; 2] {
+    let before = Code::from_string(before, &language);
+    let after = Code::from_string(after, &language);
+    let ast = crate::diff::diff_code(&before, &after);
+    let node_cache = crate::diff::NodeCache::build(&before, &after);
+    let diff = TextDiff::from_with_options(
+        &before,
+        &after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        options,
+    );
+    [(0, &before), (1, &after)].map(|(side, code)| {
+        ranges_for_options(&diff.all(side), &code.contents, options)
+            .into_iter()
+            .filter(|range| range.operation != TextOperation::Identical && !range.source.is_empty())
+            .map(|range| {
+                let s = range.source;
+                assert_eq!(s.start_row, s.end_row, "one row each here");
+                (s.start_row, s.start_column, s.end_column, range.operation)
+            })
+            .collect()
+    })
+}
+
+/// The summary of the diff of `before` and `after` in `language`, built under `EXTENDED`.
+fn summary_of(before: &str, after: &str, language: crate::code::Language) -> Option<DiffSummary> {
+    let before = Code::from_string(before, &language);
+    let after = Code::from_string(after, &language);
+    let ast = crate::diff::diff_code(&before, &after);
+    let node_cache = crate::diff::NodeCache::build(&before, &after);
+    let diff = TextDiff::from_with_options(
+        &before,
+        &after,
+        ast.ast.as_ref().unwrap(),
+        &node_cache,
+        RenderOptions::EXTENDED,
+    );
+    summarize_diff(
+        &before.contents,
+        &after.contents,
+        &diff.all(0),
+        &diff.all(1),
+    )
+}
+
+const ISSUE_147_BEFORE: &str = "def notify(active, send):\n    if active:\n        send('start')\n        send('done')\n    return None\n";
+const ISSUE_147_AFTER: &str = "def notify(active, send):\n    if active:\n        send('start')\n    send('done')\n    return None\n";
+
+/// Issue #147: `send('done')` dedented out of the `if` runs whatever `active` is. Every preset
+/// paints the four columns of indentation it lost, and the change is not "whitespace only".
+#[test]
+fn a_python_dedent_out_of_a_block_is_painted_by_every_preset() {
+    for options in [RenderOptions::MINIMAL, RenderOptions::EXTENDED] {
+        let [b, a] = painted_rows(
+            ISSUE_147_BEFORE,
+            ISSUE_147_AFTER,
+            crate::code::Language::Python,
+            options,
+        );
+        assert_eq!(b, vec![(3, 0, 4, TextOperation::Delete)], "{options:?}");
+        assert!(a.is_empty(), "{a:?}");
+    }
+    assert_ne!(
+        summary_of(
+            ISSUE_147_BEFORE,
+            ISSUE_147_AFTER,
+            crate::code::Language::Python
+        ),
+        Some(DiffSummary::WhitespaceOnly)
+    );
+}
+
+/// The other way round: a line indented into a block gains its four columns `Insert`.
+#[test]
+fn a_python_line_indented_into_a_block_is_painted_by_minimal() {
+    let [b, a] = painted_rows(
+        ISSUE_147_AFTER,
+        ISSUE_147_BEFORE,
+        crate::code::Language::Python,
+        RenderOptions::MINIMAL,
+    );
+    assert!(b.is_empty(), "{b:?}");
+    assert_eq!(a, vec![(3, 0, 4, TextOperation::Insert)]);
+}
+
+/// A new `if` wrapping kept lines: the opener paints its own indentation with it, the wrapped
+/// lines the four columns they gained (`settings-example-python`).
+#[test]
+fn a_new_python_block_opener_paints_its_indentation_under_minimal() {
+    let before = "def f(xs):\n    for x in xs:\n        print(x)\n";
+    let after = "def f(xs):\n    if xs:\n        for x in xs:\n            print(x)\n";
+    let [_, a] = painted_rows(
+        before,
+        after,
+        crate::code::Language::Python,
+        RenderOptions::MINIMAL,
+    );
+    assert!(a.contains(&(1, 0, 4, TextOperation::Insert)), "{a:?}");
+    assert!(a.contains(&(2, 0, 4, TextOperation::Insert)), "{a:?}");
+    assert!(a.contains(&(3, 0, 4, TextOperation::Insert)), "{a:?}");
+}
+
+/// A whole file re-indented keeps every block: whitespace only, nothing painted under `Minimal`.
+#[test]
+fn a_python_file_reindented_whole_stays_whitespace_only() {
+    let before = "def f(x):\n  if x:\n    return 1\n  return 2\n";
+    let after = "def f(x):\n    if x:\n        return 1\n    return 2\n";
+    let [b, a] = painted_rows(
+        before,
+        after,
+        crate::code::Language::Python,
+        RenderOptions::MINIMAL,
+    );
+    assert!(b.is_empty() && a.is_empty(), "{b:?} {a:?}");
+    assert_eq!(
+        summary_of(before, after, crate::code::Language::Python),
+        Some(DiffSummary::WhitespaceOnly)
+    );
+}
+
+/// A continuation line inside brackets is not syntax, however its indentation changes.
+#[test]
+fn a_python_continuation_line_is_not_painted_under_minimal() {
+    let before = "x = f(\n    1,\n)\n";
+    let after = "x = f(\n        1,\n)\n";
+    let [b, a] = painted_rows(
+        before,
+        after,
+        crate::code::Language::Python,
+        RenderOptions::MINIMAL,
+    );
+    assert!(b.is_empty() && a.is_empty(), "{b:?} {a:?}");
+}
+
+/// YAML: a key moved under a new mapping changes what it configures.
+#[test]
+fn a_yaml_key_moved_under_a_new_mapping_is_painted_under_minimal() {
+    let before = "strategy:\n  os: linux\n";
+    let after = "strategy:\n  matrix:\n    os: linux\n";
+    let [_, a] = painted_rows(
+        before,
+        after,
+        crate::code::Language::YAML,
+        RenderOptions::MINIMAL,
+    );
+    assert!(a.contains(&(2, 0, 2, TextOperation::Insert)), "{a:?}");
+    assert!(a.contains(&(1, 0, 2, TextOperation::Insert)), "{a:?}");
+}
+
+/// Elsewhere indentation stays `Extended`'s: a Rust block dedented paints nothing under `Minimal`.
+#[test]
+fn a_rust_dedent_is_not_painted_under_minimal() {
+    let before = "fn f(a: bool) {\n    if a {\n        g();\n    }\n}\n";
+    let after = "fn f(a: bool) {\n    if a {\n    }\n    g();\n}\n";
+    let [b, _] = painted_rows(
+        before,
+        after,
+        crate::code::Language::Rust,
+        RenderOptions::MINIMAL,
+    );
+    assert!(!b.iter().any(|range| range.1 == 0), "{b:?}");
 }

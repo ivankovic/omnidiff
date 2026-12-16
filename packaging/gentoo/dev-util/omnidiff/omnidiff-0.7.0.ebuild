@@ -303,7 +303,7 @@ CRATES="
 	phf_shared@0.13.1
 	pic-scale@0.7.12
 	pico-args@0.5.0
-	pin-project-lite@0.2.17
+	pin-project-lite@0.2.19
 	pkg-config@0.3.34
 	plist@1.10.1
 	png@0.18.1
@@ -355,7 +355,7 @@ CRATES="
 	rustc-hash@2.1.3
 	rustc_version@0.4.1
 	rustix@0.38.44
-	rustix@1.1.5
+	rustix@1.1.6
 	rustversion@1.0.23
 	ryu@1.0.23
 	safe_arch@1.2.0
@@ -363,9 +363,9 @@ CRATES="
 	scopeguard@1.2.0
 	self_cell@1.3.0
 	semver@1.0.28
-	serde@1.0.229
-	serde_core@1.0.229
-	serde_derive@1.0.229
+	serde@1.0.230
+	serde_core@1.0.230
+	serde_derive@1.0.230
 	serde_json@1.0.157
 	serde_spanned@1.1.1
 	sha1dc@0.1.5

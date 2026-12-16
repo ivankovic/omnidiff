@@ -107,13 +107,37 @@ fn painting_disagreement_detail() -> Result<()> {
     let mapping = load(&name)?;
     let human = std::env::var("MAPPING").is_ok_and(|m| m.eq_ignore_ascii_case("human"));
 
+    // No grammar: the product renders the plain-text fallback, as `painting()` grades it.
+    let (ours, chooser) = if before.ast.is_none() || after.ast.is_none() {
+        let diff = omnidiff_diff_for_painting(before, after)?;
+        let labels = omnidiff_painting_labels(&diff, before, after, options).to_vec();
+        (labels.clone(), labels)
+    } else {
+        tree_painting_labels(&mapping, before, after, options, human, &name)?
+    };
+    report_painting_disagreements(
+        &mapping, before, after, options, &ours, &chooser, &name, &mode, human,
+    )
+}
+
+/// `painting_disagreement_detail`'s rendering of a pair with trees: omnidiff's own, or under
+/// `human` the human tree mapping's, and the rendering a painting is chosen against.
+#[allow(clippy::type_complexity)]
+fn tree_painting_labels(
+    mapping: &HumanMapping,
+    before: &crate::code::Code,
+    after: &crate::code::Code,
+    options: crate::diff::text::RenderOptions,
+    human: bool,
+    name: &str,
+) -> Result<(Vec<Vec<Option<TextLabel>>>, Vec<Vec<Option<TextLabel>>>)> {
     let diff = crate::diff::diff_code(before, after);
     let real = diff
         .ast
         .as_ref()
         .with_context(|| format!("omnidiff produced no AST diff for '{name}'"))?;
     let ast = if human {
-        let mut human_ast = as_ast_diff_for_mapping(&mapping, before, after)?;
+        let mut human_ast = as_ast_diff_for_mapping(mapping, before, after)?;
         for (key, pair) in human_ast.mapping.iter_mut() {
             if let Some(ours) = real.mapping.get(key) {
                 pair.reason = ours.reason;
@@ -170,11 +194,27 @@ fn painting_disagreement_detail() -> Result<()> {
     // The candidate is chosen against omnidiff's own rendering even under `MAPPING=human`, as
     // the census chooses it, so the two report runs against the same painting.
     let chooser = if human { render(real) } else { ours.clone() };
+    Ok((ours, chooser))
+}
 
+/// `painting_disagreement_detail`'s report: every run where `ours` differs from the painting
+/// closest to `chooser`.
+#[allow(clippy::too_many_arguments)]
+fn report_painting_disagreements(
+    mapping: &HumanMapping,
+    before: &crate::code::Code,
+    after: &crate::code::Code,
+    options: crate::diff::text::RenderOptions,
+    ours: &[Vec<Option<TextLabel>>],
+    chooser: &[Vec<Option<TextLabel>>],
+    name: &str,
+    mode: &str,
+    human: bool,
+) -> Result<()> {
     // Mismatched bytes, the painting, and its per-byte labels per side.
     type Candidate<'a> = (usize, &'a NamedTextMapping, [Vec<Option<TextLabel>>; 2]);
     let mut best: Option<Candidate> = None;
-    for painting in paintings_for_mode(&mapping, options)? {
+    for painting in paintings_for_mode(mapping, options)? {
         let mut painted: [Vec<(HumanTextSpan, TextLabel)>; 2] = [Vec::new(), Vec::new()];
         for entry in &painting.mapping.entries {
             let label = TextLabel::from_verdict(entry.verdict(&before.contents, &after.contents)?);
@@ -3339,7 +3379,7 @@ fn painting_convention_engine_census() -> Result<()> {
                     ))
                     .collect::<Vec<_>>()
             } else {
-                minimal_never_paints_leading_whitespace(preset, &labels, &before, &after)
+                minimal_never_paints_leading_whitespace(preset, &labels, None, &before, &after)
             };
             let found = call_dots_go_with_their_member(preset, &labels, &context, &before, &after)
                 .into_iter()
@@ -5007,7 +5047,7 @@ fn invariant_gap_census() -> Result<()> {
                     ));
                 } else {
                     violations.extend(minimal_never_paints_leading_whitespace(
-                        preset, &labels, before, after,
+                        preset, &labels, None, before, after,
                     ));
                 }
                 type LabelRule = fn(

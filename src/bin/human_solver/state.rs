@@ -332,8 +332,11 @@ pub(crate) fn omnidiff_text_spans(
     // Keyed on the code, as the product is: `diff_code` returns `Some(ASTDiff)` even with no
     // trees, which would show an empty projection instead of the fallback.
     let sides = if is_text_only(before, after) {
-        let (before_ranges, after_ranges) =
-            omnidiff::diff::text::plain_text_line_diff(&before.contents, &after.contents);
+        let (before_ranges, after_ranges) = omnidiff::diff::text::plain_text_line_diff_with_options(
+            &before.contents,
+            &after.contents,
+            omnidiff::diff::text::RenderOptions::EXTENDED,
+        );
         [before_ranges, after_ranges]
     } else {
         let project = |ast_diff: &ASTDiff| {

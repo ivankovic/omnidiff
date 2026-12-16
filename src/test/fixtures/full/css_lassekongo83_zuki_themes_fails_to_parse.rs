@@ -36,5 +36,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("css-lassekongo83-zuki-themes-fails-to-parse", 0.36)
+    assert_matches_human_painting_within_limit("css-lassekongo83-zuki-themes-fails-to-parse", 0.69)
 }

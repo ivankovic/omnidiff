@@ -81,7 +81,7 @@ pub const EXAMPLES: &[SettingsExample] = &[
     example!("html", "html", Language::HTML, MARKUP_NO_EFFECT),
     example!("xml", "xml", Language::XML, MARKUP_NO_EFFECT),
     example!("vue", "vue", Language::Vue, MARKUP_NO_EFFECT),
-    example!("json", "json", Language::JSON, &[(6, JSON_NO_NAMES)]),
+    example!("json", "json", Language::JSON, &[]),
     example!("yaml", "yaml", Language::YAML, &[]),
     example!("c", "c", Language::C, &[]),
     example!("cpp", "cpp", Language::CPP, &[]),
@@ -99,22 +99,15 @@ pub const EXAMPLES: &[SettingsExample] = &[
     example!("text", "txt", Language::Unknown, PLAIN_TEXT_NO_EFFECT),
 ];
 
-/// What plain text cannot show. Without a grammar a file is compared line by line, and only the
-/// indentation of whole added and removed lines is up to the options.
-const PLAIN_TEXT_NO_EFFECT: &[(usize, &str)] = &[
-    (1, NO_SYNTAX),
-    (2, NO_SYNTAX),
-    (3, NO_SYNTAX),
-    (4, NO_SYNTAX),
-    (5, NO_SYNTAX),
-    (6, NO_SYNTAX),
-    (7, NO_SYNTAX),
-    (9, NO_SYNTAX),
-];
+/// What plain text cannot show. Without a grammar a file is compared line by line and a rewritten
+/// line word by word (`diff::text::plain_text_line_diff_with_options`): words, blanks and the
+/// pieces a rewrite left in place are up to the options, but there are no blocks to re-indent,
+/// relocations to measure or names to rename.
+const PLAIN_TEXT_NO_EFFECT: &[(usize, &str)] = &[(3, NO_SYNTAX), (5, NO_SYNTAX), (6, NO_SYNTAX)];
 
 /// Why an option has nothing to show in a file without a grammar.
-const NO_SYNTAX: &str = "Text without a grammar is compared line by line, with no names, brackets \
-    or moves to tell apart, so this setting changes nothing in it.";
+const NO_SYNTAX: &str = "Text without a grammar is compared line by line and word by word, with \
+    no blocks, relocations or names to tell apart, so this setting changes nothing in it.";
 
 /// What HTML, XML and Vue cannot show: their structure is tags and attributes, not punctuation,
 /// and no edit we tried had the two sides measure a moved tag or attribute differently.
@@ -137,9 +130,6 @@ const SQL_NO_RESHAPED_MOVES: &str = "In SQL, both sides measure moved code the s
     reshaping we tried, so there is no second, larger account of a move to show.";
 
 /// Why JSON has no renamed name to show: every key is a string.
-const JSON_NO_NAMES: &str = "JSON has no names, only strings: a changed key or value shows the \
-    letters that differ whichever way this is set.";
-
 /// The example in `language`: its own, plain text for a language without one, Rust for none.
 pub fn example_for(language: Option<Language>) -> &'static SettingsExample {
     let wanted = language.unwrap_or(Language::Rust);

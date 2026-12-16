@@ -1,0 +1,2600 @@
+{
+  "entries": [
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [],
+      "after_path": []
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "comment:1"
+      ],
+      "after_path": [
+        "comment:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "comment:2"
+      ],
+      "after_path": [
+        "comment:2"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "set_statement:1"
+      ],
+      "after_path": [
+        "set_statement:1"
+      ]
+    },
+    {
+      "operation": "insert_with_children",
+      "after_path": [
+        "set_statement:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "set_statement:2"
+      ],
+      "after_path": [
+        "set_statement:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "set_statement:2",
+        "set:1"
+      ],
+      "after_path": [
+        "set_statement:3",
+        "set:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "set_statement:2",
+        "set_item:1"
+      ],
+      "after_path": [
+        "set_statement:3",
+        "set_item:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "set_statement:2",
+        "set_item:1",
+        "option_name:1"
+      ],
+      "after_path": [
+        "set_statement:3",
+        "set_item:1",
+        "option_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "set_statement:2",
+        "set_item:1",
+        "=:1"
+      ],
+      "after_path": [
+        "set_statement:3",
+        "set_item:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "set_statement:2",
+        "set_item:1",
+        "set_value:1"
+      ],
+      "after_path": [
+        "set_statement:3",
+        "set_item:1",
+        "set_value:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "set_statement:2",
+        " :1"
+      ],
+      "after_path": [
+        "set_statement:3",
+        " :1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "set_statement:2",
+        "set_item:2"
+      ],
+      "after_path": [
+        "set_statement:3",
+        "set_item:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "set_statement:2",
+        "set_item:2",
+        "option_name:1"
+      ],
+      "after_path": [
+        "set_statement:3",
+        "set_item:2",
+        "option_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "set_statement:2",
+        "set_item:2",
+        "=:1"
+      ],
+      "after_path": [
+        "set_statement:3",
+        "set_item:2",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "set_statement:2",
+        "set_item:2",
+        "set_value:1"
+      ],
+      "after_path": [
+        "set_statement:3",
+        "set_item:2",
+        "set_value:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "set_statement:2",
+        " :2"
+      ],
+      "after_path": [
+        "set_statement:3",
+        " :2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "set_statement:2",
+        "set_item:3"
+      ],
+      "after_path": [
+        "set_statement:3",
+        "set_item:3"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "set_statement:3",
+        "set_item:3",
+        "no_option:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "set_statement:2",
+        "set_item:3",
+        "option_name:1"
+      ],
+      "after_path": [
+        "set_statement:3",
+        "set_item:3",
+        "no_option:1",
+        "option_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:1"
+      ],
+      "after_path": [
+        "let_statement:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:1",
+        "let:1"
+      ],
+      "after_path": [
+        "let_statement:1",
+        "let:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:1",
+        "scoped_identifier:1",
+        "scope:1"
+      ],
+      "after_path": [
+        "let_statement:1",
+        "scoped_identifier:1",
+        "scope:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:1",
+        "scoped_identifier:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "let_statement:1",
+        "scoped_identifier:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:1",
+        "scoped_identifier:1"
+      ],
+      "after_path": [
+        "let_statement:1",
+        "scoped_identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:1",
+        "=:1"
+      ],
+      "after_path": [
+        "let_statement:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:1",
+        "string_literal:1"
+      ],
+      "after_path": [
+        "let_statement:1",
+        "string_literal:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "let_statement:2"
+      ],
+      "after_path": [
+        "let_statement:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:2",
+        "let:1"
+      ],
+      "after_path": [
+        "let_statement:2",
+        "let:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "let_statement:2",
+        "scoped_identifier:1"
+      ],
+      "after_path": [
+        "let_statement:2",
+        "scoped_identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:2",
+        "=:1"
+      ],
+      "after_path": [
+        "let_statement:2",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "let_statement:2",
+        "list:1"
+      ],
+      "after_path": [
+        "let_statement:2",
+        "list:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:2",
+        "list:1",
+        "[:1"
+      ],
+      "after_path": [
+        "let_statement:2",
+        "list:1",
+        "[:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "let_statement:2",
+        "list:1",
+        "string_literal:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "let_statement:2",
+        "list:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:2",
+        "list:1",
+        "string_literal:1"
+      ],
+      "after_path": [
+        "let_statement:2",
+        "list:1",
+        "string_literal:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:2",
+        "list:1",
+        ",:1"
+      ],
+      "after_path": [
+        "let_statement:2",
+        "list:1",
+        ",:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:2",
+        "list:1",
+        "string_literal:2"
+      ],
+      "after_path": [
+        "let_statement:2",
+        "list:1",
+        "string_literal:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "let_statement:2",
+        "list:1",
+        "]:1"
+      ],
+      "after_path": [
+        "let_statement:2",
+        "list:1",
+        "]:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:1"
+      ],
+      "after_path": [
+        "function_definition:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "function:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "function:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "function_definition:1",
+        "bang:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "bang:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "function_definition:1",
+        "function_declaration:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "function_declaration:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "abort:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "abort:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:1",
+        "let:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:1",
+        "let:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:1",
+        "=:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:1",
+        "call_expression:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:1",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "let:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "let:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "identifier:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "=:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "scoped_identifier:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "scoped_identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        ".:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1",
+        "string_literal:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1",
+        "string_literal:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1",
+        ".:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        ".:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        "string_literal:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:2",
+        "binary_operation:1",
+        "binary_operation:1",
+        "string_literal:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "let:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "let:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "identifier:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "=:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "scoped_identifier:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "scoped_identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "scoped_identifier:1",
+        "scope:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "scoped_identifier:1",
+        "scope:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "scoped_identifier:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "scoped_identifier:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "(:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "string_literal:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "argument:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "argument:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        ",:2"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        ",:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "string_literal:2"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        ",:3"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "call_expression:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "):1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "let_statement:3",
+        "call_expression:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "execute_statement:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "execute_statement:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "function_definition:1",
+        "body:1",
+        "call_statement:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "body:1",
+        "call_statement:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:1",
+        "endfunction:1"
+      ],
+      "after_path": [
+        "function_definition:1",
+        "endfunction:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "comment:3"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:2"
+      ],
+      "after_path": [
+        "function_definition:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:2",
+        "function:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "function:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "function_definition:2",
+        "bang:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "bang:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "function_definition:2",
+        "function_declaration:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "function_declaration:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:2",
+        "abort:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "abort:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:2",
+        "body:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "body:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "function_definition:2",
+        "body:1",
+        "let_statement:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "let_statement:1"
+      ]
+    },
+    {
+      "operation": "insert_with_children",
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "let_statement:2"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "echo:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "echo:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        "identifier:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        ".:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        "binary_operation:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1"
+      ]
+    },
+    {
+      "operation": "update",
+      "before_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        "string_literal:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1",
+        "string_literal:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        "binary_operation:1",
+        "field_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        "binary_operation:1",
+        ".:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "function_definition:2",
+        "body:1",
+        "echo_statement:1",
+        "binary_operation:1",
+        "binary_operation:1",
+        "string_literal:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:2",
+        "endfunction:1"
+      ],
+      "after_path": [
+        "function_definition:2",
+        "endfunction:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "augroup_statement:1"
+      ],
+      "after_path": [
+        "augroup_statement:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "autocmd_statement:1"
+      ],
+      "after_path": [
+        "autocmd_statement:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "if_statement:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "if_statement:1",
+        "if:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "if_statement:1",
+        "call_expression:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "if_statement:1",
+        "call_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "if_statement:1",
+        "call_expression:1",
+        "(:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "if_statement:1",
+        "call_expression:1",
+        "string_literal:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "if_statement:1",
+        "call_expression:1",
+        "):1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "if_statement:1",
+        "body:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:2"
+      ],
+      "after_path": [
+        "if_statement:1",
+        "body:1",
+        "autocmd_statement:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:2",
+        "autocmd:1"
+      ],
+      "after_path": [
+        "if_statement:1",
+        "body:1",
+        "autocmd_statement:1",
+        "autocmd:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:2",
+        "au_event_list:1",
+        "au_event:1"
+      ],
+      "after_path": [
+        "if_statement:1",
+        "body:1",
+        "autocmd_statement:1",
+        "au_event_list:1",
+        "au_event:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:2",
+        "au_event_list:1"
+      ],
+      "after_path": [
+        "if_statement:1",
+        "body:1",
+        "autocmd_statement:1",
+        "au_event_list:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:2",
+        "pattern:1"
+      ],
+      "after_path": [
+        "if_statement:1",
+        "body:1",
+        "autocmd_statement:1",
+        "pattern:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:2",
+        "setlocal_statement:1",
+        "setlocal:1"
+      ],
+      "after_path": [
+        "if_statement:1",
+        "body:1",
+        "autocmd_statement:1",
+        "setlocal_statement:1",
+        "setlocal:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:2",
+        "setlocal_statement:1",
+        "set_item:1",
+        "option_name:1"
+      ],
+      "after_path": [
+        "if_statement:1",
+        "body:1",
+        "autocmd_statement:1",
+        "setlocal_statement:1",
+        "set_item:1",
+        "option_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:2",
+        "setlocal_statement:1",
+        "set_item:1"
+      ],
+      "after_path": [
+        "if_statement:1",
+        "body:1",
+        "autocmd_statement:1",
+        "setlocal_statement:1",
+        "set_item:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:2",
+        "setlocal_statement:1"
+      ],
+      "after_path": [
+        "if_statement:1",
+        "body:1",
+        "autocmd_statement:1",
+        "setlocal_statement:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "if_statement:1",
+        "endif:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:3"
+      ],
+      "after_path": [
+        "autocmd_statement:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:3",
+        "autocmd:1"
+      ],
+      "after_path": [
+        "autocmd_statement:2",
+        "autocmd:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:3",
+        "au_event_list:1",
+        "au_event:1"
+      ],
+      "after_path": [
+        "autocmd_statement:2",
+        "au_event_list:1",
+        "au_event:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:3",
+        "au_event_list:1"
+      ],
+      "after_path": [
+        "autocmd_statement:2",
+        "au_event_list:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:3",
+        "pattern:1"
+      ],
+      "after_path": [
+        "autocmd_statement:2",
+        "pattern:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:3",
+        "setlocal_statement:1",
+        "setlocal:1"
+      ],
+      "after_path": [
+        "autocmd_statement:2",
+        "setlocal_statement:1",
+        "setlocal:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:3",
+        "setlocal_statement:1",
+        "set_item:1",
+        "option_name:1"
+      ],
+      "after_path": [
+        "autocmd_statement:2",
+        "setlocal_statement:1",
+        "set_item:1",
+        "option_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:3",
+        "setlocal_statement:1",
+        "set_item:1"
+      ],
+      "after_path": [
+        "autocmd_statement:2",
+        "setlocal_statement:1",
+        "set_item:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "autocmd_statement:3",
+        "setlocal_statement:1"
+      ],
+      "after_path": [
+        "autocmd_statement:2",
+        "setlocal_statement:1"
+      ]
+    },
+    {
+      "operation": "identical_with_children",
+      "before_path": [
+        "augroup_statement:2"
+      ],
+      "after_path": [
+        "augroup_statement:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "command_statement:1"
+      ],
+      "after_path": [
+        "command_statement:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "command_statement:1",
+        "command:1"
+      ],
+      "after_path": [
+        "command_statement:1",
+        "command:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "command_statement:1",
+        "bang:1",
+        "!:1"
+      ],
+      "after_path": [
+        "command_statement:1",
+        "bang:1",
+        "!:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "command_statement:1",
+        "bang:1"
+      ],
+      "after_path": [
+        "command_statement:1",
+        "bang:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "command_statement:1",
+        "command_attribute:1",
+        "-nargs:1"
+      ],
+      "after_path": [
+        "command_statement:1",
+        "command_attribute:1",
+        "-nargs:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "command_statement:1",
+        "command_attribute:1",
+        "=:1"
+      ],
+      "after_path": [
+        "command_statement:1",
+        "command_attribute:1",
+        "=:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "command_statement:1",
+        "command_attribute:1",
+        "integer_literal:1"
+      ],
+      "after_path": [
+        "command_statement:1",
+        "command_attribute:1",
+        "integer_literal:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "command_statement:1",
+        "command_attribute:1"
+      ],
+      "after_path": [
+        "command_statement:1",
+        "command_attribute:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "command_statement:1",
+        "command_name:1"
+      ],
+      "after_path": [
+        "command_statement:1",
+        "command_name:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "command_statement:1",
+        "command:2"
+      ],
+      "after_path": [
+        "command_statement:1",
+        "command:2"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "map_statement:1"
+      ],
+      "after_path": [
+        "map_statement:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "map_statement:1",
+        "nnoremap:1"
+      ],
+      "after_path": [
+        "map_statement:1",
+        "nnoremap:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "map_statement:1",
+        "map_side:1",
+        "keycode:1",
+        "<:1"
+      ],
+      "after_path": [
+        "map_statement:1",
+        "map_side:1",
+        "keycode:1",
+        "<:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "map_statement:1",
+        "map_side:1",
+        "keycode:1",
+        ">:1"
+      ],
+      "after_path": [
+        "map_statement:1",
+        "map_side:1",
+        "keycode:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "map_statement:1",
+        "map_side:1",
+        "keycode:1"
+      ],
+      "after_path": [
+        "map_statement:1",
+        "map_side:1",
+        "keycode:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "map_statement:1",
+        "map_side:1"
+      ],
+      "after_path": [
+        "map_statement:1",
+        "map_side:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "map_statement:1",
+        "map_side:2",
+        "keycode:1",
+        "<:1"
+      ],
+      "after_path": [
+        "map_statement:1",
+        "map_side:2",
+        "keycode:1",
+        "<:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "map_statement:1",
+        "map_side:2",
+        "keycode:1",
+        ">:1"
+      ],
+      "after_path": [
+        "map_statement:1",
+        "map_side:2",
+        "keycode:1",
+        ">:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "map_statement:1",
+        "map_side:2",
+        "keycode:1"
+      ],
+      "after_path": [
+        "map_statement:1",
+        "map_side:2",
+        "keycode:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "map_statement:1",
+        "map_side:2"
+      ],
+      "after_path": [
+        "map_statement:1",
+        "map_side:2"
+      ]
+    }
+  ],
+  "text_mappings": [
+    {
+      "name": "Minimal",
+      "entries": [
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 25,
+              "end_row": 1,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 0,
+              "end_row": 3,
+              "end_column": 18
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 12,
+              "end_row": 3,
+              "end_column": 13
+            }
+          ],
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 12,
+              "end_row": 4,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 25,
+              "end_row": 3,
+              "end_column": 26
+            }
+          ],
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 25,
+              "end_row": 4,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 27,
+              "end_row": 4,
+              "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 20,
+              "end_row": 7,
+              "end_column": 28
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 10,
+              "start_column": 6,
+              "end_row": 10,
+              "end_column": 11
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 11,
+              "start_column": 33,
+              "end_row": 11,
+              "end_column": 38
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 11,
+              "start_column": 17,
+              "end_row": 11,
+              "end_column": 22
+            }
+          ],
+          "after": [
+            {
+              "start_row": 12,
+              "start_column": 17,
+              "end_row": 12,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 12,
+              "start_column": 8,
+              "end_row": 12,
+              "end_column": 18
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 13,
+              "start_column": 8,
+              "end_row": 13,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 17,
+              "start_column": 0,
+              "end_row": 17,
+              "end_column": 36
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 20,
+              "start_column": 2,
+              "end_row": 20,
+              "end_column": 31
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 21,
+              "start_column": 22,
+              "end_row": 21,
+              "end_column": 24
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 21,
+              "start_column": 26,
+              "end_row": 21,
+              "end_column": 49
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 26,
+              "start_column": 2,
+              "end_row": 26,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 28,
+              "start_column": 2,
+              "end_row": 28,
+              "end_column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 3,
+              "start_column": 0,
+              "end_row": 3,
+              "end_column": 18
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 12,
+              "end_row": 3,
+              "end_column": 13
+            }
+          ],
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 12,
+              "end_row": 4,
+              "end_column": 13
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 25,
+              "end_row": 3,
+              "end_column": 26
+            }
+          ],
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 25,
+              "end_row": 4,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 20,
+              "end_row": 7,
+              "end_column": 28
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 11,
+              "start_column": 17,
+              "end_row": 11,
+              "end_column": 22
+            }
+          ],
+          "after": [
+            {
+              "start_row": 12,
+              "start_column": 17,
+              "end_row": 12,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 12,
+              "start_column": 8,
+              "end_row": 12,
+              "end_column": 18
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 13,
+              "start_column": 8,
+              "end_row": 13,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 17,
+              "start_column": 0,
+              "end_row": 17,
+              "end_column": 36
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 20,
+              "start_column": 0,
+              "end_row": 20,
+              "end_column": 31
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 21,
+              "start_column": 22,
+              "end_row": 21,
+              "end_column": 24
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 21,
+              "start_column": 25,
+              "end_row": 21,
+              "end_column": 49
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 26,
+              "start_column": 0,
+              "end_row": 26,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 28,
+              "start_column": 0,
+              "end_row": 28,
+              "end_column": 7
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 21,
+              "end_row": 1,
+              "end_column": 27
+            }
+          ],
+          "after": [
+            {
+              "start_row": 1,
+              "start_column": 21,
+              "end_row": 1,
+              "end_column": 26
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 13,
+              "end_row": 3,
+              "end_column": 25
+            }
+          ],
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 13,
+              "end_row": 4,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 9,
+              "start_column": 6,
+              "end_row": 9,
+              "end_column": 10
+            }
+          ],
+          "after": [
+            {
+              "start_row": 10,
+              "start_column": 6,
+              "end_row": 10,
+              "end_column": 15
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 10,
+              "start_column": 33,
+              "end_row": 10,
+              "end_column": 37
+            }
+          ],
+          "after": [
+            {
+              "start_row": 11,
+              "start_column": 33,
+              "end_row": 11,
+              "end_column": 42
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 12,
+              "start_column": 0,
+              "end_row": 12,
+              "end_column": 8
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 13,
+              "start_column": 0,
+              "end_row": 13,
+              "end_column": 8
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 12,
+              "start_column": 18,
+              "end_row": 12,
+              "end_column": 19
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 11,
+              "start_column": 22,
+              "end_row": 11,
+              "end_column": 23
+            }
+          ],
+          "after": [
+            {
+              "start_row": 12,
+              "start_column": 23,
+              "end_row": 12,
+              "end_column": 24
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 12,
+              "start_column": 19,
+              "end_row": 12,
+              "end_column": 27
+            }
+          ],
+          "after": [
+            {
+              "start_row": 12,
+              "start_column": 24,
+              "end_row": 12,
+              "end_column": 32
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 13,
+              "start_column": 17,
+              "end_row": 13,
+              "end_column": 33
+            }
+          ],
+          "after": [
+            {
+              "start_row": 12,
+              "start_column": 32,
+              "end_row": 12,
+              "end_column": 48
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 20,
+              "start_column": 22,
+              "end_row": 20,
+              "end_column": 23
+            }
+          ],
+          "after": [
+            {
+              "start_row": 21,
+              "start_column": 24,
+              "end_row": 21,
+              "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 20,
+              "start_column": 15,
+              "end_row": 20,
+              "end_column": 22
+            }
+          ],
+          "after": [
+            {
+              "start_row": 21,
+              "start_column": 15,
+              "end_row": 21,
+              "end_column": 22
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 25,
+              "start_column": 0,
+              "end_row": 25,
+              "end_column": 42
+            }
+          ],
+          "after": [
+            {
+              "start_row": 27,
+              "start_column": 2,
+              "end_row": 27,
+              "end_column": 44
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 27,
+              "start_column": 0,
+              "end_row": 27,
+              "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 15,
+              "start_column": 25,
+              "end_row": 15,
+              "end_column": 27
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 28,
+              "end_row": 7,
+              "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 3,
+              "start_column": 26,
+              "end_row": 3,
+              "end_column": 36
+            }
+          ],
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 26,
+              "end_row": 4,
+              "end_column": 38
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

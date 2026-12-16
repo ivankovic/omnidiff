@@ -10825,6 +10825,7 @@ fn measured(mismatches: Option<(usize, usize)>, painting_percent: Option<f64>) -
         mismatches,
         painting_percent,
         invariant_violations: 0,
+        invariant_rules: Vec::new(),
     }
 }
 
@@ -10950,6 +10951,103 @@ fn a_clamp_measured_at_zero_becomes_exact_and_drops_only_the_unexamined_note() {
     assert!(
         out.contains("// A note a human wrote."),
         "human prose survives: {out}"
+    );
+}
+
+#[test]
+fn an_unexamined_clamp_follows_the_measurement_up() {
+    let (clamped, _) = rewrite_stub_source(EXACT_STUB, "rust-x", &measured(Some((2, 0)), None));
+    let (out, notes) = rewrite_stub_source(&clamped, "rust-x", &measured(Some((4, 1)), None));
+    assert!(
+        out.contains("assert_matches_human_mapping_within_limit(\"rust-x\", 4, 1)"),
+        "{out}"
+    );
+    assert!(out.contains("Recorded as found, not examined."), "{out}");
+    assert_eq!(notes, vec!["mapping clamp 2/0 -> 4/1, not examined"]);
+}
+
+const INVARIANTS_STUB: &str = "use anyhow::Result;
+
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+
+#[test]
+fn invariants() -> Result<()> {
+    assert_ground_truth_invariants(\"rust-x\")
+}
+";
+
+fn with_violations(rules: &[u8], count: usize) -> SaveMeasurement {
+    SaveMeasurement {
+        invariant_violations: count,
+        invariant_rules: rules.to_vec(),
+        ..measured(None, None)
+    }
+}
+
+#[test]
+fn invariant_counts_follow_the_measurement_and_name_the_rules() {
+    // New violations on the plain call: recorded, with a note naming the rules.
+    let (out, notes) =
+        rewrite_stub_source(INVARIANTS_STUB, "rust-x", &with_violations(&[6, 32], 3));
+    assert!(
+        out.contains(
+            "    // Recorded as found, not examined: invariant(s) 6, 32 (human_solver's V lists \
+             them).\n    assert_ground_truth_invariants_with_known_violations(\"rust-x\", 3)"
+        ),
+        "{out}"
+    );
+    assert!(out.contains("invariants::assert_ground_truth_invariants_with_known_violations;"));
+    assert_eq!(
+        notes,
+        vec!["known invariant violations 0 -> 3, not examined"]
+    );
+
+    // A partial repair lowers the count and renames the rules.
+    let (fewer, notes) = rewrite_stub_source(&out, "rust-x", &with_violations(&[32], 1));
+    assert!(fewer.contains("invariant(s) 32 (human"), "{fewer}");
+    assert!(
+        fewer.contains("_with_known_violations(\"rust-x\", 1)"),
+        "{fewer}"
+    );
+    assert_eq!(notes, vec!["known invariant violations 3 -> 1"]);
+
+    // A full repair goes back to the plain call, its note and import with it.
+    let (clean, notes) = rewrite_stub_source(&fewer, "rust-x", &with_violations(&[], 0));
+    assert_eq!(clean, INVARIANTS_STUB);
+    assert_eq!(
+        notes,
+        vec!["invariants hold now (were 1 known violation(s))"]
+    );
+}
+
+#[test]
+fn a_reviewed_invariant_count_is_only_lowered() {
+    let reviewed = INVARIANTS_STUB
+        .replace(
+            "invariants::assert_ground_truth_invariants;",
+            "invariants::assert_ground_truth_invariants_with_known_violations;",
+        )
+        .replace(
+            "    assert_ground_truth_invariants(\"rust-x\")",
+            "    // Invariant 32: the wrapped block awaits a repaint.\n    \
+             assert_ground_truth_invariants_with_known_violations(\"rust-x\", 2)",
+        );
+    let (out, notes) = rewrite_stub_source(&reviewed, "rust-x", &with_violations(&[6, 32], 3));
+    assert_eq!(
+        out, reviewed,
+        "raising a reviewed count is a decision, not a save"
+    );
+    assert_eq!(notes.len(), 1);
+    assert!(notes[0].contains("invariants() will fail"), "{notes:?}");
+
+    let (out, _) = rewrite_stub_source(&reviewed, "rust-x", &with_violations(&[32], 1));
+    assert!(
+        out.contains("// Invariant 32: the wrapped block"),
+        "prose kept: {out}"
+    );
+    assert!(
+        out.contains("_with_known_violations(\"rust-x\", 1)"),
+        "{out}"
     );
 }
 

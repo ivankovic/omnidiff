@@ -22,11 +22,13 @@ use anyhow::Result;
 fn mapping() -> Result<()> {
     // Eight `import com.unciv.logic.civilization.X` lines collapse into one `.*` import, which no
     // 1:1 matcher can express. `solve_import_path_similarity` pairs the one its token budget
-    // accepts without a rival.
+    // accepts without a rival. `solve_lookalike_siblings` pairs `java.util.UUID` with
+    // `java.util.*` (right), but its own tree edit distance leaves a `.` the `*` import holds
+    // outside its qualified name unpaired (one visible more).
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "kotlin-yairm210-unciv-another-vector2-removal",
         12,
-        9,
+        10,
     )
 }
 

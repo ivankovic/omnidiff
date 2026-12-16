@@ -21,11 +21,8 @@ use anyhow::Result;
 
 #[test]
 fn mapping() -> Result<()> {
-    // One import's named-import list changes, cascading into its punctuation and specifiers.
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
+    test::helper::human_mapping::assert_matches_human_mapping(
         "tsx-excalidraw-excalidraw-move-from-one-struct-to-other",
-        2,
-        2,
     )
 }
 

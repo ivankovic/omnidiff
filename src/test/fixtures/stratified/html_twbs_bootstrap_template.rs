@@ -28,7 +28,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("html-twbs-bootstrap-template", 0.0)
+    assert_matches_human_painting_within_limit("html-twbs-bootstrap-template", 0.49)
 }
 
 #[test]

@@ -263,6 +263,14 @@ pub fn requires_clean_parse(language: Language) -> bool {
     language == Language::SQL || language == Language::Vue
 }
 
+/// Whether a line's indentation is part of the program's meaning: in Python, re-indenting a line
+/// moves it into or out of a block, and in YAML into or out of a mapping or sequence. A change of
+/// indentation there is a change of code, so even the `Minimal` reading shows it. Another
+/// offside-rule language joins here once its paintings read it the same way.
+pub fn indentation_is_syntax(language: Language) -> bool {
+    matches!(language, Language::Python | Language::YAML)
+}
+
 /// The most nodes (root included, anonymous ones too) a side's tree may have and still be diffed
 /// structurally; a bigger tree is dropped and the file diffed as plain text, as if there were no
 /// grammar. Why this value is in the `code` module doc.

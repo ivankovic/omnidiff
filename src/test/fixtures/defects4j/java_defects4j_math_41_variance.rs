@@ -22,11 +22,11 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 
 #[test]
 fn mapping() -> Result<()> {
-    // Recorded as found, not examined.
+    // One identifier the human calls deleted and inserted is renamed (`large_flat_subtree`).
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "java-defects4j-math-41-variance",
-        3,
-        3,
+        2,
+        2,
     )
 }
 

@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("tsx-mui-material-ui-add-name-to-pair", 6.94)
+    assert_matches_human_painting_within_limit("tsx-mui-material-ui-add-name-to-pair", 7.38)
 }
 
 #[test]

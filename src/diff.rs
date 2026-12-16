@@ -64,25 +64,34 @@ pub(crate) mod hash_tree_matching;
 pub mod nodes;
 pub mod picture;
 pub(crate) mod solve_bottom_up_propagation;
+pub(crate) mod solve_consistent_renames;
+pub(crate) mod solve_factory_constructors;
 pub(crate) mod solve_greedy_anchor_blocks;
+pub(crate) mod solve_group_heads;
 pub(crate) mod solve_hash_descent;
 pub(crate) mod solve_heritage_clause_growth;
 pub(crate) mod solve_identical_diagnostic_statements;
+pub(crate) mod solve_kept_separators;
+pub(crate) mod solve_keyed_swaps;
 pub(crate) mod solve_large_flat_subtrees;
 pub(crate) mod solve_leading_siblings;
 pub(crate) mod solve_leaf_neighbour_agreement;
+pub(crate) mod solve_lookalike_siblings;
 pub(crate) mod solve_moved_subtrees;
 pub(crate) mod solve_multi_maps;
 pub(crate) mod solve_mutual_ancestors;
 pub(crate) mod solve_nested_condition_collapse;
 pub(crate) mod solve_orphaned_leaves;
 pub(crate) mod solve_permuted_leaves;
+pub(crate) mod solve_rebracketed_lists;
 pub(crate) mod solve_renamed_twins;
 pub(crate) mod solve_replaced_atoms;
 pub(crate) mod solve_sibling_terminators;
 pub(crate) mod solve_statement_shells;
+pub(crate) mod solve_statement_wrappers;
 pub(crate) mod solve_stray_renames;
 pub(crate) mod solve_stray_terminators;
+pub(crate) mod solve_strayed_copies;
 pub(crate) mod solve_surviving_values;
 pub(crate) mod solve_syntax_aware_matching;
 pub(crate) mod solve_unique_type_matching;
@@ -469,10 +478,19 @@ impl<'code> PendingDiff<'code> {
 
         // Phase 9b: after every pass that can pair a leaf, so no later one re-pairs what it unpairs;
         // before phase 10, which records the delete and insert.
+        // First, so the passes after it re-read the element it re-pairs.
+        solve_lookalike_siblings::solve(&ctx, &mut ast_diff);
+        // Beside look-alike siblings, for elements a token tree spells as a leaf and a group.
+        solve_group_heads::solve(&ctx, &mut ast_diff);
+        // Beside look-alike siblings: both move a pairing back under its paired ancestor.
+        solve_strayed_copies::solve(&ctx, &mut ast_diff);
         solve_stray_renames::solve(&ctx, &mut ast_diff);
         // After stray renames, so only a rename that stayed under its paired parent is re-read
         // as a leaf that changed places.
         solve_permuted_leaves::solve(&ctx, &mut ast_diff);
+        // After permuted leaves, which re-pairs renamed leaves by text; this re-pairs whole keyed
+        // entries that swapped and changed.
+        solve_keyed_swaps::solve(&ctx, &mut ast_diff);
         // After every pass that can pair an import, the fallback above all.
         solve_unrelated_imports::solve(&ctx, &mut ast_diff);
         // Beside stray renames and for the same reason: after every pass that can pair a leaf.
@@ -487,9 +505,19 @@ impl<'code> PendingDiff<'code> {
         solve_replaced_atoms::solve(&ctx, &mut ast_diff);
         // After replaced atoms, which pairs whole values; this pairs what survives inside them.
         solve_surviving_values::solve(&ctx, &mut ast_diff);
+        // After surviving values, which pairs the values around the separator.
+        solve_kept_separators::solve(&ctx, &mut ast_diff);
+        // After surviving values, which pairs the list's items it reads as kept.
+        solve_rebracketed_lists::solve(&ctx, &mut ast_diff);
+        // After every pass that can pair an argument list, which it anchors on.
+        solve_factory_constructors::solve(&ctx, &mut ast_diff);
+        // After every leaf re-pairing, so the renames it reads as evidence are final.
+        solve_consistent_renames::solve(&ctx, &mut ast_diff);
         // After every pass that can pair a leaf, so a statement it reads as removed is gone, and
         // the moved value it takes as evidence is final.
         solve_statement_shells::solve(&ctx, &mut ast_diff);
+        // After every pass that can pair a statement's child, which the wrapper follows.
+        solve_statement_wrappers::solve(&ctx, &mut ast_diff);
 
         // Phase 9c: after every matching pass, so "unpaired" means gone and a twin's parent that
         // a late pass pairs (an `if` that grew an `else`) is not mistaken for a displaced one.
@@ -621,11 +649,17 @@ impl ASTDiff {
 
             let before_node = before_node.unwrap();
             let after_node = after_node.unwrap();
-            // A value replaced in place pairs across kinds on purpose (`FLAG` becoming `0`); the
-            // kind rule guards the tree edit distance's relabelling, not that judgement.
+            // A value replaced in place pairs across kinds on purpose (`FLAG` becoming `0`), as do
+            // a renamed variable's use in a Kotlin string template (`string_content`) and a
+            // factory's receiver and its constructor's type; the kind rule guards the tree edit
+            // distance's relabelling, not those judgements.
             let replaced_atom = matches!(
                 self.mapping[&(*before_id, *after_id)].reason,
-                ASTMappingReason::ReplacedAtom | ASTMappingReason::SurvivingValue
+                ASTMappingReason::ReplacedAtom
+                    | ASTMappingReason::SurvivingValue
+                    | ASTMappingReason::ConsistentRename
+                    | ASTMappingReason::FactoryConstructor
+                    | ASTMappingReason::RebracketedList
             );
             if before_node.kind() != after_node.kind()
                 && !replaced_atom
@@ -976,6 +1010,23 @@ pub enum ASTMappingReason {
     /// A value that kept its text in the same slot while the expression around it was rewritten.
     /// See `solve_surviving_values`.
     SurvivingValue,
+    /// A use of a variable renamed consistently elsewhere, paired with the new name in its
+    /// statement's partner. See `solve_consistent_renames`.
+    ConsistentRename,
+    /// One of two keyed entries that swapped places, re-paired by key. See `solve_keyed_swaps`.
+    KeyedSwap,
+    /// An identical piece moved back under its paired ancestor. See `solve_strayed_copies`.
+    StrayedCopy,
+    /// The separator between two paired siblings. See `solve_kept_separators`.
+    KeptSeparator,
+    /// A factory call's receiver and its replacing constructor's type. See
+    /// `solve_factory_constructors`.
+    FactoryConstructor,
+    /// A rebracketed list's bracket, paired with the other list's. See
+    /// `solve_rebracketed_lists`.
+    RebracketedList,
+    /// A leaf re-paired to follow the group it heads. See `solve_group_heads`.
+    GroupHead,
 }
 
 impl ASTMappingReason {
@@ -1012,6 +1063,13 @@ impl ASTMappingReason {
             ASTMappingReason::PermutedLeaf => "PermutedLeaf",
             ASTMappingReason::ReorderedSequence => "Reordered",
             ASTMappingReason::SurvivingValue => "SurvivingValue",
+            ASTMappingReason::ConsistentRename => "ConsistentRename",
+            ASTMappingReason::KeyedSwap => "KeyedSwap",
+            ASTMappingReason::StrayedCopy => "StrayedCopy",
+            ASTMappingReason::KeptSeparator => "KeptSeparator",
+            ASTMappingReason::FactoryConstructor => "FactoryConstructor",
+            ASTMappingReason::RebracketedList => "RebracketedList",
+            ASTMappingReason::GroupHead => "GroupHead",
         }
     }
 }

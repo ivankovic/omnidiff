@@ -29,8 +29,8 @@ fn mapping() -> Result<()> {
     // old `lpStringToInt64` branch the human maps to both its cached and uncached copies.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "c-redis-redis-good-multi-map-test-case",
-        330,
-        219,
+        307,
+        204,
     )
 }
 

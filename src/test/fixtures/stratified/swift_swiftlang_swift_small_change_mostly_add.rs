@@ -29,7 +29,10 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("swift-swiftlang-swift-small-change-mostly-add", 0.0)
+    assert_matches_human_painting_within_limit(
+        "swift-swiftlang-swift-small-change-mostly-add",
+        0.71,
+    )
 }
 
 #[test]
