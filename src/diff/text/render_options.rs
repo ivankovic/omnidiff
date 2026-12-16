@@ -537,6 +537,19 @@ pub(crate) fn moves_between_painted(
             reach = reach.max(to);
         }
     }
+    // A row's moves from the walk take their partners along too (the opening `"` of
+    // `printf("%s: %d square units\n", ..)`, whose `\n", label, ` the walk moved,
+    // `settings-example-c`).
+    // Only its quotes there: a bracket the walk moved alone has the rest of its construct told
+    // by the walk (`}` of `{u"..."_ustr}`, `cpp-libreoffice-remove-return-value`). 2026-12-16:
+    // corpus flat (-109/+105 bytes), settings examples 2 better.
+    let mut quotes_only = std::collections::HashSet::new();
+    for row in moves.keys() {
+        if !gaps.contains_key(row) && lines.get(*row).is_some_and(|line| line.len() <= widest_row) {
+            gaps.insert(*row, Vec::new());
+            quotes_only.insert(*row);
+        }
+    }
     if gaps.is_empty() {
         return result;
     }
@@ -608,9 +621,18 @@ pub(crate) fn moves_between_painted(
         let partners = row_partners(line);
         let mut extra = Vec::new();
         let walked = moves.get(row).into_iter().flatten();
-        for &(from, to) in columns.iter().chain(walked) {
+        for &(from, to) in columns.iter() {
             for column in from..to {
                 if let Some(&partner) = partners.get(&column) {
+                    extra.push((partner, partner + 1));
+                }
+            }
+        }
+        for &(from, to) in walked {
+            for (column, byte) in line.iter().enumerate().take(to).skip(from) {
+                if let Some(&partner) = partners.get(&column)
+                    && (!quotes_only.contains(row) || matches!(byte, b'"' | b'\'' | b'`'))
+                {
                     extra.push((partner, partner + 1));
                 }
             }

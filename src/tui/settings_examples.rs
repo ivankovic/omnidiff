@@ -71,13 +71,13 @@ macro_rules! example {
 pub const EXAMPLES: &[SettingsExample] = &[
     example!("rust", "rs", Language::Rust, &[]),
     example!("lua", "lua", Language::LUA, WORDS_ALREADY_WHOLE),
-    example!("r", "r", Language::R, WORDS_WHOLE_NO_RESHAPED_MOVES),
+    example!("r", "r", Language::R, WORDS_ALREADY_WHOLE),
     example!("javascript", "js", Language::JavaScript, &[]),
     example!("typescript", "ts", Language::TypeScript, &[]),
     example!("tsx", "tsx", Language::TSX, &[]),
-    example!("bash", "sh", Language::ShellScript, NO_RESHAPED_MOVES),
-    example!("vim", "vim", Language::Vimscript, NO_RESHAPED_MOVES),
-    example!("css", "css", Language::CSS, NO_RESHAPED_MOVES),
+    example!("bash", "sh", Language::ShellScript, &[]),
+    example!("vim", "vim", Language::Vimscript, &[]),
+    example!("css", "css", Language::CSS, &[]),
     example!("html", "html", Language::HTML, MARKUP_NO_EFFECT),
     example!("xml", "xml", Language::XML, MARKUP_NO_EFFECT),
     example!("vue", "vue", Language::Vue, MARKUP_NO_EFFECT),
@@ -107,17 +107,6 @@ const WORDS_ALREADY_WHOLE: &[(usize, &str)] = &[(
     "Every word changed here shares none of its parts with its replacement, so it is \
     painted whole with this setting off as well.",
 )];
-
-/// What an example whose moved code both sides measure alike cannot show.
-const NO_RESHAPED_MOVES: &[(usize, &str)] = &[(
-    5,
-    "Both sides measure every moved piece of this example the same way, so there is no \
-    second, larger account of a move to show.",
-)];
-
-/// Both of the above.
-const WORDS_WHOLE_NO_RESHAPED_MOVES: &[(usize, &str)] =
-    &[WORDS_ALREADY_WHOLE[0], NO_RESHAPED_MOVES[0]];
 
 /// What plain text cannot show. Without a grammar a file is compared line by line and a rewritten
 /// line word by word (`diff::text::plain_text_line_diff_with_options`): words, blanks and the

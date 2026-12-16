@@ -1719,7 +1719,13 @@ impl<'a> RangeWalk<'a> {
                 && self.parents_paired(node, destination_node)
                 && later_rows_read_the_same(&self.source_text, &self.destination_text, &s, &d)
                 && node_first_row_tail_untouched(&self.row_pair(s.start_row, d.start_row), &s, &d));
+        // Under [`RenderOptions::paint_resized_moves`] a node ending its row by its newline is no
+        // multi-row node: `age` in `"age", age` joined onto `return person_new(name, age);`, both
+        // rows index 7, moved on both sides (`settings-example-c`; 2026-12-16: 34 fixtures better,
+        // 18 worse, -241/+144 bytes, 22 settings examples better). Without it the looser reading
+        // stays, which the `Minimal` paintings share, and the move shows on one side at most.
         let shifted_within_its_own_line = s.end_row > s.start_row
+            && (!self.options.paint_resized_moves || s_on_its_row.is_none())
             && (s.start_row == d.start_row || displaced_beside_an_edit_on_its_first_row);
         // Likewise a single-row node slid sideways by an edit beside it on its row (`int x` in
         // `process(int x)` -> `process(const int x)`). A node inside the rewritten part of the row
