@@ -1,0 +1,5 @@
+def notify(active, send):
+    if active:
+        send('start')
+        send('done')
+    return None
