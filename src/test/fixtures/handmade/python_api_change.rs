@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -28,12 +28,10 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     // `Extended` claims the inserted line's indentation, both `(user_id` parameter lists and both
     // URL literals as Move, none of which omnidiff paints: all paint omnidiff does not produce.
-    assert_matches_human_painting_within_limit("python-api-change", 8.91)
+    assert_matches_human_painting_within_limit("python-api-change", 8.38)
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 36, Minimal (awaiting a repaint): the new `try:` at after row 8 opens the block
-    // re-indented under it, its 4 bytes of indentation unpainted.
-    assert_ground_truth_invariants_with_known_violations("python-api-change", 1)
+    assert_ground_truth_invariants("python-api-change")
 }

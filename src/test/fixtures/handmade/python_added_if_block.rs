@@ -18,7 +18,7 @@ use crate::diff;
 use crate::diff::ASTMappingOperation;
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -128,13 +128,10 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("python-added-if-block", 0.86)
+    assert_matches_human_painting_within_limit("python-added-if-block", 0.57)
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    // Awaiting a repaint, both Minimal (Python indentation is syntax): invariant 32, before row 21
-    // -> after row 22 gains 4 bytes, unpainted; invariant 36, the new `if` at after row 21 opens
-    // that block, its 4 bytes of indentation unpainted.
-    assert_ground_truth_invariants_with_known_violations("python-added-if-block", 2)
+    assert_ground_truth_invariants("python-added-if-block")
 }
