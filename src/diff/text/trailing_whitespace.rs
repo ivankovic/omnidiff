@@ -186,6 +186,21 @@ pub(crate) fn merged_by_position(
     ranges: Vec<RangeMatch>,
     extra: Vec<RangeMatch>,
 ) -> Vec<RangeMatch> {
+    merged(ranges, extra, false)
+}
+
+/// [`merged_by_position`], but an indentation run inside a `Move` that began rows above cuts it
+/// too: a moved block whose rows were joined onto one row deletes their indentation
+/// ([`super::new_line_breaks::removed_line_break_indentation`]). Both pieces keep the move's
+/// destination.
+pub(crate) fn merged_cutting_moves(
+    ranges: Vec<RangeMatch>,
+    extra: Vec<RangeMatch>,
+) -> Vec<RangeMatch> {
+    merged(ranges, extra, true)
+}
+
+fn merged(ranges: Vec<RangeMatch>, extra: Vec<RangeMatch>, cut_moves: bool) -> Vec<RangeMatch> {
     if extra.is_empty() {
         return ranges;
     }
@@ -196,7 +211,12 @@ pub(crate) fn merged_by_position(
         .into_iter()
         .filter(|run| {
             !ranges.iter().any(|range| {
+                let cuttable = cut_moves
+                    && range.operation == TextOperation::Move
+                    && range.source.start_row < run.source.start_row
+                    && run.source.start_column == 0;
                 matches!(range.operation, TextOperation::Move | TextOperation::Update)
+                    && !cuttable
                     && overlaps(&range.source, &run.source)
             })
         })

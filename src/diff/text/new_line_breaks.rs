@@ -70,7 +70,12 @@ pub(crate) fn new_line_break_indentation(
 /// after their first token was removed: `hash_map(` / `"name", name,` / `"age", age` / `)` ->
 /// `Person(name, age)` deletes `"name",` and `"age",` and joins what is left, and the `Extended`
 /// painting deletes those two rows' indentation with them (`settings-example-rust`). A row whose
-/// first token is kept (the `)`) keeps its indentation unpainted, as above.
+/// first token is kept (the `)`) keeps its indentation unpainted, as above, unless it continues
+/// a join: a row deleted whole is skipped, so the row below it joins the row above it, and a row
+/// joined onto a joined row follows it (`linear-gradient(` / `to bottom,` / `#ffffff,` /
+/// `#f4f6f8` -> `linear-gradient(#ffffff, #f4f6f8)`, `settings-example-css`; 2026-12-16: 2
+/// settings examples better, 2 corpus fixtures +18 bytes). A closing bracket after deleted rows
+/// stays (`ruby-homebrew-brew-function-callsite-argument-change`).
 pub(crate) fn removed_line_break_indentation(
     before: &Code,
     after: &Code,
@@ -148,6 +153,11 @@ impl Side<'_> {
         let mut ranges = Vec::new();
         let mut row_start = 0;
         let mut previous_end: Option<usize> = None;
+        // Whether the row above was joined itself, or was a row deleted whole: the rows a removed
+        // line break joined follow it (`background: linear-gradient(` / `to bottom,` /
+        // `#ffffff,` / `#f4f6f8` / `);` -> one row, `settings-example-css`).
+        let mut joining = false;
+        let mut after_deleted = false;
         for (row, raw_line) in self.code.contents.split('\n').enumerate() {
             let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
             let indentation = line.len() - line.trim_start_matches([' ', '\t']).len();
@@ -156,8 +166,20 @@ impl Side<'_> {
             row_start += raw_line.len() + 1;
             if line.trim().is_empty() {
                 previous_end = None;
+                joining = false;
+                after_deleted = false;
                 continue;
             }
+            if previous_end.is_some()
+                && partners.by_first_byte.get(&first) == Some(&0)
+                && partners.by_last_byte.get(&(visible_end - 1)) == Some(&0)
+            {
+                // Deleted whole: the row below joins the row above it, if anything.
+                after_deleted = true;
+                continue;
+            }
+            let was_joining = std::mem::replace(&mut joining, false);
+            let was_after_deleted = std::mem::replace(&mut after_deleted, false);
             let Some(above) = previous_end.replace(visible_end) else {
                 continue;
             };
@@ -167,7 +189,13 @@ impl Side<'_> {
                 line.trim_start().as_bytes().first(),
                 Some(b')' | b']' | b'}')
             );
-            if indentation == 0 || (partners.by_first_byte.get(&first) != Some(&0) && !closing) {
+            // A closing bracket after deleted rows closes what they held, in place
+            // (`ruby-homebrew-brew-function-callsite-argument-change`'s `)`).
+            let was_joining = was_joining || (was_after_deleted && !closing);
+            if indentation == 0
+                || (closing && was_after_deleted)
+                || (partners.by_first_byte.get(&first) != Some(&0) && !closing && !was_joining)
+            {
                 continue;
             }
             let Some(head) = (first..visible_end).find_map(|byte| {
@@ -180,12 +208,24 @@ impl Side<'_> {
             else {
                 continue;
             };
-            if tail <= head && !self.other.contents.as_bytes()[tail..head].contains(&b'\n') {
-                ranges.push(RangeMatch {
-                    source: TextRange::new(row, 0, row, indentation),
-                    destination: TextRange::zero(),
-                    operation: operation.clone(),
-                });
+            let other = self.other.contents.as_bytes();
+            if tail <= head && !other[tail..head].contains(&b'\n') {
+                // The blank the joined row still has in front of it stays with it (`, 20` keeps
+                // one space of `        20`'s indentation, `settings-example-yaml`).
+                let kept = other[tail..head]
+                    .iter()
+                    .rev()
+                    .take_while(|byte| matches!(byte, b' ' | b'\t'))
+                    .count()
+                    .min(indentation);
+                if kept < indentation {
+                    ranges.push(RangeMatch {
+                        source: TextRange::new(row, 0, row, indentation - kept),
+                        destination: TextRange::zero(),
+                        operation: operation.clone(),
+                    });
+                }
+                joining = true;
             }
         }
         ranges

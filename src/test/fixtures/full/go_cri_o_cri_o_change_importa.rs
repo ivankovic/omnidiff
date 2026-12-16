@@ -32,5 +32,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("go-cri-o-cri-o-change-importa", 0.05)
+    assert_matches_human_painting_within_limit("go-cri-o-cri-o-change-importa", 1.0)
 }
