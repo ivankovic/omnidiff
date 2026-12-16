@@ -646,7 +646,7 @@ go-prometheus-single-comment-change,minimal,2341,0,0,0,2,0
 go-stackexchange-blackbox-add-comment,single,423,0,0,0,1,0
 go-user-slices-library,extended,56518,0,0,0,2,0
 go-user-slices-library,minimal,56518,36,36,0,2,0
-html-abs-lang-abs-version-update-in-string,extended,30639,7287,7287,0,2,0
+html-abs-lang-abs-version-update-in-string,extended,30639,7274,7274,0,2,0
 html-abs-lang-abs-version-update-in-string,minimal,30639,4,4,0,2,0
 html-apache-echarts-actual-structure-change,extended,41773,761,570,193,2,0
 html-apache-echarts-actual-structure-change,minimal,41773,260,44,216,2,0
@@ -718,7 +718,7 @@ html-oauth-xx-oauth-ruby-version-and-timestamp-update,minimal,32134,11,11,0,2,0
 html-pandas-dev-pandas-release-banner-update,minimal,311,28,28,0,1,0
 html-prettier-prettier-not-pure-html-includes-yaml-as-well,extended,181,75,75,0,2,0
 html-prettier-prettier-not-pure-html-includes-yaml-as-well,minimal,181,71,71,0,2,0
-html-scrapy-scrapy-update-copyright-notice,extended,22096,32,32,0,2,0
+html-scrapy-scrapy-update-copyright-notice,extended,22096,24,24,0,2,0
 html-scrapy-scrapy-update-copyright-notice,minimal,22096,0,0,0,2,0
 html-tcltk-thread-one-multiline-value-changed,single,31259,0,0,0,1,0
 html-twbs-bootstrap-add-the-same-attribute-in-many-places,extended,41437,0,0,0,2,0
@@ -1698,7 +1698,7 @@ javascript-typescript-interesting-small-edit-refactor,extended,408,7,4,5,2,0
 javascript-typescript-interesting-small-edit-refactor,minimal,408,39,34,5,2,0
 javascript-typescript-use-strict-2,single,1645,0,0,0,1,0
 javascript-typescript-very-interesting-brokn-code,single,531,0,0,0,1,0
-javascript-usebruno-bruno-add-class-to-classname-attribute,extended,16062,77,112,35,2,0
+javascript-usebruno-bruno-add-class-to-classname-attribute,extended,16062,108,112,4,2,0
 javascript-usebruno-bruno-add-class-to-classname-attribute,minimal,16062,0,0,0,2,0
 javascript-usebruno-bruno-style-change,single,1192,0,127,127,1,0
 javascript-vercel-next-add-doccomment,single,526,0,0,0,1,0
@@ -2395,7 +2395,7 @@ settings-example-css,extended,1122,2,40,38,2,0
 settings-example-css,minimal,1122,2,20,18,2,0
 settings-example-go,extended,1418,57,57,0,2,0
 settings-example-go,minimal,1418,0,0,0,2,0
-settings-example-html,extended,1351,23,23,0,2,0
+settings-example-html,extended,1351,15,15,0,2,0
 settings-example-html,minimal,1351,0,0,0,2,0
 settings-example-java,extended,2144,15,5,10,2,0
 settings-example-java,minimal,2144,22,12,10,2,0
@@ -2409,9 +2409,9 @@ settings-example-lua,extended,1572,9,9,0,2,0
 settings-example-lua,minimal,1572,14,14,0,2,0
 settings-example-perl,extended,1641,24,17,7,2,0
 settings-example-perl,minimal,1641,7,0,7,2,0
-settings-example-php,extended,1609,27,27,0,2,0
+settings-example-php,extended,1609,11,11,0,2,0
 settings-example-php,minimal,1609,0,0,0,2,0
-settings-example-python,extended,1929,20,16,8,2,0
+settings-example-python,extended,1929,20,14,8,2,0
 settings-example-python,minimal,1929,8,2,6,2,0
 settings-example-r,extended,1241,33,33,0,2,0
 settings-example-r,minimal,1241,0,0,0,2,0
@@ -2431,9 +2431,9 @@ settings-example-typescript,extended,2031,17,6,13,2,0
 settings-example-typescript,minimal,2031,7,0,7,2,0
 settings-example-vim,extended,1657,32,32,0,2,0
 settings-example-vim,minimal,1657,5,5,0,2,0
-settings-example-vue,extended,1023,25,25,0,2,0
+settings-example-vue,extended,1023,17,17,0,2,0
 settings-example-vue,minimal,1023,11,11,0,2,0
-settings-example-xml,extended,1449,24,20,4,2,0
+settings-example-xml,extended,1449,20,16,4,2,0
 settings-example-xml,minimal,1449,0,0,0,2,0
 settings-example-yaml,extended,1134,15,15,0,2,0
 settings-example-yaml,minimal,1134,3,3,0,2,0

@@ -628,12 +628,45 @@ pub(crate) fn moves_between_painted(
                 }
             }
         }
+        // The quoted stretches of the row: an interpolation's braces in one (`"{$this->title()}"`,
+        // `settings-example-php`) take each other along as its quotes do.
+        let quoted = |column: usize| {
+            partners.iter().any(|(&open, &close)| {
+                open < column
+                    && column < close
+                    && matches!(line[open], b'"' | b'\'' | b'`')
+                    && line[close] == line[open]
+            })
+        };
         for &(from, to) in walked {
             for (column, byte) in line.iter().enumerate().take(to).skip(from) {
                 if let Some(&partner) = partners.get(&column)
-                    && (!quotes_only.contains(row) || matches!(byte, b'"' | b'\'' | b'`'))
+                    && (!quotes_only.contains(row)
+                        || matches!(byte, b'"' | b'\'' | b'`')
+                        // A tag's brackets, which `row_partners` pairs only around a name
+                        // (`<author>` -> `<authorName>`, `settings-example-xml`).
+                        || matches!(byte, b'<' | b'>')
+                        || (quoted(column) && quoted(partner)))
                 {
                     extra.push(partner_piece(line, partner));
+                }
+            }
+        }
+        // A tag moved takes its closing tag on the row along, and that one its own brackets:
+        // `<p class="tagline">` moved moves `</p>` (`settings-example-html`).
+        {
+            let tags = tag_pairs(line);
+            let mut queue: Vec<(usize, usize)> = columns.iter().chain(&extra).copied().collect();
+            let mut seen: std::collections::HashSet<usize> = std::collections::HashSet::new();
+            while let Some((from, to)) = queue.pop() {
+                for column in from..to {
+                    if !seen.insert(column) {
+                        continue;
+                    }
+                    if let Some(&(close_from, close_to)) = tags.get(&column) {
+                        extra.push((close_from, close_to));
+                        queue.push((close_from, close_to));
+                    }
                 }
             }
         }
@@ -696,6 +729,50 @@ fn partner_piece(line: &[u8], column: usize) -> (usize, usize) {
         && ((line[column] == b'{' && matches!(line[column - 1], b'$' | b'#'))
             || (line[column] == b'(' && line[column - 1] == b'\\'));
     (column - usize::from(sigil), column + 1)
+}
+
+/// Each opening tag's `<` on the row, mapped to its closing tag's whole span on the same row
+/// (`<p class="x">..</p>`: the `<` of `<p` to `</p>`). A self-closing tag has none.
+fn tag_pairs(line: &[u8]) -> std::collections::HashMap<usize, (usize, usize)> {
+    let mut pairs = std::collections::HashMap::new();
+    let mut open: Vec<(&[u8], usize)> = Vec::new();
+    let mut column = 0;
+    while column < line.len() {
+        if line[column] != b'<' {
+            column += 1;
+            continue;
+        }
+        let closing = line.get(column + 1) == Some(&b'/');
+        let name_start = column + 1 + usize::from(closing);
+        let mut name_end = name_start;
+        while name_end < line.len()
+            && (line[name_end].is_ascii_alphanumeric()
+                || matches!(line[name_end], b'-' | b':' | b'_'))
+        {
+            name_end += 1;
+        }
+        let Some(end) = line[name_end..]
+            .iter()
+            .position(|&b| b == b'>')
+            .map(|p| name_end + p)
+        else {
+            break;
+        };
+        let name = &line[name_start..name_end];
+        if !name.is_empty() {
+            if closing {
+                if let Some(at) = open.iter().rposition(|&(n, _)| n == name) {
+                    let (_, open_at) = open.remove(at);
+                    open.truncate(at);
+                    pairs.insert(open_at, (column, end + 1));
+                }
+            } else if line[end - 1] != b'/' {
+                open.push((name, column));
+            }
+        }
+        column = end + 1;
+    }
+    pairs
 }
 
 fn row_partners(line: &[u8]) -> std::collections::HashMap<usize, usize> {
