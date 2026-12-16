@@ -822,6 +822,34 @@ pub(crate) fn content_edit_segments(before: &str, after: &str) -> Option<Vec<Edi
         })
         .map(|segment| segment.before.len())
         .sum();
+    // A word that only gained or lost letters at one end keeps the rest (`total` -> `totalArea`
+    // in Kotlin's `$total square units`, whose grammar leaves `total square units` one text,
+    // `settings-example-kotlin`).
+    let grown: usize = segments
+        .iter()
+        .filter(|segment| !segment.kept)
+        .map(|segment| {
+            let (old, new) = (
+                &before[segment.before.clone()],
+                &after[segment.after.clone()],
+            );
+            let (short, long) = if old.len() <= new.len() {
+                (old, new)
+            } else {
+                (new, old)
+            };
+            if !short.is_empty()
+                && tokens(old).len() == 1
+                && tokens(new).len() == 1
+                && (long.starts_with(short) || long.ends_with(short))
+            {
+                short.len()
+            } else {
+                0
+            }
+        })
+        .sum();
+    let kept = kept + grown;
     (edits >= 2 && kept * 2 >= before.len().max(after.len())).then(|| {
         segments
             .into_iter()

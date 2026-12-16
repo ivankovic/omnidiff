@@ -78,8 +78,8 @@ c-nginx-nginx-enclose-function-call-in-if-return-value-check,extended,264001,4,4
 c-nginx-nginx-enclose-function-call-in-if-return-value-check,minimal,264001,64,64,0,2,0
 c-ollama-ollama-change-imports,single,1450,0,0,0,1,0
 c-ondsel-development-ondselsolver-add-include,single,8829,0,0,0,1,0
-c-openssl-openssl-a-few-changes,extended,25418,485,138,347,2,0
-c-openssl-openssl-a-few-changes,minimal,25418,227,0,227,2,0
+c-openssl-openssl-a-few-changes,extended,25418,138,138,0,2,0
+c-openssl-openssl-a-few-changes,minimal,25418,0,0,0,2,0
 c-openssl-openssl-add-import,single,2078,0,0,0,1,0
 c-openssl-openssl-add-two-clang-comments,single,163,0,0,0,1,0
 c-openssl-openssl-big-multi-map-change,extended,74869,1009,230,954,2,1
@@ -2119,7 +2119,7 @@ r-mtytel-helm-dummy-file,extended,418,0,0,0,2,0
 r-mtytel-helm-dummy-file,minimal,418,0,0,0,2,0
 ruby-homebrew-add-or-expression,extended,22101,1,1,0,2,0
 ruby-homebrew-add-or-expression,minimal,22101,0,0,0,2,0
-ruby-homebrew-brew-actual-logic-change,extended,51109,147,58,97,2,0
+ruby-homebrew-brew-actual-logic-change,extended,51109,147,12,143,2,0
 ruby-homebrew-brew-actual-logic-change,minimal,51109,182,119,69,2,0
 ruby-homebrew-brew-add-extends,extended,13189,0,0,0,2,0
 ruby-homebrew-brew-add-extends,minimal,13189,0,0,0,2,0
@@ -2399,14 +2399,14 @@ settings-example-html,extended,1351,23,23,0,2,0
 settings-example-html,minimal,1351,0,0,0,2,0
 settings-example-java,extended,2144,15,5,10,2,0
 settings-example-java,minimal,2144,22,12,10,2,0
-settings-example-javascript,extended,1622,13,6,11,2,0
+settings-example-javascript,extended,1622,13,4,11,2,0
 settings-example-javascript,minimal,1622,7,0,7,2,0
 settings-example-json,extended,1068,1,1,0,2,0
 settings-example-json,minimal,1068,2,2,0,2,0
-settings-example-kotlin,extended,1382,17,17,0,2,0
-settings-example-kotlin,minimal,1382,23,23,0,2,0
-settings-example-lua,extended,1572,67,9,60,2,0
-settings-example-lua,minimal,1572,73,14,59,2,0
+settings-example-kotlin,extended,1382,1,1,0,2,0
+settings-example-kotlin,minimal,1382,4,4,0,2,0
+settings-example-lua,extended,1572,9,9,0,2,0
+settings-example-lua,minimal,1572,14,14,0,2,0
 settings-example-perl,extended,1641,24,17,7,2,0
 settings-example-perl,minimal,1641,7,0,7,2,0
 settings-example-php,extended,1609,27,27,0,2,0
@@ -2415,7 +2415,7 @@ settings-example-python,extended,1929,20,16,8,2,0
 settings-example-python,minimal,1929,8,2,6,2,0
 settings-example-r,extended,1241,73,33,44,2,0
 settings-example-r,minimal,1241,47,0,47,2,0
-settings-example-ruby,extended,1449,54,44,10,2,0
+settings-example-ruby,extended,1449,56,46,10,2,0
 settings-example-ruby,minimal,1449,11,0,11,2,0
 settings-example-rust,extended,1816,1,1,0,2,0
 settings-example-rust,minimal,1816,0,0,0,2,0
@@ -2427,7 +2427,7 @@ settings-example-swift,extended,1871,66,40,56,2,0
 settings-example-swift,minimal,1871,65,40,55,2,0
 settings-example-tsx,extended,2030,9,6,5,2,0
 settings-example-tsx,minimal,2030,5,0,5,2,0
-settings-example-typescript,extended,2031,41,8,37,2,0
+settings-example-typescript,extended,2031,41,6,37,2,0
 settings-example-typescript,minimal,2031,34,0,34,2,0
 settings-example-vim,extended,1657,43,43,0,2,0
 settings-example-vim,minimal,1657,5,5,0,2,0

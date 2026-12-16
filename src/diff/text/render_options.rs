@@ -624,7 +624,7 @@ pub(crate) fn moves_between_painted(
         for &(from, to) in columns.iter() {
             for column in from..to {
                 if let Some(&partner) = partners.get(&column) {
-                    extra.push((partner, partner + 1));
+                    extra.push(partner_piece(line, partner));
                 }
             }
         }
@@ -633,7 +633,7 @@ pub(crate) fn moves_between_painted(
                 if let Some(&partner) = partners.get(&column)
                     && (!quotes_only.contains(row) || matches!(byte, b'"' | b'\'' | b'`'))
                 {
-                    extra.push((partner, partner + 1));
+                    extra.push(partner_piece(line, partner));
                 }
             }
         }
@@ -688,6 +688,14 @@ fn within_one_construct(
 
 /// Each bracket and quote of a row with the column of its partner, both ways: brackets nest,
 /// inside strings too (`"{label}"`), and a quote pairs with the next of its kind. A backslash escapes the byte after it.
+/// The piece a partner at `column` paints: the byte, and the `$` or `#` in front of an
+/// interpolation's `{` (`${total}` and `#{total}` open with one token,
+/// `settings-example-javascript`).
+fn partner_piece(line: &[u8], column: usize) -> (usize, usize) {
+    let sigil = line[column] == b'{' && column > 0 && matches!(line[column - 1], b'$' | b'#');
+    (column - usize::from(sigil), column + 1)
+}
+
 fn row_partners(line: &[u8]) -> std::collections::HashMap<usize, usize> {
     let mut partners = std::collections::HashMap::new();
     let mut open: Vec<(u8, usize)> = Vec::new();
