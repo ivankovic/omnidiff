@@ -93,7 +93,8 @@
 //! 28. [`removed_nodes_are_not_made_of_kept_ones`] - a node the mapping deletes or inserts is not
 //!     made of exactly the children of one node of its own kind on the other side.
 //! 29. [`whitespace_only_changes_split_by_preset`] - when the two files differ only in whitespace,
-//!     `Minimal` paints nothing and `Extended` paints the whitespace that changed.
+//!     `Minimal` paints nothing and `Extended` paints the whitespace that changed; not where
+//!     indentation is syntax and a line changed block, which is an edit.
 //! 30. [`spaces_before_edits_follow_their_count`] - in an `Extended` painting, the space before an
 //!     edit inside a line goes with the edit exactly when the edit changed how many spaces are
 //!     there - with the edit's own label, or as the addition/removal the space itself is
@@ -4378,12 +4379,25 @@ fn extended_whitespace_shortfalls(
 /// A lone painting answers for both presets and cannot be empty and painted at once, so it is one
 /// violation: the fixture needs a `Minimal` and an `Extended` painting. Unless nothing changed that
 /// a painting could show, in which case an empty lone painting passes.
+///
+/// Not where indentation is syntax ([`crate::code::language::indentation_is_syntax`]) and a line
+/// changed block ([`syntax_indentation`]): `send('done')` dedented out of an `if` reads the same
+/// without whitespace but does something else (`python-dedent-out-of-if-block`, issue #147), and
+/// `Minimal` paints it. A Python file re-indented with every block kept is still held to this.
 fn whitespace_only_changes_split_by_preset(
     mapping: &super::HumanMapping,
     before: &Code,
     after: &Code,
 ) -> Result<Vec<GroundTruthViolation>> {
     if mapping.text_mappings.is_empty() || !is_whitespace_only_change(before, after) {
+        return Ok(Vec::new());
+    }
+    // Where indentation is syntax, a line that changed block changed the code: the whitespace is
+    // the edit, which invariants 32 and 36 judge, and `Minimal` paints it.
+    if crate::code::language::indentation_is_syntax(before.metadata.language.unwrap_or_default())
+        && syntax_indentation(Some(mapping), before, after)
+            .is_some_and(|claimed| claimed.reindented.iter().any(|rows| !rows.is_empty()))
+    {
         return Ok(Vec::new());
     }
     let contents = [before.contents.as_str(), after.contents.as_str()];
@@ -9235,6 +9249,45 @@ mod tests {
         let text = |source: &str| Code::from_string(source, &Language::Unknown);
         assert!(is_whitespace_only_change(&text("a  b\n"), &text("a b\n")));
         assert!(!is_whitespace_only_change(&text("a b\n"), &text("ab\n")));
+    }
+
+    /// Issue #147: `send('done')` dedented out of the `if` reads the same without whitespace but
+    /// changed block, so `Minimal` paints its lost indentation and invariant 29 does not object.
+    #[test]
+    fn a_python_dedent_out_of_a_block_is_not_a_whitespace_only_change_for_29() {
+        let before = python(
+            "def f(a, send):\n    if a:\n        send(1)\n        send(2)\n    return None\n",
+        );
+        let after =
+            python("def f(a, send):\n    if a:\n        send(1)\n    send(2)\n    return None\n");
+        let lost = HumanTextEntry {
+            operation: HumanTextOperation::Delete,
+            before: vec![span(3, 0, 3, 4)],
+            after: Vec::new(),
+        };
+        let mapping = painted(vec![
+            ("Minimal", vec![lost.clone()]),
+            ("Extended", vec![lost]),
+        ]);
+        assert!(violations_of(29, &mapping, &before, &after).is_empty());
+    }
+
+    /// A Python file re-indented with every block kept is still whitespace only: `Minimal` paints
+    /// nothing.
+    #[test]
+    fn a_python_file_reindented_whole_is_still_held_to_29() {
+        let before = python("def f(x):\n  if x:\n    return 1\n  return 2\n");
+        let after = python("def f(x):\n    if x:\n        return 1\n    return 2\n");
+        let claimed = HumanTextEntry {
+            operation: HumanTextOperation::Insert,
+            before: Vec::new(),
+            after: vec![span(1, 0, 1, 2)],
+        };
+        let mapping = painted(vec![
+            ("Minimal", vec![claimed.clone()]),
+            ("Extended", vec![claimed]),
+        ]);
+        assert!(!violations_of(29, &mapping, &before, &after).is_empty());
     }
 
     #[test]
