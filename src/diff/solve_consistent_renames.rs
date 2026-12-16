@@ -95,9 +95,17 @@ fn is_definition(meta: &ASTMetadata, id: usize) -> bool {
             current = parent_id;
             continue;
         }
-        return ["declarator", "declaration", "assignment", "parameter"]
-            .iter()
-            .any(|kind| parent.kind.contains(kind));
+        // R assigns with a `binary_operator`: `largest <- max(..)` (`settings-example-r`).
+        let r_assignment = parent.kind == "binary_operator"
+            && parent.children.iter().any(|c| {
+                meta.node_info
+                    .get(c)
+                    .is_some_and(|info| matches!(info.text.as_str(), "<-" | "<<-"))
+            });
+        return r_assignment
+            || ["declarator", "declaration", "assignment", "parameter"]
+                .iter()
+                .any(|kind| parent.kind.contains(kind));
     }
     false
 }

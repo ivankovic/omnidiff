@@ -180,7 +180,7 @@ cpp-godotengine-godot-two-imports-added,single,16115,0,0,0,1,0
 cpp-jpnurmi-znc-playback-adding-new-feature,extended,19037,0,0,0,2,0
 cpp-jpnurmi-znc-playback-adding-new-feature,minimal,19037,0,0,0,2,0
 cpp-ladybird-refactor-variables-if-changes,extended,57923,1042,68,990,2,1
-cpp-ladybird-refactor-variables-if-changes,minimal,57923,1025,482,885,2,1
+cpp-ladybird-refactor-variables-if-changes,minimal,57923,983,482,843,2,1
 cpp-ladybirdbrowser-ladybird-add-real-logic,extended,3027,0,0,0,2,0
 cpp-ladybirdbrowser-ladybird-add-real-logic,minimal,3027,0,0,0,2,0
 cpp-ladybirdbrowser-ladybird-add-static-to-identifier-name,extended,125250,0,0,0,2,0
@@ -569,7 +569,7 @@ go-gin-gonic-gin-whitespace-in-comment,minimal,1455,0,0,0,2,0
 go-gohugoio-hugo-add-and-upadate-list-items,extended,1624,0,0,0,2,0
 go-gohugoio-hugo-add-and-upadate-list-items,minimal,1624,0,0,0,2,0
 go-gohugoio-hugo-big-change,extended,19378,373,245,295,2,0
-go-gohugoio-hugo-big-change,minimal,19378,1267,819,629,2,0
+go-gohugoio-hugo-big-change,minimal,19378,1207,819,569,2,0
 go-gohugoio-hugo-complex,extended,26713,288,17,288,2,0
 go-gohugoio-hugo-complex,minimal,26713,286,3,287,2,0
 go-gohugoio-hugo-for-loop-change,extended,11166,4,4,0,2,0
@@ -648,8 +648,8 @@ go-user-slices-library,extended,56518,0,0,0,2,0
 go-user-slices-library,minimal,56518,36,36,0,2,0
 html-abs-lang-abs-version-update-in-string,extended,30639,7287,7287,0,2,0
 html-abs-lang-abs-version-update-in-string,minimal,30639,4,4,0,2,0
-html-apache-echarts-actual-structure-change,extended,41773,932,570,364,2,0
-html-apache-echarts-actual-structure-change,minimal,41773,302,44,258,2,0
+html-apache-echarts-actual-structure-change,extended,41773,761,570,193,2,0
+html-apache-echarts-actual-structure-change,minimal,41773,260,44,216,2,0
 html-apache-echarts-delete-one-script-tag,extended,35023,0,0,0,2,0
 html-apache-echarts-delete-one-script-tag,minimal,35023,0,0,0,2,0
 html-apache-echarts-raw-text-contains-code,extended,8165,1970,1970,0,2,0
@@ -1417,7 +1417,7 @@ java-defects4j-lang-14-stringutils,minimal,533801,0,0,0,2,0
 java-defects4j-lang-16-numberutils,extended,95439,0,0,0,2,0
 java-defects4j-lang-16-numberutils,minimal,95439,0,0,0,2,0
 java-defects4j-lang-17-charsequencetranslator,extended,10076,287,287,0,2,0
-java-defects4j-lang-17-charsequencetranslator,minimal,10076,12,0,12,2,0
+java-defects4j-lang-17-charsequencetranslator,minimal,10076,0,0,0,2,0
 java-defects4j-lang-19-numericentityunescaper,extended,6139,177,77,100,2,0
 java-defects4j-lang-19-numericentityunescaper,minimal,6139,142,2,140,2,0
 java-defects4j-lang-21-dateutils,extended,158606,22,22,0,2,0
@@ -1827,7 +1827,7 @@ kotlin-nextcloud-android-add-param,single,1662,0,0,0,1,0
 kotlin-nextcloud-android-add-param-to-class,extended,903,0,0,0,2,0
 kotlin-nextcloud-android-add-param-to-class,minimal,903,0,0,0,2,0
 kotlin-nextcloud-android-ast-has-more-invisible-changes-than-text,single,23544,8,0,8,1,0
-kotlin-nextcloud-android-delete-one-condition,extended,245396,72,72,0,2,0
+kotlin-nextcloud-android-delete-one-condition,extended,245396,88,72,16,2,0
 kotlin-nextcloud-android-delete-one-condition,minimal,245396,0,0,0,2,0
 kotlin-nextcloud-android-different-function,extended,1392,0,0,0,2,0
 kotlin-nextcloud-android-different-function,minimal,1392,0,0,0,2,0
@@ -2262,7 +2262,7 @@ rust-rustdesk-add-item,extended,65126,0,0,0,2,0
 rust-rustdesk-add-item,minimal,65126,0,0,0,2,0
 rust-rustdesk-add-one-slice-element,extended,77859,0,0,0,2,0
 rust-rustdesk-add-one-slice-element,minimal,77859,0,0,0,2,0
-rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file,extended,217627,1699,352,1356,2,0
+rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file,extended,217627,1633,352,1422,2,0
 rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file,minimal,217627,323,321,62,2,0
 rust-rustdesk-rustdesk-add-one-token,extended,116912,0,0,0,2,0
 rust-rustdesk-rustdesk-add-one-token,minimal,116912,0,0,0,2,0
@@ -2336,8 +2336,8 @@ rust-zed-git-panel-settings,extended,5442,0,0,0,2,0
 rust-zed-git-panel-settings,minimal,5442,0,0,0,2,0
 rust-zed-industries-zed-a-lot-of-removed,extended,4463,144,140,4,2,0
 rust-zed-industries-zed-a-lot-of-removed,minimal,4463,64,64,4,2,0
-rust-zed-industries-zed-add-and-one-small-delete,extended,110816,307,307,4,2,1
-rust-zed-industries-zed-add-and-one-small-delete,minimal,110816,6,0,6,2,1
+rust-zed-industries-zed-add-and-one-small-delete,extended,110816,307,307,0,2,1
+rust-zed-industries-zed-add-and-one-small-delete,minimal,110816,2,0,2,2,1
 rust-zed-industries-zed-add-argument,extended,440022,33,33,0,2,0
 rust-zed-industries-zed-add-argument,minimal,440022,0,0,0,2,0
 rust-zed-industries-zed-add-mod,single,228,0,0,0,1,0
@@ -2368,8 +2368,8 @@ scala-com-lihaoyi-mill-add-one-argument,minimal,1836,0,0,0,2,0
 scala-com-lihaoyi-mill-assert-format-string-change,extended,5891,23,23,0,2,0
 scala-com-lihaoyi-mill-assert-format-string-change,minimal,5891,21,21,0,2,0
 scala-com-lihaoyi-mill-expand-import-path,single,18075,0,0,0,1,0
-scala-com-lihaoyi-mill-small-change,extended,8737,35,0,35,2,0
-scala-com-lihaoyi-mill-small-change,minimal,8737,34,12,34,2,0
+scala-com-lihaoyi-mill-small-change,extended,8737,23,0,23,2,0
+scala-com-lihaoyi-mill-small-change,minimal,8737,33,12,21,2,0
 scala-com-lihaoyi-mill-small-refactoring,extended,4728,4,10,10,2,0
 scala-com-lihaoyi-mill-small-refactoring,minimal,4728,2,2,4,2,0
 scala-com-lihaoyi-mill-split-import,single,40692,113,53,86,1,0
@@ -2413,10 +2413,10 @@ settings-example-php,extended,1609,27,27,0,2,0
 settings-example-php,minimal,1609,0,0,0,2,0
 settings-example-python,extended,1929,20,16,8,2,0
 settings-example-python,minimal,1929,8,2,6,2,0
-settings-example-r,extended,1241,73,33,44,2,0
-settings-example-r,minimal,1241,47,0,47,2,0
-settings-example-ruby,extended,1449,56,46,10,2,0
-settings-example-ruby,minimal,1449,11,0,11,2,0
+settings-example-r,extended,1241,33,33,0,2,0
+settings-example-r,minimal,1241,0,0,0,2,0
+settings-example-ruby,extended,1449,46,46,0,2,0
+settings-example-ruby,minimal,1449,0,0,0,2,0
 settings-example-rust,extended,1816,1,1,0,2,0
 settings-example-rust,minimal,1816,0,0,0,2,0
 settings-example-scala,extended,1428,26,1,25,2,0
@@ -2427,8 +2427,8 @@ settings-example-swift,extended,1871,66,40,56,2,0
 settings-example-swift,minimal,1871,65,40,55,2,0
 settings-example-tsx,extended,2030,9,6,5,2,0
 settings-example-tsx,minimal,2030,5,0,5,2,0
-settings-example-typescript,extended,2031,41,6,37,2,0
-settings-example-typescript,minimal,2031,34,0,34,2,0
+settings-example-typescript,extended,2031,17,6,13,2,0
+settings-example-typescript,minimal,2031,7,0,7,2,0
 settings-example-vim,extended,1657,43,43,0,2,0
 settings-example-vim,minimal,1657,5,5,0,2,0
 settings-example-vue,extended,1023,25,25,0,2,0

@@ -113,7 +113,13 @@ pub(crate) fn enclosing_statement(meta: &ASTMetadata, id: usize) -> Option<usize
         {
             return Some(current);
         }
-        current = *meta.node_to_parent.get(&current)?;
+        let parent = *meta.node_to_parent.get(&current)?;
+        // A top-level expression is a statement of its own where the grammar has no statement
+        // node: R's `print(largest)` (`settings-example-r`).
+        if !meta.node_to_parent.contains_key(&parent) {
+            return Some(current);
+        }
+        current = parent;
     }
 }
 
@@ -206,6 +212,78 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
         }
     }
     pair_orphans_within_statements(before, after, diff);
+    keep_values_of_dropped_names(before, after, diff);
+}
+
+/// An argument that drops its name keeps its value: `name = name` becoming the positional `name`
+/// (`record(name = name, count = count)` -> `item(name, count)`, `settings-example-r`) costs the
+/// tree edit distance the same whether the name or the value survives, and sibling order picks
+/// the name; a reader sees `name = ` removed. Likewise one that gains a name keeps its value.
+/// Only when the value has the name's text, so either reading keeps the same token, and the lone
+/// child is paired with the name.
+fn keep_values_of_dropped_names(before: &ASTMetadata, after: &ASTMetadata, diff: &mut ASTDiff) {
+    // `(name, value)` when `parent` is `name = value` of two leaves of one text.
+    let named = |meta: &ASTMetadata, parent: usize| -> Option<(usize, usize)> {
+        let children = &meta.node_info.get(&parent)?.children;
+        let [name, equals, value] = children[..] else {
+            return None;
+        };
+        let text = |id: usize| meta.node_info.get(&id).map(|i| i.text.as_str());
+        let leaf = |id: usize| {
+            meta.node_info
+                .get(&id)
+                .is_some_and(|i| i.children.is_empty())
+        };
+        (text(equals) == Some("=") && leaf(name) && leaf(value) && text(name) == text(value))
+            .then_some((name, value))
+    };
+    let lone = |meta: &ASTMetadata, parent: usize| -> Option<usize> {
+        match meta.node_info.get(&parent)?.children[..] {
+            [only] => Some(only),
+            _ => None,
+        }
+    };
+    let mut pairs: Vec<(usize, usize)> = diff
+        .mapping
+        .keys()
+        .copied()
+        .filter(|&(b, a)| b != 0 && a != 0)
+        .collect();
+    pairs.sort_unstable();
+    for (b, a) in pairs {
+        let (Some(&parent_b), Some(&parent_a)) =
+            (before.node_to_parent.get(&b), after.node_to_parent.get(&a))
+        else {
+            continue;
+        };
+        // Dropped: the before parent is `name = value`, the after parent holds the lone token.
+        let dropped = named(before, parent_b)
+            .filter(|&(name, _)| name == b && lone(after, parent_a) == Some(a))
+            .map(|(_, value)| (value, a));
+        let gained = named(after, parent_a)
+            .filter(|&(name, _)| name == a && lone(before, parent_b) == Some(b))
+            .map(|(_, value)| (b, value));
+        let Some((before_id, after_id)) = dropped.or(gained) else {
+            continue;
+        };
+        let free = |map: &rustc_hash::FxHashMap<usize, usize>, id: usize| {
+            map.get(&id).is_none_or(|&p| p == 0)
+        };
+        // The value, not the lone token, which is paired with the name.
+        let value_free = if before_id == b {
+            free(&diff.after_node_map, after_id)
+        } else {
+            free(&diff.before_node_map, before_id)
+        };
+        if !value_free {
+            continue;
+        }
+        let mapping = diff.mapping[&(b, a)].clone();
+        diff.remove_match_mapping(b, a);
+        diff.remove_delete_mapping(before_id);
+        diff.remove_insert_mapping(after_id);
+        diff.add_mapping(before_id, after_id, mapping);
+    }
 }
 
 /// Whether `id` holds a body - a block, a nested statement or clause, a shell command - below it.
