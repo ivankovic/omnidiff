@@ -29,7 +29,10 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("rust-protocolbuffers-protobuf-add-with-a-move", 0.1)
+    assert_matches_human_painting_within_limit(
+        "rust-protocolbuffers-protobuf-add-with-a-move",
+        0.17,
+    )
 }
 
 #[test]

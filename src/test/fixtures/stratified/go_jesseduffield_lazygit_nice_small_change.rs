@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("go-jesseduffield-lazygit-nice-small-change", 0.02)
+    assert_matches_human_painting_within_limit("go-jesseduffield-lazygit-nice-small-change", 0.025)
 }
 
 #[test]

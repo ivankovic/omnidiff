@@ -40,7 +40,7 @@ pub(crate) mod trailing_whitespace;
 pub use plain_text_diff::{
     LineDiffCore, WholeFileClass, class_list_diff, line_diff_core, line_match_count,
     plain_text_line_diff, plain_text_line_diff_with_options, plain_text_token_diff,
-    text_layer_diff, token_edit_count, whole_file_text_class,
+    text_layer_diff, text_layer_diff_with_options, token_edit_count, whole_file_text_class,
 };
 pub use render_options::{
     OPTION_INFO, OptionInfo, RangeMatch, RenderOptions, TextOperation, is_structural_only,
@@ -516,6 +516,110 @@ fn word_aligned_rename_affixes(
     }
 }
 
+/// The common prefix and suffix of a text whose one replaced stretch sits inside words, widened to
+/// those words when they share only letters ([`word_aligned_rename_affixes`]): `square units` ->
+/// `square metres` replaces the word `units` whole rather than keeping its `s`, as every
+/// settings example's painting marks it. A stretch on word edges, or words sharing a stem or a
+/// word part, keeps its narrow reading.
+pub(super) fn whole_replaced_words(
+    a: &str,
+    b: &str,
+    prefix_len: usize,
+    suffix_len: usize,
+) -> (usize, usize) {
+    let (x, y) = (a.as_bytes(), b.as_bytes());
+    if prefix_len + suffix_len >= x.len().min(y.len()) {
+        return (prefix_len, suffix_len);
+    }
+    let word = |byte: u8| byte.is_ascii_alphabetic();
+    let mut start = prefix_len;
+    while start > 0 && word(x[start - 1]) && word(x[start]) && word(y[start]) {
+        start -= 1;
+    }
+    let mut tail = suffix_len;
+    while tail > 0
+        && word(x[x.len() - tail])
+        && word(x[x.len() - tail - 1])
+        && word(y[y.len() - tail - 1])
+    {
+        tail -= 1;
+    }
+    // Words sharing two letters at an end, or half their letters, are one word respelled
+    // (`bottons` -> `buttons`, `fixes` -> `features`, `js` -> `ts`), whose letters stay kept.
+    let (shared_head, shared_tail) = (prefix_len - start, suffix_len - tail);
+    let shortest = (x.len() - start - tail).min(y.len() - start - tail);
+    if (start == prefix_len && tail == suffix_len)
+        || shared_head >= 2
+        || shared_tail >= 2
+        || (shared_head + shared_tail) * 2 >= shortest
+    {
+        return (prefix_len, suffix_len);
+    }
+    let (inner_prefix, inner_suffix) = word_aligned_rename_affixes(
+        &a[start..a.len() - tail],
+        &b[start..b.len() - tail],
+        prefix_len - start,
+        suffix_len - tail,
+    );
+    (start + inner_prefix, tail + inner_suffix)
+}
+
+/// [`segmented_update_ranges`]' stretches with each replaced one widened over the letters of
+/// the kept text either side of it that belong to its words, when [`whole_replaced_words`] says
+/// the words are replaced whole.
+fn segments_on_whole_words(
+    mut segments: Vec<(std::ops::Range<usize>, std::ops::Range<usize>, bool)>,
+    before: &str,
+    after: &str,
+) -> Vec<(std::ops::Range<usize>, std::ops::Range<usize>, bool)> {
+    let word = |byte: &u8| byte.is_ascii_alphabetic();
+    for i in 0..segments.len() {
+        let (b, a, kept) = segments[i].clone();
+        if kept || b.is_empty() || a.is_empty() {
+            continue;
+        }
+        let left = match i.checked_sub(1).map(|j| &segments[j]) {
+            Some((kb, _, true)) => before.as_bytes()[kb.clone()]
+                .iter()
+                .rev()
+                .take_while(|byte| word(byte))
+                .count(),
+            _ => 0,
+        };
+        let right = match segments.get(i + 1) {
+            Some((kb, _, true)) => before.as_bytes()[kb.clone()]
+                .iter()
+                .take_while(|byte| word(byte))
+                .count(),
+            _ => 0,
+        };
+        if left == 0 && right == 0 {
+            continue;
+        }
+        let (keep_left, keep_right) = whole_replaced_words(
+            &before[b.start - left..b.end + right],
+            &after[a.start - left..a.end + right],
+            left,
+            right,
+        );
+        let (grow_left, grow_right) = (left - keep_left, right - keep_right);
+        if grow_left > 0 {
+            let previous = &mut segments[i - 1];
+            previous.0.end -= grow_left;
+            previous.1.end -= grow_left;
+        }
+        if grow_right > 0 {
+            let next = &mut segments[i + 1];
+            next.0.start += grow_right;
+            next.1.start += grow_right;
+        }
+        segments[i].0 = b.start - grow_left..b.end + grow_right;
+        segments[i].1 = a.start - grow_left..a.end + grow_right;
+    }
+    segments.retain(|(b, a, kept)| !(*kept && b.is_empty() && a.is_empty()));
+    segments
+}
+
 /// How [`intra_node_update_ranges`] narrows a changed text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Narrowing {
@@ -618,6 +722,12 @@ fn segmented_update_ranges(
         destination: span(destination, d),
         operation: TextOperation::Identical,
     };
+    let (before_text, after_text) = if source_is_before {
+        (source.text, destination.text)
+    } else {
+        (destination.text, source.text)
+    };
+    let segments = segments_on_whole_words(segments, before_text, after_text);
     let mut result = Vec::new();
     for (before_range, after_range, kept) in segments {
         let (s, d) = if source_is_before {
@@ -726,6 +836,9 @@ fn intra_node_update_ranges(
     if narrowing == Narrowing::Characters && renamed_name {
         (prefix_len, suffix_len) =
             word_aligned_rename_affixes(source.text, destination.text, prefix_len, suffix_len);
+    } else if narrowing == Narrowing::Characters {
+        (prefix_len, suffix_len) =
+            whole_replaced_words(source.text, destination.text, prefix_len, suffix_len);
     }
     // A middle only one side has is an insertion or a deletion, which leads with its blank.
     let longer = if source.text.len() >= destination.text.len() {
@@ -1407,11 +1520,19 @@ impl<'a> RangeWalk<'a> {
             return;
         }
         for new_range in new_ranges {
-            if new_range.extends(
-                &self.current_range,
-                &self.source_text,
-                &self.destination_text,
-            ) {
+            // Two updates a blank apart are two words renamed (`int largest` -> `long biggest`),
+            // which the `Minimal` paintings mark apart, the blank left alone.
+            let words_apart = !self.options.interior_whitespace
+                && new_range.operation == TextOperation::Update
+                && self.current_range.operation == TextOperation::Update
+                && !new_range.source.extends(&self.current_range.source);
+            if !words_apart
+                && new_range.extends(
+                    &self.current_range,
+                    &self.source_text,
+                    &self.destination_text,
+                )
+            {
                 self.current_range.extend_into(&new_range);
             } else {
                 if !self.current_range.is_zero() {
@@ -1561,7 +1682,8 @@ impl<'a> RangeWalk<'a> {
             )
             && (self.parents_paired(node, destination_node)
                 || self.wrapper_replaced(node, destination_node)
-                || self.bracketed_in_place(node, destination_node))
+                || self.bracketed_in_place(node, destination_node)
+                || self.anchors_paired(node, destination_node))
             && !self.wrapped_anew(node, destination_node)
             && match (
                 starts_its_row(&self.source_text, &s),
@@ -1621,6 +1743,43 @@ impl<'a> RangeWalk<'a> {
         self.diff
             .mapping_for_node(&parent.id())
             .is_some_and(|(mapped_id, _)| mapped_id == destination_parent.id())
+    }
+
+    /// Whether the nearest paired ancestors of `node` and of `destination_node`, every node
+    /// between them and it unpaired, are paired with each other: the construct around the node
+    /// was rewritten, but the node stayed in the one that holds it (`size.first` -> `size[0]` in
+    /// `Rectangle(..)`'s arguments, `"name" to name` -> `Person(name, age)`).
+    fn anchors_paired(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        let paired = |id: usize| {
+            self.diff
+                .mapping_for_node(&id)
+                .is_some_and(|(mapped_id, _)| mapped_id != 0)
+        };
+        // The anchor, and how many calls and statements the unpaired nodes below it hold.
+        let anchor = |side: WalkSide, start: Node<'a>| {
+            let mut current = self.parent(side, start)?;
+            let (mut calls, mut statements) = (0, 0);
+            while !paired(current.id()) {
+                let kind = current.kind();
+                calls += usize::from(kind.contains("call") || kind.contains("invocation"));
+                statements += usize::from(kind.contains("statement") || kind.contains("block"));
+                current = self.parent(side, current)?;
+            }
+            Some((current.id(), calls, statements))
+        };
+        // A value wrapped into a call or out of one (`numbers[0]` -> `max(numbers)`,
+        // `python-refactoring`), or lifted out of a statement (`return n * 2` -> `n => n * 2`,
+        // `javascript-refactor-arrow-func`), moved: the paintings mark it so.
+        anchor(WalkSide::Source, node)
+            .zip(anchor(WalkSide::Destination, destination_node))
+            .is_some_and(|((a, a_calls, a_statements), (b, b_calls, b_statements))| {
+                a_calls == b_calls
+                    && a_statements == b_statements
+                    && self
+                        .diff
+                        .mapping_for_node(&a)
+                        .is_some_and(|(mapped_id, _)| mapped_id == b)
+            })
     }
 
     /// Whether one of `node` and `destination_node` gained or lost a bracket group of its own
@@ -1837,7 +1996,18 @@ impl<'a> RangeWalk<'a> {
                 // whole of what changed: the delimiters stay unpainted even when nothing of the
                 // text survived. A gap with a child on one side only (`1px`'s unit, a comment's
                 // `//`) still paints the node whole, as the paintings do.
-                let whole = if s_from > node.start_byte() && s_to < node.end_byte() {
+                // A number's unit kept beside it (`16px` -> `24px`) leaves the unit alone too,
+                // but for whole words, which paint the number with its unit.
+                let kept_unit = !self.options.whole_word_updates && {
+                    let mut cursor = node.walk();
+                    let children: Vec<Node> = node.children(&mut cursor).collect();
+                    children.len() == 1
+                        && children[0].kind() == "unit"
+                        && self.diff.mapping_for_node(&children[0].id()).is_some_and(
+                            |(_, mapping)| mapping.operation == ASTMappingOperation::Identical,
+                        )
+                };
+                let whole = if (s_from > node.start_byte() && s_to < node.end_byte()) || kept_unit {
                     let s_text = &self.source.contents[s_from..s_to];
                     let s_end = point_at_byte_offset(s_text, s_start, s_text.len());
                     text_range_from_points(s_start, s_end, &self.source_columns)
@@ -2103,8 +2273,20 @@ const MAX_ROW_FOR_IN_PLACE_READING: usize = 120;
 /// a `try:`). Rows that open differently were joined or split instead.
 fn row_reindented(source_row: &str, destination_row: &str) -> bool {
     let indentation = |row: &str| row.len() - row.trim_start().len();
+    let (source, destination) = (source_row.trim_start(), destination_row.trim_start());
+    let prefix = source
+        .bytes()
+        .zip(destination.bytes())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+    let ends_a_word = |row: &str| {
+        !word(row.as_bytes()[prefix - 1]) || row.as_bytes().get(prefix).is_none_or(|&b| !word(b))
+    };
     indentation(source_row) != indentation(destination_row)
-        && rows_share_a_head(source_row.trim_start(), destination_row.trim_start())
+        && source.as_bytes()[..prefix].iter().any(|&b| word(b))
+        && ends_a_word(source)
+        && ends_a_word(destination)
 }
 
 /// True if two rows open on the same text past their indentation.
@@ -2498,8 +2680,10 @@ pub fn text_layer_ranges(
     let (before, after) = (&layer.before.contents, &layer.after.contents);
     match layer.tokens {
         crate::diff::embedded::TextTokens::Classes => class_list_diff(before, after, options)
-            .unwrap_or_else(|| text_layer_diff(before, after)),
-        crate::diff::embedded::TextTokens::Lines => text_layer_diff(before, after),
+            .unwrap_or_else(|| text_layer_diff_with_options(before, after, options)),
+        crate::diff::embedded::TextTokens::Lines => {
+            text_layer_diff_with_options(before, after, options)
+        }
     }
 }
 

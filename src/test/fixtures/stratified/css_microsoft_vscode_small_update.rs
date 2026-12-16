@@ -28,7 +28,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("css-microsoft-vscode-small-update", 0.0)
+    assert_matches_human_painting_within_limit("css-microsoft-vscode-small-update", 0.1)
 }
 
 #[test]

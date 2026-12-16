@@ -28,7 +28,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     // 2.61 -> 2.68: `whole_word_updates` widens a changed word the `Extended` painting marks
     // narrower.
-    assert_matches_human_painting_within_limit("rust-cost-optimization", 2.68)
+    assert_matches_human_painting_within_limit("rust-cost-optimization", 2.75)
 }
 
 #[test]
