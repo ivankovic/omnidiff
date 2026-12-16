@@ -368,6 +368,30 @@ fn splits_a_whole_token(a: &str, b: &str) -> bool {
 /// under [`RenderOptions::whole_identifier_updates`], for a renamed identifier; to whole parts
 /// under [`RenderOptions::whole_word_updates`] for content and numbers; to the differing
 /// characters otherwise.
+/// The kind [`narrowing`] reads for a YAML mapping's key ([`is_mapping_key`]), which the grammar
+/// gives the kind of any scalar.
+const MAPPING_KEY: &str = "mapping_key";
+
+/// Whether `node` is the scalar a YAML mapping pair's key holds: `node` in `node: [16, 18, 20]`,
+/// one name like a CSS property's (`node` -> `node-version`, `settings-example-yaml`).
+fn is_mapping_key(node: Node) -> bool {
+    let mut current = node;
+    while let Some(parent) = current.parent() {
+        match parent.kind() {
+            "flow_node" | "plain_scalar" | "double_quote_scalar" | "single_quote_scalar" => {
+                current = parent;
+            }
+            "block_mapping_pair" | "flow_pair" => {
+                return parent
+                    .child_by_field_name("key")
+                    .is_some_and(|key| key.id() == current.id());
+            }
+            _ => return false,
+        }
+    }
+    false
+}
+
 fn narrowing(
     options: RenderOptions,
     kind: &str,
@@ -382,7 +406,7 @@ fn narrowing(
                 // `background-image`, `settings-example-css`), but for a vendor prefix added or
                 // dropped (`-webkit-transform` -> `transform`,
                 // `css-wordpress-wordpress-remove-webkit-prefix`).
-                || (kind == "property_name"
+                || ((kind == "property_name" || kind == MAPPING_KEY)
                     && source_text.starts_with('-') == destination_text.starts_with('-'))))
     {
         Narrowing::Whole
@@ -2352,7 +2376,16 @@ impl<'a> RangeWalk<'a> {
             },
             self.source_is_before,
             renamed_name(self.options, node.kind(), source_text, destination_text),
-            narrowing(self.options, node.kind(), source_text, destination_text),
+            narrowing(
+                self.options,
+                if is_mapping_key(node) {
+                    MAPPING_KEY
+                } else {
+                    node.kind()
+                },
+                source_text,
+                destination_text,
+            ),
         )
     }
 

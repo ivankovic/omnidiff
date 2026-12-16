@@ -2435,7 +2435,7 @@ settings-example-vue,extended,1023,25,25,0,2,0
 settings-example-vue,minimal,1023,11,11,0,2,0
 settings-example-xml,extended,1449,24,20,4,2,0
 settings-example-xml,minimal,1449,0,0,0,2,0
-settings-example-yaml,extended,1134,31,31,0,2,0
+settings-example-yaml,extended,1134,15,15,0,2,0
 settings-example-yaml,minimal,1134,3,3,0,2,0
 shellscript-ansible-ansible-a-small-add,single,640,1,1,0,1,0
 shellscript-ansible-ansible-add-commadn,single,242,0,0,0,1,0
