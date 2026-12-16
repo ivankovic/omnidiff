@@ -419,9 +419,16 @@ pub fn ranges_for_options(
     fill_whitespace_between_painted(source, options, result)
 }
 
+/// The widest row whose kept text between painted pieces [`moves_between_painted`] paints moved.
+const MAX_ROW_FOR_MOVES_BETWEEN: usize = 120;
+
 /// Under [`RenderOptions::paint_displaced_moves`] no kept text is left unpainted between two
 /// painted pieces of one row: it is painted `Move`, as it no longer sits beside what it sat
-/// beside. A bracket or a quote so painted takes its partner on the row along, so a pair is
+/// beside (`largest = std::max(largest, ..)` -> `biggest = std::max<long>(biggest, ..)` moves
+/// ` = std::max(` and, with its `(`, the rest up to the `)`, `settings-example-cpp`). Measured
+/// 2026-12-16 with the paired-construct tail rule of `identical_or_move`: settings examples 40
+/// better, 0 worse; painted corpus 162 better, 42 worse. On a row past
+/// [`MAX_ROW_FOR_MOVES_BETWEEN`] only the narrower readings below apply. A bracket or a quote so painted takes its partner on the row along, so a pair is
 /// painted at both ends or at neither. `"{label}: {total} square units"` ->
 /// `"{label}: {total_area} square metres"` paints `} square ` between the two updates, and with
 /// it the `{` before `total` (`settings-example-rust`).
@@ -492,8 +499,15 @@ pub(crate) fn moves_between_painted(
                 && line[reach..from]
                     .iter()
                     .all(|&b| b.is_ascii_alphanumeric() || b == b'_');
+            // Any kept text between two painted pieces of a row of ordinary length; past it a
+            // minified or generated row's edits stay apart (`html-abs-lang-abs-version-update-in-
+            // string`).
+            let literal = line.len() <= MAX_ROW_FOR_MOVES_BETWEEN
+                && from > reach
+                && !line[reach..from].iter().all(u8::is_ascii_whitespace);
             if index > 0
-                && (lone_word_beside_a_move
+                && (literal
+                    || lone_word_beside_a_move
                     || from > reach
                         && within_one_construct(
                             line,

@@ -118,10 +118,12 @@ fn extended_moves_a_string_between_two_edits_and_the_bracket_partner() {
     );
 }
 
-/// Kept code between two edits that spans several tokens, outside a string, stays where it was
-/// (`go-caddy-rename-type`).
+/// Kept code between two edits is painted moved under `Extended`, outside a string too, as the
+/// settings examples paint it (`largest = std::max(largest` -> `biggest = std::max<long>(biggest`,
+/// `settings-example-cpp`); its `{` takes the `}` along. `go-caddy-rename-type`'s painting leaves
+/// `= &wrapperFs{key: ` between two renames alone, against them.
 #[test]
-fn extended_leaves_kept_code_between_two_renames() {
+fn extended_moves_kept_code_between_two_renames() {
     let source = "a = &b{key: c}\n";
     let ranges = vec![
         op_range(0, 1, TextOperation::Update),
@@ -130,7 +132,7 @@ fn extended_leaves_kept_code_between_two_renames() {
     ];
     assert_eq!(
         painted_bytes(&ranges, source, RenderOptions::EXTENDED),
-        "U............U"
+        "UMMMMMMMMMMMMU"
     );
 }
 
@@ -341,14 +343,27 @@ fn a_node_pushed_down_beside_an_edit_on_its_row_is_not_moved() {
     }
 }
 
-/// The same tail pushed down into a different statement: the rows share no head, so `EXTENDED`
-/// reads a relocation (`java-defects4j-codec-6-base64inputstream`'s `return f(x);` -> `y = f(x);`),
-/// while `MINIMAL` still leaves the untouched tail alone. That is the preset split
+/// A declaration pushed down a row whose type and name were renamed (`int first = area(..)` ->
+/// `long front = area(..)`, `settings-example-c`): the rows open on partners, so the untouched
+/// tail stays where it was under `EXTENDED` too.
+#[test]
+fn a_tail_beside_a_renamed_row_head_is_not_moved() {
+    let before = "fn main() {\n    foo(compute(first, second));\n}\n";
+    let after = "fn main() {\n    setup();\n    bar(compute(first, second));\n}\n";
+    assert!(
+        identical_on_row_one_at(before, after, 16, RenderOptions::EXTENDED),
+        "the tail of a row whose head was renamed must stay unpainted"
+    );
+}
+
+/// The same tail pushed down into a different statement, which a new `let _ =` opens: the rows open
+/// on no common construct, so `EXTENDED` reads a relocation (`java-defects4j-codec-6-base64inputstream`'s `return f(x);` ->
+/// `y = f(x);`), while `MINIMAL` still leaves the untouched tail alone. That is the preset split
 /// `paint_displaced_moves` makes.
 #[test]
 fn paint_displaced_moves_gates_a_tail_pushed_down_into_another_statement() {
     let before = "fn main() {\n    foo(compute(first, second));\n}\n";
-    let after = "fn main() {\n    setup();\n    bar(compute(extra, first, second));\n}\n";
+    let after = "fn main() {\n    setup();\n    let _ = foo(compute(extra, first, second));\n}\n";
     assert!(
         !identical_on_row_one_at(before, after, 16, RenderOptions::EXTENDED),
         "paint_displaced_moves: true must paint the relocated `first` Move"

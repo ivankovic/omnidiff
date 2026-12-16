@@ -1522,10 +1522,22 @@ impl<'a> RangeWalk<'a> {
         for new_range in new_ranges {
             // Two updates a blank apart are two words renamed (`int largest` -> `long biggest`),
             // which the `Minimal` paintings mark apart, the blank left alone.
-            let words_apart = !self.options.interior_whitespace
-                && new_range.operation == TextOperation::Update
+            // Under every preset when a line break parts them (`local total` and `total=` on
+            // the next row).
+            let words_apart = new_range.operation == TextOperation::Update
                 && self.current_range.operation == TextOperation::Update
-                && !new_range.source.extends(&self.current_range.source);
+                && !new_range.source.extends(&self.current_range.source)
+                && (!self.options.interior_whitespace || {
+                    // A range ending its row ends at the next row's column 0.
+                    let current = &self.current_range.source;
+                    let last_row = if current.end_column == 0 && current.end_row > current.start_row
+                    {
+                        current.end_row - 1
+                    } else {
+                        current.end_row
+                    };
+                    new_range.source.start_row != last_row
+                });
             if !words_apart
                 && new_range.extends(
                     &self.current_range,
@@ -1636,7 +1648,21 @@ impl<'a> RangeWalk<'a> {
                 || rows_share_a_head(
                     self.source_text.row(s.start_row).unwrap_or_default(),
                     self.destination_text.row(d.start_row).unwrap_or_default(),
-                ))
+                )
+                || ((d.start_row, d.start_column)
+                    >= (
+                        self.last_non_move_range.start_row,
+                        self.last_non_move_range.start_column,
+                    )
+                    && self.parents_paired(node, destination_node)
+                    && self.rows_begin_with_partners(s.start_row, d.start_row)
+                    && {
+                        let indentation = |row: &str| row.len() - row.trim_start().len();
+                        indentation(self.source_text.row(s.start_row).unwrap_or_default())
+                            == indentation(
+                                self.destination_text.row(d.start_row).unwrap_or_default(),
+                            )
+                    }))
             && node_untouched_on_its_row(
                 &self.row_pair(s.start_row, d.start_row),
                 s_on_its_row.as_ref().unwrap_or(&s),
@@ -1743,6 +1769,32 @@ impl<'a> RangeWalk<'a> {
         self.diff
             .mapping_for_node(&parent.id())
             .is_some_and(|(mapped_id, _)| mapped_id == destination_parent.id())
+    }
+
+    /// Whether the first token of source row `source_row` and that of destination row
+    /// `destination_row` are paired with each other: the rows open on the same construct, renamed
+    /// or not (`int first` -> `long front`), rather than one gaining a word in front of it (`func
+    /// f` -> `public func f`, `swift-swiftlang-swift-insert-only`; `function` -> `async function`,
+    /// `typescript-async-await`), which the paintings mark the rest of the row moved for.
+    fn rows_begin_with_partners(&self, source_row: usize, destination_row: usize) -> bool {
+        fn first_leaf<'t>(code: &'t Code, text: &SourceText, row: usize) -> Option<Node<'t>> {
+            let line = text.row(row)?;
+            let column = line.len() - line.trim_start().len();
+            let point = Point { row, column };
+            code.ast
+                .as_ref()?
+                .root_node()
+                .descendant_for_point_range(point, point)
+        }
+        let (Some(source), Some(destination)) = (
+            first_leaf(self.source, &self.source_text, source_row),
+            first_leaf(self.destination, &self.destination_text, destination_row),
+        ) else {
+            return false;
+        };
+        self.diff
+            .mapping_for_node(&source.id())
+            .is_some_and(|(mapped_id, _)| mapped_id == destination.id())
     }
 
     /// Whether the nearest paired ancestors of `node` and of `destination_node`, every node

@@ -161,7 +161,13 @@ impl Side<'_> {
             let Some(above) = previous_end.replace(visible_end) else {
                 continue;
             };
-            if indentation == 0 || partners.by_first_byte.get(&first) != Some(&0) {
+            // A row opening on a closing bracket joined onto the row above goes the same way
+            // (`    );` -> `Person(name, age);`, `settings-example-java`).
+            let closing = matches!(
+                line.trim_start().as_bytes().first(),
+                Some(b')' | b']' | b'}')
+            );
+            if indentation == 0 || (partners.by_first_byte.get(&first) != Some(&0) && !closing) {
                 continue;
             }
             let Some(head) = (first..visible_end).find_map(|byte| {
