@@ -396,7 +396,9 @@ fn narrowing(
     {
         Narrowing::Parts
     } else {
-        Narrowing::Characters
+        Narrowing::Characters {
+            digits_whole: options.whole_word_updates,
+        }
     }
 }
 
@@ -540,11 +542,16 @@ fn word_aligned_rename_affixes(
 /// shared digits (`100` -> `120` replaces the `0`, `settings-example-sql`), and zeros added or
 /// removed alone stay inserted or deleted (`0.01` -> `0.1`, `"\\0"` -> `"\\000"`). `None` when
 /// the middle is not all digits, or the runs are one length.
+///
+/// With `digits_whole` ([`RenderOptions::whole_word_updates`]) runs of one length are widened too:
+/// `'2024-01-01'` -> `'2025-01-01'` replaces the year (`settings-example-sql`, `Extended`), while
+/// `Minimal` paintings keep the shared digits, a copyright year's `202` among them.
 fn resized_number(
     x: &[u8],
     y: &[u8],
     prefix_len: usize,
     suffix_len: usize,
+    digits_whole: bool,
 ) -> Option<(usize, usize)> {
     if prefix_len + suffix_len > x.len().min(y.len()) {
         return None;
@@ -568,7 +575,7 @@ fn resized_number(
         tail -= 1;
     }
     let (x_run, y_run) = (x.len() - start - tail, y.len() - start - tail);
-    (x_run != y_run && x_run > 0 && y_run > 0).then_some((start, tail))
+    (x_run > 0 && y_run > 0 && (x_run != y_run || digits_whole)).then_some((start, tail))
 }
 
 pub(super) fn whole_replaced_words(
@@ -576,9 +583,10 @@ pub(super) fn whole_replaced_words(
     b: &str,
     prefix_len: usize,
     suffix_len: usize,
+    digits_whole: bool,
 ) -> (usize, usize) {
     let (x, y) = (a.as_bytes(), b.as_bytes());
-    if let Some(widened) = resized_number(x, y, prefix_len, suffix_len) {
+    if let Some(widened) = resized_number(x, y, prefix_len, suffix_len, digits_whole) {
         return widened;
     }
     if prefix_len + suffix_len >= x.len().min(y.len()) {
@@ -654,6 +662,7 @@ fn segments_on_whole_words(
             &after[a.start - left..a.end + right],
             left,
             right,
+            false,
         );
         let (grow_left, grow_right) = (left - keep_left, right - keep_right);
         if grow_left > 0 {
@@ -676,8 +685,10 @@ fn segments_on_whole_words(
 /// How [`intra_node_update_ranges`] narrows a changed text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Narrowing {
-    /// To the characters that differ.
-    Characters,
+    /// To the characters that differ; with `digits_whole`
+    /// ([`RenderOptions::whole_word_updates`]), a changed run of digits whole
+    /// ([`resized_number`]).
+    Characters { digits_whole: bool },
     /// To the whole parts (words and numbers) the differing characters sit in, see
     /// [`widened_to_whole_parts`].
     Parts,
@@ -886,12 +897,17 @@ fn intra_node_update_ranges(
         (prefix_len, suffix_len) =
             widened_to_whole_parts(source.text, destination.text, prefix_len, suffix_len);
     }
-    if narrowing == Narrowing::Characters && renamed_name {
+    if matches!(narrowing, Narrowing::Characters { .. }) && renamed_name {
         (prefix_len, suffix_len) =
             word_aligned_rename_affixes(source.text, destination.text, prefix_len, suffix_len);
-    } else if narrowing == Narrowing::Characters {
-        (prefix_len, suffix_len) =
-            whole_replaced_words(source.text, destination.text, prefix_len, suffix_len);
+    } else if let Narrowing::Characters { digits_whole } = narrowing {
+        (prefix_len, suffix_len) = whole_replaced_words(
+            source.text,
+            destination.text,
+            prefix_len,
+            suffix_len,
+            digits_whole,
+        );
     }
     // A middle only one side has is an insertion or a deletion, which leads with its blank.
     let longer = if source.text.len() >= destination.text.len() {

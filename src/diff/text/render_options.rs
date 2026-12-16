@@ -689,10 +689,12 @@ fn within_one_construct(
 /// Each bracket and quote of a row with the column of its partner, both ways: brackets nest,
 /// inside strings too (`"{label}"`), and a quote pairs with the next of its kind. A backslash escapes the byte after it.
 /// The piece a partner at `column` paints: the byte, and the `$` or `#` in front of an
-/// interpolation's `{` (`${total}` and `#{total}` open with one token,
-/// `settings-example-javascript`).
+/// interpolation's `{` or the `\` in front of its `(` (`${total}`, `#{total}` and Swift's
+/// `\(total)` open with one token, `settings-example-javascript`).
 fn partner_piece(line: &[u8], column: usize) -> (usize, usize) {
-    let sigil = line[column] == b'{' && column > 0 && matches!(line[column - 1], b'$' | b'#');
+    let sigil = column > 0
+        && ((line[column] == b'{' && matches!(line[column - 1], b'$' | b'#'))
+            || (line[column] == b'(' && line[column - 1] == b'\\'));
     (column - usize::from(sigil), column + 1)
 }
 
@@ -703,6 +705,12 @@ fn row_partners(line: &[u8]) -> std::collections::HashMap<usize, usize> {
     let mut column = 0;
     while column < line.len() {
         let byte = line[column];
+        // Swift's `\(` opens an interpolation (`"\(title()): .."`, `settings-example-swift`).
+        if byte == b'\\' && quote.is_some() && line.get(column + 1) == Some(&b'(') {
+            open.push((b'(', column + 1));
+            column += 2;
+            continue;
+        }
         if byte == b'\\' {
             column += 2;
             continue;

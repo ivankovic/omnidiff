@@ -658,7 +658,7 @@ html-axios-axios-add-script-element,single,998,0,0,0,1,0
 html-caddyserver-caddy-add-one-element,extended,101352,0,0,0,2,0
 html-caddyserver-caddy-add-one-element,minimal,101352,0,0,0,2,0
 html-caddyserver-caddy-parse-errors-due-to-template,single,102732,47,54,82,1,0
-html-chennes-med-only-text-value-change,extended,7860,120,120,0,2,0
+html-chennes-med-only-text-value-change,extended,7860,112,112,0,2,0
 html-chennes-med-only-text-value-change,minimal,7860,12,12,0,2,0
 html-chennes-med-only-text-value-change-2,single,5104,42,42,0,1,0
 html-django-django-template-code-not-pure-html,extended,4774,2,2,0,2,0
@@ -2419,12 +2419,12 @@ settings-example-ruby,extended,1449,46,46,0,2,0
 settings-example-ruby,minimal,1449,0,0,0,2,0
 settings-example-rust,extended,1816,1,1,0,2,0
 settings-example-rust,minimal,1816,0,0,0,2,0
-settings-example-scala,extended,1428,26,1,25,2,0
-settings-example-scala,minimal,1428,18,0,18,2,0
-settings-example-sql,extended,1528,64,64,0,2,0
+settings-example-scala,extended,1428,1,1,0,2,0
+settings-example-scala,minimal,1428,0,0,0,2,0
+settings-example-sql,extended,1528,58,58,0,2,0
 settings-example-sql,minimal,1528,16,16,0,2,0
-settings-example-swift,extended,1871,66,40,56,2,0
-settings-example-swift,minimal,1871,65,40,55,2,0
+settings-example-swift,extended,1871,49,34,45,2,0
+settings-example-swift,minimal,1871,53,40,43,2,0
 settings-example-tsx,extended,2030,9,6,5,2,0
 settings-example-tsx,minimal,2030,5,0,5,2,0
 settings-example-typescript,extended,2031,17,6,13,2,0

@@ -243,6 +243,7 @@ fn token_diff(before: &str, after: &str, whole: bool) -> Option<(TokenRanges, us
                     new,
                     prefix,
                     common_suffix_byte_len(&old[prefix..], &new[prefix..]),
+                    false,
                 )
             };
             let (b, a) = (gap_before.start + prefix, gap_after.start + prefix);
@@ -1040,6 +1041,7 @@ pub(crate) fn row_ranges(
                 new,
                 prefix,
                 common_suffix_byte_len(&old[prefix..], &new[prefix..]),
+                false,
             )
         };
         let (b_middle, a_middle) = (
