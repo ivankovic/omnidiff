@@ -37,6 +37,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "java-nextcloud-android-add-if-branch-with-reused-return",
-        0.01,
+        0.023,
     )
 }

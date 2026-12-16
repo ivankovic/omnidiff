@@ -31,5 +31,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("go-caddy-rename-type", 1.08)
+    assert_matches_human_painting_within_limit("go-caddy-rename-type", 1.73)
 }

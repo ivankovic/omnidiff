@@ -3068,6 +3068,7 @@ fn a_node_in_a_repeated_tail_is_untouched_on_its_row_under_minimal() {
             read_rows_carrying_several_edits,
             true,
             true,
+            true,
         )
     };
     assert!(untouched(true));

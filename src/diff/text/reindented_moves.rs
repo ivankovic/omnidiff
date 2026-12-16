@@ -31,7 +31,10 @@
 //! unwrapped out of its construct is left unpainted, indentation and all
 //! (`html-mozilla-firefox-firefox-remove-li-around-button`'s buttons out of their `<li>`), which
 //! the symmetric rule, painting the removed indentation `Delete`, measured +384 bytes worse there.
-//! Anything else is left as the walk painted it. `Extended` only
+//! A block whose rows were also edited is split row by row instead ([`split_reindented_rows`]):
+//! each after row whose first token moved, from a row the before side indents less. Measured
+//! 2026-12-16: 40 fixtures better, 4 worse (-685/+104 bytes). Anything else is left as the walk
+//! painted it. `Extended` only
 //! ([`RenderOptions::leading_whitespace`](super::RenderOptions)): `Minimal` paints no indentation.
 
 use super::{RangeMatch, TextOperation};
@@ -80,6 +83,112 @@ pub(super) fn split_reindented_moves(
                 result.push(extended);
             }
             _ => result.push(range),
+        }
+    }
+    result
+}
+
+/// The after side's rows that moved one by one into something deeper: a row whose first token
+/// is in a `Move` and whose partner row on the before side is indented less paints the extra
+/// columns `Insert` and the indentation both share `Move`, as [`split_reindented_moves`] paints a
+/// pure reindent's. A block whose rows were also edited is no pure reindent, but its `Extended`
+/// painting reads the same (`settings-example-sql`'s query wrapped into a new `WITH recent AS (`,
+/// whose `name` became `full_name`). A row whose indentation another range claims is left alone.
+pub(super) fn split_reindented_rows(
+    ranges: Vec<RangeMatch>,
+    source: &str,
+    other: &str,
+) -> Vec<RangeMatch> {
+    let lines: Vec<&str> = source.split('\n').collect();
+    let other_lines: Vec<&str> = other.split('\n').collect();
+    let indentation = |line: &str| line.len() - line.trim_start_matches([' ', '\t']).len();
+    let start = |r: &TextRange| (r.start_row, r.start_column);
+    let end = |r: &TextRange| (r.end_row, r.end_column);
+    // `(row, delta, indentation, index of the `Move` holding the row's first token)`.
+    let mut carves: Vec<(usize, usize, usize, usize)> = Vec::new();
+    for (row, line) in lines.iter().enumerate() {
+        let depth = indentation(line);
+        if depth == 0 || line.trim().is_empty() {
+            continue;
+        }
+        let Some(index) = ranges.iter().position(|range| {
+            range.operation == TextOperation::Move
+                && start(&range.source) <= (row, depth)
+                && (row, depth) < end(&range.source)
+        }) else {
+            continue;
+        };
+        let holder = &ranges[index];
+        let indentation_range = TextRange::new(row, 0, row, depth);
+        if ranges.iter().enumerate().any(|(other_index, range)| {
+            other_index != index
+                && range.operation != TextOperation::Identical
+                && !range.source.is_empty()
+                && range.source.intersects(&indentation_range)
+        }) {
+            continue;
+        }
+        let (s, d) = (&holder.source, &holder.destination);
+        let partner_row = if s.start_row == row {
+            d.start_row
+        } else if d.end_row - d.start_row == s.end_row - s.start_row {
+            d.start_row + (row - s.start_row)
+        } else {
+            continue;
+        };
+        let Some(partner) = other_lines.get(partner_row) else {
+            continue;
+        };
+        let partner_depth = indentation(partner);
+        if partner_depth >= depth
+            || partner.trim_start().bytes().next() != line.trim_start().bytes().next()
+        {
+            continue;
+        }
+        carves.push((row, depth - partner_depth, depth, index));
+    }
+    if carves.is_empty() {
+        return ranges;
+    }
+    let mut result = Vec::with_capacity(ranges.len() + 2 * carves.len());
+    for (index, range) in ranges.into_iter().enumerate() {
+        let rows: Vec<&(usize, usize, usize, usize)> =
+            carves.iter().filter(|carve| carve.3 == index).collect();
+        if rows.is_empty() {
+            result.push(range);
+            continue;
+        }
+        let piece = |source: TextRange, operation: TextOperation| RangeMatch {
+            source,
+            destination: range.destination.clone(),
+            operation,
+        };
+        // The shared indentation goes with the `Move` after it: a piece of blanks alone would be
+        // trimmed away, and the `Insert` grown back over it.
+        let mut from = start(&range.source);
+        for &&(row, delta, _, _) in &rows {
+            if from < (row, 0) {
+                result.push(piece(
+                    TextRange::new(from.0, from.1, row, 0),
+                    TextOperation::Move,
+                ));
+            }
+            result.push(piece(
+                TextRange::new(row, 0, row, delta),
+                TextOperation::Insert,
+            ));
+            from = (row, delta);
+        }
+        if from < end(&range.source) {
+            result.push(piece(
+                TextRange::new(
+                    from.0,
+                    from.1,
+                    range.source.end_row,
+                    range.source.end_column,
+                ),
+                TextOperation::Move,
+            ));
         }
     }
     result

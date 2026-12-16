@@ -71,7 +71,7 @@ macro_rules! example {
 pub const EXAMPLES: &[SettingsExample] = &[
     example!("rust", "rs", Language::Rust, &[]),
     example!("lua", "lua", Language::LUA, WORDS_ALREADY_WHOLE),
-    example!("r", "r", Language::R, WORDS_ALREADY_WHOLE),
+    example!("r", "r", Language::R, WORDS_WHOLE_NO_RESHAPED_MOVES),
     example!("javascript", "js", Language::JavaScript, &[]),
     example!("typescript", "ts", Language::TypeScript, &[]),
     example!("tsx", "tsx", Language::TSX, &[]),
@@ -114,6 +114,10 @@ const NO_RESHAPED_MOVES: &[(usize, &str)] = &[(
     "Both sides measure every moved piece of this example the same way, so there is no \
     second, larger account of a move to show.",
 )];
+
+/// Both of the above.
+const WORDS_WHOLE_NO_RESHAPED_MOVES: &[(usize, &str)] =
+    &[WORDS_ALREADY_WHOLE[0], NO_RESHAPED_MOVES[0]];
 
 /// What plain text cannot show. Without a grammar a file is compared line by line and a rewritten
 /// line word by word (`diff::text::plain_text_line_diff_with_options`): words, blanks and the

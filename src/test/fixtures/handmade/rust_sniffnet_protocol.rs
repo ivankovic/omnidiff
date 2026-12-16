@@ -29,7 +29,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("rust-sniffnet-protocol", 1.79)
+    assert_matches_human_painting_within_limit("rust-sniffnet-protocol", 2.14)
 }
 
 #[test]

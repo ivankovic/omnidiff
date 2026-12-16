@@ -415,7 +415,13 @@ pub fn ranges_for_options(
     options: RenderOptions,
 ) -> Vec<RangeMatch> {
     let result = ranges_for_options_impl(ranges, source, options);
-    let result = moves_between_painted(source, options, result);
+    let result = moves_between_painted(source, options, result, usize::MAX);
+    // A partner a move took along can open a new gap (`<` of `<p v-if="parched">`, whose `>` the
+    // walk moved), filled by a second pass over rows of ordinary length: on a longer one the
+    // quotes of a string taken along would paint all of it
+    // (`shellscript-pi-hole-pi-hole-sql-code-in-string-constant`). 2026-12-16: 22 fixtures better,
+    // 8 worse (-442/+171 bytes), 6 settings examples better.
+    let result = moves_between_painted(source, options, result, MAX_ROW_FOR_MOVES_BETWEEN);
     fill_whitespace_between_painted(source, options, result)
 }
 
@@ -436,6 +442,8 @@ pub(crate) fn moves_between_painted(
     source: &str,
     options: RenderOptions,
     result: Vec<RangeMatch>,
+    // Rows wider than this are left as they are.
+    widest_row: usize,
 ) -> Vec<RangeMatch> {
     if !options.paint_displaced_moves {
         return result;
@@ -479,6 +487,9 @@ pub(crate) fn moves_between_painted(
     for (row, pieces) in painted.iter_mut() {
         pieces.sort_unstable();
         let line = lines[*row].as_bytes();
+        if line.len() > widest_row {
+            continue;
+        }
         let partners = row_partners(line);
         // A string's text shifts between two edits of words or moves, not of punctuation or spacing
         // (`"file is null` between a removed blank and an added `,` stays,
@@ -691,6 +702,29 @@ fn row_partners(line: &[u8]) -> std::collections::HashMap<usize, usize> {
                     }
                 }
                 _ => {}
+            }
+        }
+        column += 1;
+    }
+    // A tag's angle brackets pair too, outside strings: a `<` opening a name, `/` or `!`, with
+    // the next `>` before any other `<` (`<h1>` and `</h1>` around moved text paint whole,
+    // `settings-example-vue`).
+    let mut column = 0;
+    while column < line.len() {
+        if line[column] == b'<'
+            && !partners.contains_key(&column)
+            && line
+                .get(column + 1)
+                .is_some_and(|next| next.is_ascii_alphabetic() || matches!(next, b'/' | b'!'))
+        {
+            let mut close = column + 1;
+            while close < line.len() && !matches!(line[close], b'<' | b'>') {
+                close += 1;
+            }
+            if line.get(close) == Some(&b'>') {
+                partners.insert(column, close);
+                partners.insert(close, column);
+                column = close;
             }
         }
         column += 1;

@@ -1767,6 +1767,7 @@ impl<'a> RangeWalk<'a> {
                     .language
                     .is_some_and(crate::code::language::indentation_is_syntax),
                 self.source_is_before,
+                self.parents_paired(node, destination_node),
             );
         // Under `MINIMAL`, a single-row node structurally in place is not a `Move`, whatever slid
         // it: still a child of its partner's parent, in sequence after the anchor, not wrapped
@@ -2560,6 +2561,8 @@ fn node_untouched_on_its_row(
     read_past_indentation: bool,
     // Whether `s` is on the before side, which says which way a re-indented row went.
     source_is_before: bool,
+    // Whether the node's parent is paired with its partner's ([`RangeWalk::parents_paired`]).
+    stays_in_its_construct: bool,
 ) -> bool {
     let (source_row, destination_row) = (&rows.source, &rows.destination);
     let prefix = rows.prefix;
@@ -2602,6 +2605,11 @@ fn node_untouched_on_its_row(
     in_prefix
         || in_suffix
         || in_indented_prefix
+        // 2026-12-16: 11 fixtures better, 6 worse (-310/+71 bytes).
+        || (read_rows_carrying_several_edits
+            && read_past_indentation
+            && stays_in_its_construct
+            && aligned_past_indentation(source_row, destination_row, s, d, source_is_before))
         // Same row index required: uniqueness places the node within each row but cannot say the
         // two rows are one row. A statement split in two whose unique call lands rows below is a
         // real `Move` (`java-defects4j-chart-25-statisticalbarrenderer`).
@@ -2708,6 +2716,57 @@ fn row_was_edited_rather_than_rewritten(
 ) -> bool {
     let indentation = |row: &[char]| row.iter().take_while(|c| c.is_whitespace()).count();
     suffix > 0 && prefix > indentation(source_row).max(indentation(destination_row))
+}
+
+/// Whether a node on a row indented deeper whole (the before side's row wrapped into something
+/// new) is paired with itself by a character diff of the two rows past their indentation: it sat
+/// between the row's edits, where it was (`" id="` between `day` -> `date` and `plan` ->
+/// `scheme` on a `<p>` wrapped into a new `<section>`, `settings-example-vue`). Under `Minimal`
+/// such a row is edited in place, as [`node_untouched_on_its_row`]'s indented prefix reads its
+/// head; only while the node stays in its construct, since an expression pulled out of a call
+/// onto a row of its own moved (`cpp-mongodb-mongo-test-changes`).
+fn aligned_past_indentation(
+    source_row: &[char],
+    destination_row: &[char],
+    s: &TextRange,
+    d: &TextRange,
+    source_is_before: bool,
+) -> bool {
+    if s.start_row != s.end_row
+        || d.start_row != d.end_row
+        || source_row.len() > MAX_ROW_FOR_UNIQUENESS_SCAN
+        || destination_row.len() > MAX_ROW_FOR_UNIQUENESS_SCAN
+    {
+        return false;
+    }
+    let indentation = |row: &[char]| row.iter().take_while(|c| **c == ' ' || **c == '\t').count();
+    let (source_indent, destination_indent) =
+        (indentation(source_row), indentation(destination_row));
+    if (destination_indent > source_indent) != source_is_before
+        || destination_indent == source_indent
+        || s.start_column < source_indent
+        || d.start_column < destination_indent
+        || s.end_column - s.start_column != d.end_column - d.start_column
+    {
+        return false;
+    }
+    let codes = |row: &[char]| row.iter().map(|c| *c as u64).collect::<Vec<u64>>();
+    let Some(pairs) = crate::diff::apted::myers_lcs(
+        &codes(&source_row[source_indent..]),
+        &codes(&destination_row[destination_indent..]),
+        MAX_ROW_FOR_UNIQUENESS_SCAN,
+    ) else {
+        return false;
+    };
+    let (from, to) = (
+        s.start_column - source_indent,
+        d.start_column - destination_indent,
+    );
+    let length = s.end_column - s.start_column;
+    let Ok(at) = pairs.binary_search(&(from, to)) else {
+        return false;
+    };
+    (0..length).all(|k| pairs.get(at + k) == Some(&(from + k, to + k)))
 }
 
 /// The longest row [`node_uniquely_placed_on_its_row`] scans; the scan is quadratic, and rows
@@ -3213,6 +3272,18 @@ impl TextDiff {
                 &before.contents,
                 false,
             );
+            // Where indentation is syntax, `syntax_indentation` paints it.
+            if !after
+                .metadata
+                .language
+                .is_some_and(crate::code::language::indentation_is_syntax)
+            {
+                after_ranges = reindented_moves::split_reindented_rows(
+                    after_ranges,
+                    &after.contents,
+                    &before.contents,
+                );
+            }
         }
 
         let (before_runs, after_runs) =
