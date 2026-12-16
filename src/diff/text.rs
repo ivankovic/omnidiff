@@ -2595,10 +2595,19 @@ fn node_untouched_on_its_row(
     let in_prefix = s.end_column <= prefix && d.end_column <= prefix;
     // The suffix is capped so it never overlaps the prefix, which can leave a node in a repeated
     // tail outside it (`f(a)` -> `f(a, a)`); under `MINIMAL` an identical tail from the node on
-    // reads the same. Not under `EXTENDED`: `rust-tauri-apps-tauri-add-use-and-function` paints
-    // `PhysicalSize` moved when `PhysicalRect, ` lands before it in the same import list.
+    // reads the same.
+    // Uncapped when the prefix took only the node's own head: `'todo'` behind an added `'draft', `
+    // (`settings-example-vim`) shares its opening `'` with the prefix, and sits in the row's
+    // untouched tail all the same (2026-12-16: 34 fixtures better, 1 worse, -2204/+24 bytes; the
+    // worse, `rust-tauri-apps-tauri-add-use-and-function`, paints `PhysicalSize` moved behind an
+    // added `PhysicalRect, `, older than the settings examples' reading).
+    let whole_suffix = rows.suffix <= source_row.len().min(destination_row.len())
+        && s.start_column + rows.suffix >= source_row.len()
+        && d.start_column + rows.suffix >= destination_row.len()
+        && s.start_column < prefix;
     let in_suffix = (s.start_column + suffix >= source_row.len()
         && d.start_column + suffix >= destination_row.len())
+        || whole_suffix
         || (read_rows_carrying_several_edits && node_first_row_tail_untouched(rows, s, d));
     // Under `MINIMAL` the head of a row indented deeper whole reads past the indentation:
     // `SELECT c.` in `SELECT c.name` -> `  SELECT c.full_name`, the query wrapped into a new

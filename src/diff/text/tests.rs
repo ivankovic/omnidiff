@@ -3052,9 +3052,11 @@ fn renamed_names_are_identifiers_and_operators_outside_content() {
 
 /// The common suffix is capped so it never overlaps the prefix, which leaves a node in a repeated
 /// tail outside it: in `f(a)` -> `f(a, a)` the kept `a` is the after row's second one. Its tail
-/// from the node on, `a)`, is the same on both rows, so under `MINIMAL` the edit is beside it.
+/// from the node on, `a)`, is the same on both rows, so the edit is beside it: under `MINIMAL`
+/// by the tail read from the node, under `EXTENDED` because the prefix took only the node itself
+/// (`'todo'` behind an added `'draft', `, `settings-example-vim`).
 #[test]
-fn a_node_in_a_repeated_tail_is_untouched_on_its_row_under_minimal() {
+fn a_node_in_a_repeated_tail_is_untouched_on_its_row() {
     let untouched = |read_rows_carrying_several_edits| {
         node_untouched_on_its_row(
             &RowPair::new(
@@ -3072,7 +3074,7 @@ fn a_node_in_a_repeated_tail_is_untouched_on_its_row_under_minimal() {
         )
     };
     assert!(untouched(true));
-    assert!(!untouched(false));
+    assert!(untouched(false));
 }
 
 /// A row carrying two edits, one on each side of an untouched node (`cpp-add-const-correctness`).

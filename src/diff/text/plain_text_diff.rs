@@ -851,7 +851,20 @@ pub(crate) fn content_edit_segments(before: &str, after: &str) -> Option<Vec<Edi
         })
         .sum();
     let kept = kept + grown;
-    (edits >= 2 && kept * 2 >= before.len().max(after.len())).then(|| {
+    // Text only added, or only removed, keeps all the rest however little: `"%d\n"` ->
+    // `"first: %ld\n"` adds `first: ` and `l` (`settings-example-c`).
+    // (2026-12-16: 4 fixtures better, none worse, -232 bytes.)
+    let one_sided = segments
+        .iter()
+        .filter(|segment| !segment.kept)
+        .all(|segment| segment.before.is_empty() || segment.after.is_empty())
+        && (segments
+            .iter()
+            .all(|segment| segment.kept || segment.before.is_empty())
+            || segments
+                .iter()
+                .all(|segment| segment.kept || segment.after.is_empty()));
+    (edits >= 2 && (one_sided || kept * 2 >= before.len().max(after.len()))).then(|| {
         segments
             .into_iter()
             .map(|segment| (segment.before, segment.after, segment.kept))
