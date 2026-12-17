@@ -2407,8 +2407,8 @@ settings-example-kotlin,extended,1382,1,1,0,2,0
 settings-example-kotlin,minimal,1382,4,4,0,2,0
 settings-example-lua,extended,1572,8,8,0,2,0
 settings-example-lua,minimal,1572,0,0,0,2,0
-settings-example-perl,extended,1641,17,10,7,2,0
-settings-example-perl,minimal,1641,7,0,7,2,0
+settings-example-perl,extended,1641,3,10,7,2,0
+settings-example-perl,minimal,1641,0,0,0,2,0
 settings-example-php,extended,1609,0,0,0,2,0
 settings-example-php,minimal,1609,0,0,0,2,0
 settings-example-python,extended,1929,6,4,4,2,0
