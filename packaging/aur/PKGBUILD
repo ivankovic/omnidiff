@@ -13,11 +13,11 @@ makedepends=('cargo')
 # neither tests/, src/bin/ nor the fixture corpus (see Cargo.toml's `include`), so `check()` would
 # have nothing to run. The tradeoff is that this download also carries research/ and the test corpus.
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-# sha256 of the v0.7.0 tag tarball, computed with `updpkgsums` after the tag existed. Re-run
+# sha256 of the v0.8.0 tag tarball, computed with `updpkgsums` after the tag existed. Re-run
 # `updpkgsums` in this directory after every tag; do not guess it, and do not read it from the
 # release's SHA256SUMS.txt - that asset covers the *release assets* (the prebuilt binaries, the
 # .deb, the completions tarball), and GitHub's auto-generated source tarball is not one of them.
-sha256sums=('9b984e5a8f044bf77e3be74d5b7a17d690be26cebfb3b6fa79d01fb62501718e')
+sha256sums=('f57924e9ff43bf56cb1e72a5420ef741c7f7680ef2f5b4fd33479250739b26a0')
 
 prepare() {
 	cd "$pkgname-$pkgver"
