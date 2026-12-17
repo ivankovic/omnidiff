@@ -2121,33 +2121,84 @@ impl<'a> RangeWalk<'a> {
             .is_some_and(|(mapped_id, _)| mapped_id == destination_previous.id())
     }
 
-    /// Whether `node` sits in a construct replaced by one of another kind where it stood: both
-    /// parents unpaired, theirs paired with each other. `size.get(0)` -> `size[0]` keeps `size`
-    /// and `0` (`settings-example-java`), which the `Minimal` paintings leave unmoved.
+    /// Whether `node` sits in a construct replaced by one of another kind where it stood: the
+    /// nearest paired ancestors on both sides, above one or more unpaired levels, are partners.
+    /// `size.get(0)` -> `size[0]` keeps `size` and `0` (`settings-example-java`), which the
+    /// `Minimal` paintings leave unmoved.
     fn in_a_replaced_construct(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
-        let unpaired = |id: usize| {
+        let paired = |id: usize| {
             self.diff
                 .mapping_for_node(&id)
-                .is_none_or(|(mapped_id, _)| mapped_id == 0)
+                .and_then(|(mapped_id, _)| (mapped_id != 0).then_some(mapped_id))
         };
-        let (Some(parent), Some(destination_parent)) = (
-            self.parent(WalkSide::Source, node),
-            self.parent(WalkSide::Destination, destination_node),
+        let levels = MAX_REPLACED_LEVELS;
+        // The nearest paired ancestor above at least one unpaired level.
+        let nearest_paired = |side: WalkSide, start: Node<'a>| {
+            let mut current = self.parent(side, start)?;
+            for level in 0..=levels {
+                if let Some(partner) = paired(current.id()) {
+                    return (level > 0).then_some((current, partner));
+                }
+                current = self.parent(side, current)?;
+            }
+            None
+        };
+        let (Some((source_ancestor, partner)), Some((destination_ancestor, _))) = (
+            nearest_paired(WalkSide::Source, node),
+            nearest_paired(WalkSide::Destination, destination_node),
         ) else {
             return false;
         };
-        let (Some(grandparent), Some(destination_grandparent)) = (
-            self.parent(WalkSide::Source, parent),
-            self.parent(WalkSide::Destination, destination_parent),
-        ) else {
+        if partner != destination_ancestor.id() {
             return false;
+        }
+        // Deeper than one level, a kept name must precede the node inside the replaced construct
+        // on both sides (`size` of `size.get(0)` -> `size[0]`); one wrapped behind new code moved
+        // (`numbers[0]` -> `max(numbers)`, `python-refactoring`).
+        let depth = |side: WalkSide, start: Node<'a>, ancestor: Node<'a>| {
+            let mut current = start;
+            let mut depth = 0;
+            while current.id() != ancestor.id() {
+                depth += 1;
+                let Some(parent) = self.parent(side, current) else {
+                    return (depth, false);
+                };
+                current = parent;
+            }
+            (depth, true)
         };
-        unpaired(parent.id())
-            && unpaired(destination_parent.id())
-            && self
-                .diff
-                .mapping_for_node(&grandparent.id())
-                .is_some_and(|(mapped_id, _)| mapped_id == destination_grandparent.id())
+        let kept_before = |side: WalkSide, start: Node<'a>, ancestor: Node<'a>| {
+            let mut current = start;
+            while let Some(parent) = self.parent(side, current) {
+                // The paired ancestor's own children are outside the replaced construct.
+                if parent.id() == ancestor.id() {
+                    return false;
+                }
+                let mut sibling = current.prev_named_sibling();
+                while let Some(previous) = sibling {
+                    if paired(previous.id()).is_some() {
+                        return true;
+                    }
+                    sibling = previous.prev_named_sibling();
+                }
+                current = parent;
+            }
+            false
+        };
+        let shallow = depth(WalkSide::Source, node, source_ancestor).0 <= 2
+            && depth(
+                WalkSide::Destination,
+                destination_node,
+                destination_ancestor,
+            )
+            .0 <= 2;
+        shallow
+            || (kept_before(WalkSide::Source, node, source_ancestor)
+                && kept_before(
+                    WalkSide::Destination,
+                    destination_node,
+                    destination_ancestor,
+                ))
     }
 
     /// Whether `node` was wrapped where it stood into a new expression, or unwrapped out of one:
@@ -2955,6 +3006,13 @@ fn aligned_past_indentation(
     };
     (0..length).all(|k| pairs.get(at + k) == Some(&(from + k, to + k)))
 }
+
+/// How many unpaired levels [`RangeWalk::in_a_replaced_construct`] climbs on each side: an index
+/// `range.1` -> `range[1]` sits under one in Swift's before tree and several in its after tree
+/// (`settings-example-swift`). Past one, a kept name must precede the node in the construct.
+/// 2026-12-17: 2 settings examples better, nothing worse; without the kept-name test, 6 fixtures
+/// worse (+264 bytes).
+const MAX_REPLACED_LEVELS: usize = 4;
 
 /// How many new levels [`RangeWalk::wrapped_in_place`] reads between a node and its old parent's
 /// partner: a call and its argument list, or a few such.

@@ -2398,7 +2398,7 @@ settings-example-go,minimal,1418,0,0,0,2,0
 settings-example-html,extended,1351,8,8,0,2,0
 settings-example-html,minimal,1351,0,0,0,2,0
 settings-example-java,extended,2144,13,3,10,2,0
-settings-example-java,minimal,2144,14,4,10,2,0
+settings-example-java,minimal,2144,10,0,10,2,0
 settings-example-javascript,extended,1622,7,4,5,2,0
 settings-example-javascript,minimal,1622,7,0,7,2,0
 settings-example-json,extended,1068,1,1,0,2,0
@@ -2424,7 +2424,7 @@ settings-example-scala,minimal,1428,0,0,0,2,0
 settings-example-sql,extended,1528,49,49,0,2,0
 settings-example-sql,minimal,1528,0,0,0,2,0
 settings-example-swift,extended,1871,37,4,41,2,0
-settings-example-swift,minimal,1871,41,28,43,2,0
+settings-example-swift,minimal,1871,39,26,43,2,0
 settings-example-tsx,extended,2030,9,6,5,2,0
 settings-example-tsx,minimal,2030,5,0,5,2,0
 settings-example-typescript,extended,2031,10,5,7,2,0
