@@ -1848,6 +1848,8 @@ impl<'a> RangeWalk<'a> {
                 self.destination_text.row(d.start_row).unwrap_or_default(),
             )
             && (self.parents_paired(node, destination_node)
+                // 2026-12-17: 8 fixtures better, 2 worse, -335/+19 bytes.
+                || self.wrapped_in_place(node, destination_node)
                 || self.wrapper_replaced(node, destination_node)
                 || self.bracketed_in_place(node, destination_node)
                 || self.anchors_paired(node, destination_node))
@@ -2078,6 +2080,47 @@ impl<'a> RangeWalk<'a> {
                         .mapping_for_node(&a)
                         .is_some_and(|(mapped_id, _)| mapped_id == b)
                 })
+    }
+
+    /// Whether `node` was wrapped where it stood into a new expression, or unwrapped out of one:
+    /// its parent is paired with an ancestor of its partner, every level between them new, or the
+    /// mirror image. `return { ... }` -> `return setmetatable({ ... }, Item)` leaves the table in
+    /// its `return` (`settings-example-lua`), which the `Minimal` paintings leave unmoved.
+    fn wrapped_in_place(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        let paired = |id: usize| {
+            self.diff
+                .mapping_for_node(&id)
+                .and_then(|(mapped_id, _)| (mapped_id != 0).then_some(mapped_id))
+        };
+        // `parent`'s partner, reached from `start` up through new levels only.
+        let reached = |parent: Option<Node<'a>>, side: WalkSide, start: Node<'a>| {
+            let Some(target) = parent.and_then(|p| paired(p.id())) else {
+                return false;
+            };
+            let mut current = self.parent(side, start);
+            for levels in 0..=MAX_WRAPPING_LEVELS {
+                let Some(ancestor) = current else {
+                    return false;
+                };
+                if ancestor.id() == target {
+                    return levels > 0;
+                }
+                if paired(ancestor.id()).is_some() {
+                    return false;
+                }
+                current = self.parent(side, ancestor);
+            }
+            false
+        };
+        reached(
+            self.parent(WalkSide::Source, node),
+            WalkSide::Destination,
+            destination_node,
+        ) || reached(
+            self.parent(WalkSide::Destination, destination_node),
+            WalkSide::Source,
+            node,
+        )
     }
 
     /// Whether a sibling before `node` on its row is deleted or inserted: the row was rewritten
@@ -2832,6 +2875,10 @@ fn aligned_past_indentation(
     };
     (0..length).all(|k| pairs.get(at + k) == Some(&(from + k, to + k)))
 }
+
+/// How many new levels [`RangeWalk::wrapped_in_place`] reads between a node and its old parent's
+/// partner: a call and its argument list, or a few such.
+const MAX_WRAPPING_LEVELS: usize = 3;
 
 /// The longest row [`node_uniquely_placed_on_its_row`] scans; the scan is quadratic, and rows
 /// tens of thousands of characters wide are minified or broken files, not code a reader diffs.
