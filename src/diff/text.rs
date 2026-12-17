@@ -638,14 +638,19 @@ pub(super) fn whole_replaced_words(
         tail -= 1;
     }
     // Words sharing two letters at an end, or half their letters, are one word respelled
-    // (`bottons` -> `buttons`, `fixes` -> `features`, `js` -> `ts`), whose letters stay kept
-    // under `Minimal`.
+    // (`bottons` -> `buttons`, `js` -> `ts`), whose letters stay kept under `Minimal`.
     let (shared_head, shared_tail) = (prefix_len - start, suffix_len - tail);
     let shortest = (x.len() - start - tail).min(y.len() - start - tail);
     // Not under `Extended` (`digits_whole`), whose paintings take a word replaced by one sharing
     // letters whole: `Saturday` -> `Sunday` (`settings-example-html`; 2026-12-17: nothing else
-    // changed).
+    // changed). Under `Minimal` only a respelling of at most one letter on one side (`o` -> `u`,
+    // `j` -> `t`): `Saturday` -> `Sunday` is another word there too (`settings-example-html`,
+    // `-vue`). 2026-12-17: 3 settings examples better (-20 bytes); `yaml-ansible-ansible-rename-
+    // string-scalar`, painted before, keeps `fixes` -> `features`' `f` and `es` (+4), and a Swift
+    // fixture's mangled names lose 18.
+    let middle = (x.len() - prefix_len - suffix_len).min(y.len() - prefix_len - suffix_len);
     let respelled = !digits_whole
+        && middle <= 1
         && (shared_head >= 2 || shared_tail >= 2 || (shared_head + shared_tail) * 2 >= shortest);
     if (start == prefix_len && tail == suffix_len) || respelled {
         return (prefix_len, suffix_len);

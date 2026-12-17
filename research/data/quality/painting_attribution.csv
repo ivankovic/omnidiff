@@ -2396,7 +2396,7 @@ settings-example-css,minimal,1122,2,20,18,2,0
 settings-example-go,extended,1418,17,17,0,2,0
 settings-example-go,minimal,1418,0,0,0,2,0
 settings-example-html,extended,1351,0,0,0,2,0
-settings-example-html,minimal,1351,8,8,0,2,0
+settings-example-html,minimal,1351,0,0,0,2,0
 settings-example-java,extended,2144,12,2,10,2,0
 settings-example-java,minimal,2144,10,0,10,2,0
 settings-example-javascript,extended,1622,3,3,0,2,0
@@ -2404,7 +2404,7 @@ settings-example-javascript,minimal,1622,0,0,0,2,0
 settings-example-json,extended,1068,0,0,0,2,0
 settings-example-json,minimal,1068,2,2,0,2,0
 settings-example-kotlin,extended,1382,1,1,0,2,0
-settings-example-kotlin,minimal,1382,4,4,0,2,0
+settings-example-kotlin,minimal,1382,0,0,0,2,0
 settings-example-lua,extended,1572,7,7,0,2,0
 settings-example-lua,minimal,1572,0,0,0,2,0
 settings-example-perl,extended,1641,3,10,7,2,0
@@ -2432,7 +2432,7 @@ settings-example-typescript,minimal,2031,0,0,0,2,0
 settings-example-vim,extended,1657,5,5,0,2,0
 settings-example-vim,minimal,1657,5,5,0,2,0
 settings-example-vue,extended,1023,1,1,0,2,0
-settings-example-vue,minimal,1023,11,11,0,2,0
+settings-example-vue,minimal,1023,3,3,0,2,0
 settings-example-xml,extended,1449,3,3,0,2,0
 settings-example-xml,minimal,1449,0,0,0,2,0
 settings-example-yaml,extended,1134,9,9,0,2,0
@@ -2574,7 +2574,7 @@ swift-swiftlang-swift-constraint-comment,single,1265,0,0,0,1,0
 swift-swiftlang-swift-delete-and-insert-in-the-typecheck-comment,extended,709,471,471,0,2,0
 swift-swiftlang-swift-delete-and-insert-in-the-typecheck-comment,minimal,709,469,469,0,2,0
 swift-swiftlang-swift-enable-checks-remove-todo-comment,extended,25288,0,0,0,2,0
-swift-swiftlang-swift-enable-checks-remove-todo-comment,minimal,25288,4,4,0,2,0
+swift-swiftlang-swift-enable-checks-remove-todo-comment,minimal,25288,22,22,0,2,0
 swift-swiftlang-swift-insert-delete-comment,single,940,0,0,0,1,0
 swift-swiftlang-swift-insert-only,extended,1646,132,132,0,2,0
 swift-swiftlang-swift-insert-only,minimal,1646,0,0,0,2,0
@@ -2840,7 +2840,7 @@ yaml-ansible-ansible-add-two-sequence-items,minimal,2630,0,0,0,2,0
 yaml-ansible-ansible-change-in-string-scalar,single,199,0,0,0,1,0
 yaml-ansible-ansible-double-quote-scalar-change-possible-treesitter-weakness,minimal,165614,0,0,0,1,0
 yaml-ansible-ansible-rename-string-scalar,extended,260,0,0,0,2,0
-yaml-ansible-ansible-rename-string-scalar,minimal,260,0,0,0,2,0
+yaml-ansible-ansible-rename-string-scalar,minimal,260,4,4,0,2,0
 yaml-ansible-ansible-version,single,166,0,0,0,1,0
 yaml-arkq-bluez-alsa-version-string,extended,9164,0,0,0,2,0
 yaml-arkq-bluez-alsa-version-string,minimal,9164,0,0,0,2,0
