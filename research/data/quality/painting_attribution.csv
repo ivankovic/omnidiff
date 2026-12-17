@@ -2383,7 +2383,7 @@ scala-ymnk-jzlib-add-one-test-case,extended,9208,0,0,0,2,0
 scala-ymnk-jzlib-add-one-test-case,minimal,9208,0,0,0,2,0
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,extended,2036,26,26,0,2,0
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,minimal,2036,1,1,0,2,0
-settings-example-bash,extended,1144,12,10,2,2,0
+settings-example-bash,extended,1144,10,10,0,2,0
 settings-example-bash,minimal,1144,4,4,0,2,0
 settings-example-c,extended,1627,19,2,17,2,0
 settings-example-c,minimal,1627,17,7,23,2,0

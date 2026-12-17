@@ -3581,7 +3581,7 @@ fn grown_interpolations_realigned(
 /// another split around their shared delimiters: a layer reads an interpolation as filler, so a
 /// renamed `${total}` -> `${totalArea}` is one changed run, but its `${` and `}` are kept code
 /// around the renamed name (`settings-example-javascript`, `#{..}` in Ruby, `{..}` in a Python
-/// f-string, `\(..)` in Swift).
+/// f-string, `\(..)` in Swift, the `$` of a bare `$name`).
 fn interpolations_keep_their_delimiters(
     ranges: Vec<RangeMatch>,
     source: &str,
@@ -3597,6 +3597,15 @@ fn interpolations_keep_their_delimiters(
     };
     // The opening and closing delimiter lengths of an interpolation's text.
     let delimiters = |text: &str| -> Option<(usize, usize)> {
+        // A bare `$name` (shell, Perl, Kotlin): the `$` is kept, the name renamed, as Marko
+        // ruled for `$total` -> `$total_area` and `$largest` -> `$biggest`
+        // (`settings-example-bash`; 2026-12-17: nothing else changed).
+        if text.len() > 1
+            && text.starts_with('$')
+            && text[1..].chars().all(|c| c.is_alphanumeric() || c == '_')
+        {
+            return Some((1, 0));
+        }
         let open = ["${", "#{", "\\(", "{"]
             .iter()
             .find(|open| text.starts_with(**open))?
