@@ -1775,6 +1775,8 @@ pub fn ranges_for_options_pair(
     ];
     if options.interior_whitespace {
         shown = separators_join_updates(shown, before, after);
+        // 2026-12-17: settings-example-go 3 -> 0, -sql 47 -> 44, nothing else changed.
+        shown = folded_line_breaks(shown, before, after);
     }
     if !options.paint_resized_moves {
         return shown;
@@ -1784,6 +1786,184 @@ pub fn ranges_for_options_pair(
     let to_after = moves_carried_across(before_ranges, &shown[0], &texts[0], &shown[1], &texts[1]);
     shown[0].extend(to_before);
     shown[1].extend(to_after);
+    shown
+}
+
+/// `side`'s ranges with `from..to` of `row` repainted `operation`: the ranges covering it are cut
+/// around it.
+fn repainted(
+    ranges: Vec<RangeMatch>,
+    row: usize,
+    from: usize,
+    to: usize,
+    operation: TextOperation,
+    destination: TextRange,
+) -> Vec<RangeMatch> {
+    let (start, end) = ((row, from), (row, to));
+    let mut result = Vec::with_capacity(ranges.len() + 2);
+    for range in ranges {
+        let r = &range.source;
+        let (r_start, r_end) = ((r.start_row, r.start_column), (r.end_row, r.end_column));
+        if r_end <= start || end <= r_start {
+            result.push(range);
+            continue;
+        }
+        if r_start < start {
+            let mut left = range.clone();
+            left.source.end_row = row;
+            left.source.end_column = from;
+            result.push(left);
+        }
+        if end < r_end {
+            let mut right = range.clone();
+            right.source.start_row = row;
+            right.source.start_column = to;
+            result.push(right);
+        }
+    }
+    result.push(RangeMatch {
+        source: TextRange::new(row, from, row, to),
+        destination,
+        operation,
+    });
+    result
+}
+
+/// Under `Extended`, a row folded into the one above, or split off it, inside a moved run: the
+/// blank that stands where a line break and its indentation stood is an edit. The indentation is
+/// updated into the blank, a tab into a space (`func (s Shelf) Label() string {` / `\treturn ..`
+/// -> `.. string { return ..`, `settings-example-go`); with no indentation the blank is added or
+/// removed (` }`). Indentation ending in a blank keeps that blank, moved (Perl's and Swift's folds).
+/// Only a moved run reading the same on both sides but for its whitespace.
+fn folded_line_breaks(
+    shown: [Vec<RangeMatch>; 2],
+    before: &str,
+    after: &str,
+) -> [Vec<RangeMatch>; 2] {
+    let texts = [SourceText::new(before), SourceText::new(after)];
+    let contents = [before, after];
+    let offset = |side: usize, row: usize, column: usize| {
+        texts[side]
+            .byte_index(
+                crate::diff::text_range::SourceRow::from_raw(row),
+                crate::diff::text_range::SourceColumn::from_raw(column),
+            )
+            .map(|o| o.get())
+    };
+    // `(side, byte from, byte to, operation, destination)` of every piece to repaint.
+    let mut pieces: Vec<(usize, usize, usize, TextOperation, TextRange)> = Vec::new();
+    for side in 0..2 {
+        let other = 1 - side;
+        for range in &shown[side] {
+            if range.operation != TextOperation::Move {
+                continue;
+            }
+            let (s, d) = (&range.source, &range.destination);
+            let (Some(s_from), Some(s_to), Some(d_from), Some(d_to)) = (
+                offset(side, s.start_row, s.start_column),
+                offset(side, s.end_row, s.end_column),
+                offset(other, d.start_row, d.start_column),
+                offset(other, d.end_row, d.end_column),
+            ) else {
+                continue;
+            };
+            if s_from >= s_to || d_from >= d_to {
+                continue;
+            }
+            let (a, b) = (
+                &contents[side].as_bytes()[s_from..s_to],
+                &contents[other].as_bytes()[d_from..d_to],
+            );
+            let ws = |c: u8| c == b' ' || c == b'\t' || c == b'\n';
+            // Walk both, pairing whitespace runs between equal text.
+            let (mut i, mut j) = (0, 0);
+            let mut ok = true;
+            let mut runs = Vec::new();
+            while i < a.len() || j < b.len() {
+                let (ri, rj) = (i, j);
+                while i < a.len() && ws(a[i]) {
+                    i += 1;
+                }
+                while j < b.len() && ws(b[j]) {
+                    j += 1;
+                }
+                if (ri, rj) != (i, j) {
+                    runs.push((ri..i, rj..j));
+                    continue;
+                }
+                if i < a.len() && j < b.len() && a[i] == b[j] {
+                    i += 1;
+                    j += 1;
+                } else {
+                    ok = false;
+                    break;
+                }
+            }
+            if !ok {
+                continue;
+            }
+            for (run_a, run_b) in runs {
+                let (text_a, text_b) = (&a[run_a.clone()], &b[run_b.clone()]);
+                let (breaks_a, breaks_b) = (text_a.contains(&b'\n'), text_b.contains(&b'\n'));
+                // This side holds the blank, the other the line break.
+                if breaks_a || !breaks_b || run_a.is_empty() {
+                    continue;
+                }
+                let indentation = text_b.len()
+                    - text_b
+                        .iter()
+                        .rposition(|&c| c == b'\n')
+                        .map_or(0, |n| n + 1);
+                // Indentation ending in the blank itself keeps one blank: still a move (Perl's
+                // and Swift's four and eight spaces before a folded `return`).
+                if indentation > 0 && text_b.last() == text_a.last() {
+                    continue;
+                }
+                let operation = if indentation > 0 {
+                    TextOperation::Update
+                } else if side == 1 {
+                    TextOperation::Insert
+                } else {
+                    TextOperation::Delete
+                };
+                let dest = TextRange::new(d.start_row, d.start_column, d.start_row, d.start_column);
+                pieces.push((
+                    side,
+                    s_from + run_a.start,
+                    s_from + run_a.end,
+                    operation.clone(),
+                    dest.clone(),
+                ));
+                if indentation > 0 {
+                    pieces.push((
+                        other,
+                        d_from + run_b.end - indentation,
+                        d_from + run_b.end,
+                        TextOperation::Update,
+                        dest,
+                    ));
+                }
+            }
+        }
+    }
+    let mut shown = shown;
+    let mut seen = std::collections::HashSet::new();
+    for (side, from, to, operation, destination) in pieces {
+        if !seen.insert((side, from, to)) {
+            continue;
+        }
+        let line_start = contents[side][..from].rfind('\n').map_or(0, |n| n + 1);
+        let row = contents[side][..from].matches('\n').count();
+        let taken = std::mem::take(&mut shown[side]);
+        shown[side] = repainted(
+            taken,
+            row,
+            from - line_start,
+            to - line_start,
+            operation,
+            destination,
+        );
+    }
     shown
 }
 

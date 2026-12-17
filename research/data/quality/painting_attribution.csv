@@ -2393,7 +2393,7 @@ settings-example-csharp,extended,1820,0,0,0,2,0
 settings-example-csharp,minimal,1820,0,0,0,2,0
 settings-example-css,extended,1122,2,40,38,2,0
 settings-example-css,minimal,1122,2,20,18,2,0
-settings-example-go,extended,1418,3,3,0,2,0
+settings-example-go,extended,1418,0,0,0,2,0
 settings-example-go,minimal,1418,0,0,0,2,0
 settings-example-html,extended,1351,0,0,0,2,0
 settings-example-html,minimal,1351,0,0,0,2,0
@@ -2421,7 +2421,7 @@ settings-example-rust,extended,1816,1,1,0,2,0
 settings-example-rust,minimal,1816,0,0,0,2,0
 settings-example-scala,extended,1428,1,1,0,2,0
 settings-example-scala,minimal,1428,0,0,0,2,0
-settings-example-sql,extended,1528,47,47,0,2,0
+settings-example-sql,extended,1528,44,44,0,2,0
 settings-example-sql,minimal,1528,0,0,0,2,0
 settings-example-swift,extended,1871,10,4,12,2,0
 settings-example-swift,minimal,1871,10,22,32,2,0
