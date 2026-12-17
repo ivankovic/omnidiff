@@ -1329,7 +1329,17 @@ pub(crate) fn ranges_for_options_impl(
             } else {
                 source.end_row
             };
-            matched_rows.extend(source.start_row..=last_touched_row);
+            // A range starting at its row's end holds only that row's line break.
+            let first_touched_row = if source.end_row > source.start_row
+                && lines
+                    .get(source.start_row)
+                    .is_some_and(|line| source.start_column >= line.len())
+            {
+                source.start_row + 1
+            } else {
+                source.start_row
+            };
+            matched_rows.extend(first_touched_row..=last_touched_row);
         }
     }
 

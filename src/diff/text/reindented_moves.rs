@@ -106,6 +106,8 @@ pub(super) fn split_reindented_rows(
     let end = |r: &TextRange| (r.end_row, r.end_column);
     // `(row, delta, indentation, index of the `Move` holding the row's first token)`.
     let mut carves: Vec<(usize, usize, usize, usize)> = Vec::new();
+    // Line-break `Move`s that give up the indentation they reach into.
+    let mut trimmed: Vec<usize> = Vec::new();
     for (row, line) in lines.iter().enumerate() {
         let depth = indentation(line);
         if depth == 0 || line.trim().is_empty() {
@@ -120,11 +122,24 @@ pub(super) fn split_reindented_rows(
         };
         let holder = &ranges[index];
         let indentation_range = TextRange::new(row, 0, row, depth);
+        // A `Move` the walk merged over the line break before the row, reaching only into its
+        // indentation, gives that indentation up (`<shelf>` under a new `<floor>`,
+        // `settings-example-xml`).
+        let line_break_only = |range: &RangeMatch| {
+            range.operation == TextOperation::Move
+                && range.source.end_row == row
+                && range.source.end_column <= depth
+                && range.source.start_row + 1 == row
+                && lines
+                    .get(range.source.start_row)
+                    .is_some_and(|above| range.source.start_column >= above.len())
+        };
         if ranges.iter().enumerate().any(|(other_index, range)| {
             other_index != index
                 && range.operation != TextOperation::Identical
                 && !range.source.is_empty()
                 && range.source.intersects(&indentation_range)
+                && !line_break_only(range)
         }) {
             continue;
         }
@@ -145,13 +160,21 @@ pub(super) fn split_reindented_rows(
         {
             continue;
         }
+        for (other_index, range) in ranges.iter().enumerate() {
+            if other_index != index && line_break_only(range) {
+                trimmed.push(other_index);
+            }
+        }
         carves.push((row, depth - partner_depth, depth, index));
     }
     if carves.is_empty() {
         return ranges;
     }
     let mut result = Vec::with_capacity(ranges.len() + 2 * carves.len());
-    for (index, range) in ranges.into_iter().enumerate() {
+    for (index, mut range) in ranges.into_iter().enumerate() {
+        if trimmed.contains(&index) {
+            range.source.end_column = 0;
+        }
         let rows: Vec<&(usize, usize, usize, usize)> =
             carves.iter().filter(|carve| carve.3 == index).collect();
         if rows.is_empty() {
