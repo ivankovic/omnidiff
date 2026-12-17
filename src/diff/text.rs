@@ -2004,6 +2004,18 @@ impl<'a> RangeWalk<'a> {
             while !paired(current.id()) {
                 let kind = current.kind();
                 calls += usize::from(kind.contains("call") || kind.contains("invocation"));
+                // A new group gathering several values counts as a call: its values moved into
+                // it (`int width = 3, height = 4` -> `int size[] = {3, 4}`, `settings-example-c`;
+                // 2026-12-17: nothing else changed).
+                calls += usize::from(
+                    current.named_child_count() > 1
+                        && current.start_position().row == current.end_position().row
+                        && current
+                            .child(0)
+                            .is_some_and(|open| matches!(open.kind(), "(" | "[" | "{"))
+                        && !kind.contains("argument")
+                        && !kind.contains("parameter"),
+                );
                 statements += usize::from(kind.contains("statement") || kind.contains("block"));
                 current = self.parent(side, current)?;
             }
