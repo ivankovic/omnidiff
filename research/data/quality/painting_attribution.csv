@@ -2399,7 +2399,7 @@ settings-example-html,extended,1351,14,14,0,2,0
 settings-example-html,minimal,1351,0,0,0,2,0
 settings-example-java,extended,2144,13,3,10,2,0
 settings-example-java,minimal,2144,14,4,10,2,0
-settings-example-javascript,extended,1622,13,4,11,2,0
+settings-example-javascript,extended,1622,7,4,5,2,0
 settings-example-javascript,minimal,1622,7,0,7,2,0
 settings-example-json,extended,1068,1,1,0,2,0
 settings-example-json,minimal,1068,2,2,0,2,0
@@ -2411,7 +2411,7 @@ settings-example-perl,extended,1641,17,10,7,2,0
 settings-example-perl,minimal,1641,7,0,7,2,0
 settings-example-php,extended,1609,0,0,0,2,0
 settings-example-php,minimal,1609,0,0,0,2,0
-settings-example-python,extended,1929,10,4,8,2,0
+settings-example-python,extended,1929,6,4,4,2,0
 settings-example-python,minimal,1929,6,0,6,2,0
 settings-example-r,extended,1241,3,3,0,2,0
 settings-example-r,minimal,1241,0,0,0,2,0
@@ -2427,7 +2427,7 @@ settings-example-swift,extended,1871,37,4,41,2,0
 settings-example-swift,minimal,1871,41,28,43,2,0
 settings-example-tsx,extended,2030,9,6,5,2,0
 settings-example-tsx,minimal,2030,5,0,5,2,0
-settings-example-typescript,extended,2031,16,5,13,2,0
+settings-example-typescript,extended,2031,10,5,7,2,0
 settings-example-typescript,minimal,2031,7,0,7,2,0
 settings-example-vim,extended,1657,5,5,0,2,0
 settings-example-vim,minimal,1657,5,5,0,2,0

@@ -3301,16 +3301,98 @@ fn embedded_ranges(
                 })
                 .collect::<Vec<_>>()
         };
-        before_map.insert(
-            layer.before_id,
+        let (before_ranges, after_ranges) = (
             project(inner_before, &before_side, &after_side),
-        );
-        after_map.insert(
-            layer.after_id,
             project(inner_after, &after_side, &before_side),
         );
+        // 2026-12-17: 3 settings examples better, nothing worse.
+        let (before_ranges, after_ranges) = (
+            interpolations_keep_their_delimiters(before_ranges, &before.contents, &after.contents),
+            interpolations_keep_their_delimiters(after_ranges, &after.contents, &before.contents),
+        );
+        before_map.insert(layer.before_id, before_ranges);
+        after_map.insert(layer.after_id, after_ranges);
     }
     (before_map, after_map)
+}
+
+/// `ranges` (one side's projected layer ranges) with each `Update` of one whole interpolation for
+/// another split around their shared delimiters: a layer reads an interpolation as filler, so a
+/// renamed `${total}` -> `${totalArea}` is one changed run, but its `${` and `}` are kept code
+/// around the renamed name (`settings-example-javascript`, `#{..}` in Ruby, `{..}` in a Python
+/// f-string, `\(..)` in Swift).
+fn interpolations_keep_their_delimiters(
+    ranges: Vec<RangeMatch>,
+    source: &str,
+    destination: &str,
+) -> Vec<RangeMatch> {
+    let text = |contents: &str, range: &TextRange| -> Option<String> {
+        if range.start_row != range.end_row {
+            return None;
+        }
+        let row = contents.split('\n').nth(range.start_row)?;
+        row.get(range.start_column..range.end_column)
+            .map(str::to_string)
+    };
+    // The opening and closing delimiter lengths of an interpolation's text.
+    let delimiters = |text: &str| -> Option<(usize, usize)> {
+        let open = ["${", "#{", "\\(", "{"]
+            .iter()
+            .find(|open| text.starts_with(**open))?
+            .len();
+        let close = if text.starts_with("\\(") { ")" } else { "}" };
+        (text.len() > open + close.len() && text.ends_with(close)).then_some((open, close.len()))
+    };
+    let mut result = Vec::with_capacity(ranges.len());
+    for range in ranges {
+        let split = (range.operation == TextOperation::Update)
+            .then(|| {
+                let (s, d) = (
+                    text(source, &range.source)?,
+                    text(destination, &range.destination)?,
+                );
+                let (open, close) = delimiters(&s)?;
+                (delimiters(&d)? == (open, close) && s[..open] == d[..open])
+                    .then_some((open, close))
+            })
+            .flatten();
+        let Some((open, close)) = split else {
+            result.push(range);
+            continue;
+        };
+        let (s, d) = (&range.source, &range.destination);
+        let piece = |source_from: usize,
+                     source_to: usize,
+                     destination_from: usize,
+                     destination_to: usize,
+                     operation: TextOperation| RangeMatch {
+            source: TextRange::new(s.start_row, source_from, s.start_row, source_to),
+            destination: TextRange::new(d.start_row, destination_from, d.start_row, destination_to),
+            operation,
+        };
+        result.push(piece(
+            s.start_column,
+            s.start_column + open,
+            d.start_column,
+            d.start_column + open,
+            TextOperation::Identical,
+        ));
+        result.push(piece(
+            s.start_column + open,
+            s.end_column - close,
+            d.start_column + open,
+            d.end_column - close,
+            TextOperation::Update,
+        ));
+        result.push(piece(
+            s.end_column - close,
+            s.end_column,
+            d.end_column - close,
+            d.end_column,
+            TextOperation::Identical,
+        ));
+    }
+    result
 }
 
 /// A plain-text layer's ranges, by its tokens: a class list class by class, other text by
