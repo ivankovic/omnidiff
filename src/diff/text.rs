@@ -3378,10 +3378,132 @@ fn embedded_ranges(
             interpolations_keep_their_delimiters(before_ranges, &before.contents, &after.contents),
             interpolations_keep_their_delimiters(after_ranges, &after.contents, &before.contents),
         );
+        // 2026-12-17: 3 settings examples better (Minimal), nothing worse.
+        let (before_ranges, after_ranges) = (
+            grown_interpolations_realigned(before_ranges, &before.contents, &after.contents),
+            grown_interpolations_realigned(after_ranges, &after.contents, &before.contents),
+        );
         before_map.insert(layer.before_id, before_ranges);
         after_map.insert(layer.after_id, after_ranges);
     }
     (before_map, after_map)
+}
+
+/// `ranges` (one side's projected layer ranges) with an interpolation that grew or shrank at its
+/// end realigned: the layer reads an interpolation as filler, so `${total}` -> `${totalArea}` is
+/// the first eight bytes kept and four added after them, `rea}` (`settings-example-javascript`).
+/// An `Insert`/`Delete` ending on the `}` of an interpolation that the `Identical` range before it
+/// opens is painted from the two interpolations' texts instead: the bytes past their common prefix
+/// and suffix, `Area`.
+fn grown_interpolations_realigned(
+    ranges: Vec<RangeMatch>,
+    source: &str,
+    destination: &str,
+) -> Vec<RangeMatch> {
+    let source_lines: Vec<&str> = source.split('\n').collect();
+    let destination_lines: Vec<&str> = destination.split('\n').collect();
+    let opens = ["${", "#{", "\\(", "{"];
+    let close_of = |open: &str| if open == "\\(" { ')' } else { '}' };
+    // The interpolation `line[open_at..]` opens: its end past the close, if it closes on the row.
+    let interpolation_end = |line: &str, open_at: usize, open: &str| -> Option<usize> {
+        let close = close_of(open);
+        let inner = line.get(open_at + open.len()..)?;
+        let mut depth = 0usize;
+        for (offset, c) in inner.char_indices() {
+            match c {
+                '{' | '(' => depth += 1,
+                _ if c == close && depth == 0 => return Some(open_at + open.len() + offset + 1),
+                '}' | ')' => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+        }
+        None
+    };
+    let mut result = ranges.clone();
+    let mut extra = Vec::new();
+    for (index, range) in ranges.iter().enumerate() {
+        if !matches!(
+            range.operation,
+            TextOperation::Insert | TextOperation::Delete
+        ) {
+            continue;
+        }
+        let r = &range.source;
+        if r.start_row != r.end_row || r.start_column == r.end_column {
+            continue;
+        }
+        let Some(line) = source_lines.get(r.start_row) else {
+            continue;
+        };
+        let Some(kept_index) = ranges.iter().position(|other| {
+            other.operation == TextOperation::Identical
+                && other.source.end_row == r.start_row
+                && other.source.end_column == r.start_column
+                && other.source.start_row == r.start_row
+        }) else {
+            continue;
+        };
+        let kept = &ranges[kept_index];
+        let Some(kept_text) = line.get(kept.source.start_column..kept.source.end_column) else {
+            continue;
+        };
+        // The last opening delimiter in the kept text.
+        let Some((open_offset, open)) = opens
+            .iter()
+            .filter_map(|open| kept_text.rfind(*open).map(|at| (at, *open)))
+            .max_by_key(|(at, open)| (*at, open.len()))
+        else {
+            continue;
+        };
+        let open_at = kept.source.start_column + open_offset;
+        if interpolation_end(line, open_at, open) != Some(r.end_column) {
+            continue;
+        }
+        let d = &kept.destination;
+        if d.start_row != d.end_row {
+            continue;
+        }
+        let Some(other_line) = destination_lines.get(d.start_row) else {
+            continue;
+        };
+        let other_open_at = d.start_column + open_offset;
+        if other_line.get(other_open_at..other_open_at + open.len()) != Some(open) {
+            continue;
+        }
+        let Some(other_end) = interpolation_end(other_line, other_open_at, open) else {
+            continue;
+        };
+        let (a, b) = (
+            &line.as_bytes()[open_at..r.end_column],
+            &other_line.as_bytes()[other_open_at..other_end],
+        );
+        let prefix = a.iter().zip(b).take_while(|(x, y)| x == y).count();
+        let shortest = a.len().min(b.len());
+        let suffix = a
+            .iter()
+            .rev()
+            .zip(b.iter().rev())
+            .take_while(|(x, y)| x == y)
+            .count()
+            .min(shortest - prefix);
+        if a.len() <= b.len() || prefix + suffix != b.len() {
+            continue;
+        }
+        let row = r.start_row;
+        let (changed_from, changed_to) = (open_at + prefix, r.end_column - suffix);
+        let other_at = other_open_at + prefix;
+        result[kept_index].source.end_column = changed_from;
+        result[kept_index].destination.end_column = other_at;
+        result[index].source = TextRange::new(row, changed_from, row, changed_to);
+        result[index].destination = TextRange::new(d.start_row, other_at, d.start_row, other_at);
+        extra.push(RangeMatch {
+            source: TextRange::new(row, changed_to, row, r.end_column),
+            destination: TextRange::new(d.start_row, other_at, d.start_row, other_at + suffix),
+            operation: TextOperation::Identical,
+        });
+    }
+    result.extend(extra);
+    result
 }
 
 /// `ranges` (one side's projected layer ranges) with each `Update` of one whole interpolation for
