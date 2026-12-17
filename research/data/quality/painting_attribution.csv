@@ -25,7 +25,7 @@ c-genymobile-scrcpy-add-a-define-,single,1044,0,0,0,1,0
 c-genymobile-scrcpy-add-a-define-2,single,796,0,0,0,1,0
 c-genymobile-scrcpy-add-to-import-path-and-move-imports-around,extended,1020,40,40,0,2,0
 c-genymobile-scrcpy-add-to-import-path-and-move-imports-around,minimal,1020,18,18,0,2,0
-c-genymobile-scrcpy-big-change,extended,1415,441,100,503,2,0
+c-genymobile-scrcpy-big-change,extended,1415,441,98,503,2,0
 c-genymobile-scrcpy-big-change,minimal,1415,391,6,391,2,0
 c-genymobile-scrcpy-rename-and-add-a-define,extended,672,0,0,0,2,0
 c-genymobile-scrcpy-rename-and-add-a-define,minimal,672,4,4,0,2,0
@@ -179,7 +179,7 @@ cpp-godotengine-godot-small-but-complex-change,minimal,12171,406,262,180,2,1
 cpp-godotengine-godot-two-imports-added,single,16115,0,0,0,1,0
 cpp-jpnurmi-znc-playback-adding-new-feature,extended,19037,0,0,0,2,0
 cpp-jpnurmi-znc-playback-adding-new-feature,minimal,19037,0,0,0,2,0
-cpp-ladybird-refactor-variables-if-changes,extended,57923,1044,68,992,2,1
+cpp-ladybird-refactor-variables-if-changes,extended,57923,1044,69,992,2,1
 cpp-ladybird-refactor-variables-if-changes,minimal,57923,983,482,843,2,1
 cpp-ladybirdbrowser-ladybird-add-real-logic,extended,3027,0,0,0,2,0
 cpp-ladybirdbrowser-ladybird-add-real-logic,minimal,3027,0,0,0,2,0
@@ -223,7 +223,7 @@ cpp-microsoft-terminal-funny-code-comment,extended,14328,0,0,0,2,0
 cpp-microsoft-terminal-funny-code-comment,minimal,14328,8,8,0,2,0
 cpp-microsoft-terminal-insert-only,extended,6827,0,0,0,2,0
 cpp-microsoft-terminal-insert-only,minimal,6827,0,0,0,2,0
-cpp-microsoft-terminal-preproc-add-because-same-name-was-replaced-on-both-sides,extended,56235,30,4,27,2,0
+cpp-microsoft-terminal-preproc-add-because-same-name-was-replaced-on-both-sides,extended,56235,32,6,27,2,0
 cpp-microsoft-terminal-preproc-add-because-same-name-was-replaced-on-both-sides,minimal,56235,27,0,27,2,0
 cpp-microsoft-terminal-pure-add,extended,4619,0,0,0,2,0
 cpp-microsoft-terminal-pure-add,minimal,4619,0,0,0,2,0
@@ -239,7 +239,7 @@ cpp-mongodb-mongo-add-function-and-2-call-sites,extended,10746,0,0,0,2,0
 cpp-mongodb-mongo-add-function-and-2-call-sites,minimal,10746,0,0,0,2,0
 cpp-mongodb-mongo-add-with-a-small-move,extended,327195,654,20,634,2,0
 cpp-mongodb-mongo-add-with-a-small-move,minimal,327195,607,92,560,2,0
-cpp-mongodb-mongo-test-changes,extended,31821,1188,271,1001,2,0
+cpp-mongodb-mongo-test-changes,extended,31821,1191,274,1001,2,0
 cpp-mongodb-mongo-test-changes,minimal,31821,962,106,862,2,0
 cpp-mongodb-mongo-use-auto,single,17310,64,64,0,1,0
 cpp-mozilla-firefox-firefox-block-to-default,extended,19812,0,0,0,2,0
@@ -301,7 +301,7 @@ cpp-tensorflow-switch-to-primitive-types,minimal,18690,0,0,0,2,0
 cpp-tensorflow-tensorflow-new-to-make-unique,extended,2275,16,1,15,2,0
 cpp-tensorflow-tensorflow-new-to-make-unique,minimal,2275,16,1,15,2,0
 cpp-whitespace-only-change,single,5205,0,0,0,1,0
-csharp-ansible-ansible-complex-change,extended,160741,323,75,248,2,0
+csharp-ansible-ansible-complex-change,extended,160741,327,75,252,2,0
 csharp-ansible-ansible-complex-change,minimal,160741,206,82,200,2,0
 csharp-cyanfish-naps2-add-condition-to-if,extended,51343,1,1,0,2,0
 csharp-cyanfish-naps2-add-condition-to-if,minimal,51343,1,1,0,2,0
@@ -364,7 +364,7 @@ csharp-lidarr-lidarr-add-method-to-class,extended,363,0,0,0,2,0
 csharp-lidarr-lidarr-add-method-to-class,minimal,363,0,0,0,2,0
 csharp-lidarr-lidarr-add-two-function-calls,single,16704,0,0,0,1,0
 csharp-lidarr-lidarr-add-two-params,single,5440,0,0,0,1,0
-csharp-lidarr-lidarr-small-but-complex-mapping,extended,11710,124,45,104,2,1
+csharp-lidarr-lidarr-small-but-complex-mapping,extended,11710,126,45,106,2,1
 csharp-lidarr-lidarr-small-but-complex-mapping,minimal,11710,152,79,90,2,1
 csharp-lidarr-lidarr-small-change,single,14146,0,0,0,1,0
 csharp-lidarr-new-feature,extended,4448,13,13,0,2,0
@@ -723,7 +723,7 @@ html-scrapy-scrapy-update-copyright-notice,minimal,22096,0,0,0,2,0
 html-tcltk-thread-one-multiline-value-changed,single,31259,0,0,0,1,0
 html-twbs-bootstrap-add-the-same-attribute-in-many-places,extended,41437,0,0,0,2,0
 html-twbs-bootstrap-add-the-same-attribute-in-many-places,minimal,41437,0,0,0,2,0
-html-twbs-bootstrap-not-html-template-extract-two-vars,extended,659,283,259,139,2,0
+html-twbs-bootstrap-not-html-template-extract-two-vars,extended,659,283,259,141,2,0
 html-twbs-bootstrap-not-html-template-extract-two-vars,minimal,659,119,150,138,2,0
 html-twbs-bootstrap-remove-one-line-in-yaml-metadata-preamble,single,2504,0,0,0,1,0
 html-twbs-bootstrap-template,single,5586,27,27,0,1,0
@@ -759,7 +759,7 @@ java-defects4j-chart-19-categoryplot,extended,271892,0,0,0,2,0
 java-defects4j-chart-19-categoryplot,minimal,271892,0,0,0,2,0
 java-defects4j-chart-2-datasetutilities,extended,175152,0,0,0,2,0
 java-defects4j-chart-2-datasetutilities,minimal,175152,0,0,0,2,0
-java-defects4j-chart-20-valuemarker,extended,9968,0,0,0,2,0
+java-defects4j-chart-20-valuemarker,extended,9968,2,2,0,2,0
 java-defects4j-chart-20-valuemarker,minimal,9968,32,32,0,2,0
 java-defects4j-chart-21-defaultboxandwhiskercategorydataset,extended,49571,0,0,0,2,0
 java-defects4j-chart-21-defaultboxandwhiskercategorydataset,minimal,49571,0,0,0,2,0
@@ -800,7 +800,7 @@ java-defects4j-cli-13-writeablecommandlineimpl,extended,14708,0,0,0,2,0
 java-defects4j-cli-13-writeablecommandlineimpl,minimal,14708,0,0,0,2,0
 java-defects4j-cli-14-groupimpl,extended,32709,270,254,16,2,0
 java-defects4j-cli-14-groupimpl,minimal,32709,157,140,17,2,0
-java-defects4j-cli-15-writeablecommandlineimpl,extended,17680,588,393,259,2,0
+java-defects4j-cli-15-writeablecommandlineimpl,extended,17680,590,395,259,2,0
 java-defects4j-cli-15-writeablecommandlineimpl,minimal,17680,352,61,317,2,0
 java-defects4j-cli-16-groupimpl,extended,32732,0,0,0,2,0
 java-defects4j-cli-16-groupimpl,minimal,32732,0,0,0,2,0
@@ -862,7 +862,7 @@ java-defects4j-cli-36-optiongroup,extended,9464,0,0,0,2,0
 java-defects4j-cli-36-optiongroup,minimal,9464,14,14,0,2,0
 java-defects4j-cli-36-options,extended,19382,0,0,0,2,0
 java-defects4j-cli-36-options,minimal,19382,0,0,0,2,0
-java-defects4j-cli-37-defaultparser,extended,40900,39,17,38,2,0
+java-defects4j-cli-37-defaultparser,extended,40900,39,19,38,2,0
 java-defects4j-cli-37-defaultparser,minimal,40900,28,16,28,2,0
 java-defects4j-cli-38-defaultparser,extended,41316,49,19,62,2,0
 java-defects4j-cli-38-defaultparser,minimal,41316,78,40,41,2,0
@@ -969,7 +969,7 @@ java-defects4j-closure-136-methodcompilerpass,extended,17872,21,21,0,2,0
 java-defects4j-closure-136-methodcompilerpass,minimal,17872,65,65,0,2,0
 java-defects4j-closure-136-renamevars,extended,30529,0,0,0,2,0
 java-defects4j-closure-136-renamevars,minimal,30529,0,0,0,2,0
-java-defects4j-closure-137-makedeclarednamesunique,extended,30832,2381,2757,2662,2,0
+java-defects4j-closure-137-makedeclarednamesunique,extended,30832,2383,2757,2664,2,0
 java-defects4j-closure-137-makedeclarednamesunique,minimal,30832,1980,1654,1526,2,0
 java-defects4j-closure-137-nodeutil,extended,115276,0,0,0,2,0
 java-defects4j-closure-137-nodeutil,minimal,115276,0,0,0,2,0
@@ -1005,7 +1005,7 @@ java-defects4j-closure-144-typedscopecreator,extended,107482,0,0,0,2,0
 java-defects4j-closure-144-typedscopecreator,minimal,107482,0,0,0,2,0
 java-defects4j-closure-145-codegenerator,extended,65421,1,1,0,2,0
 java-defects4j-closure-145-codegenerator,minimal,65421,0,0,0,2,0
-java-defects4j-closure-146-jstype,extended,58137,0,0,0,2,0
+java-defects4j-closure-146-jstype,extended,58137,2,2,0,2,0
 java-defects4j-closure-146-jstype,minimal,58137,0,0,0,2,0
 java-defects4j-closure-147-checkglobalthis,extended,11956,1,1,0,2,0
 java-defects4j-closure-147-checkglobalthis,minimal,11956,0,0,0,2,0
@@ -1168,7 +1168,7 @@ java-defects4j-csv-11-csvparser,extended,35800,0,0,0,2,0
 java-defects4j-csv-11-csvparser,minimal,35800,0,0,0,2,0
 java-defects4j-csv-12-csvformat,single,73622,0,0,0,1,0
 java-defects4j-csv-13-csvformat,single,93268,0,0,0,1,0
-java-defects4j-csv-14-csvformat,extended,130790,8,8,0,2,0
+java-defects4j-csv-14-csvformat,extended,130790,18,18,0,2,0
 java-defects4j-csv-14-csvformat,minimal,130790,0,0,0,2,0
 java-defects4j-csv-2-csvrecord,extended,10430,0,0,0,2,0
 java-defects4j-csv-2-csvrecord,minimal,10430,0,0,0,2,0
@@ -1476,7 +1476,7 @@ java-defects4j-math-34-listpopulation,extended,16573,0,0,0,2,0
 java-defects4j-math-34-listpopulation,minimal,16573,3,3,0,2,0
 java-defects4j-math-35-elitisticlistpopulation,extended,8842,2,2,0,2,0
 java-defects4j-math-35-elitisticlistpopulation,minimal,8842,46,46,0,2,0
-java-defects4j-math-41-variance,extended,49978,35,25,14,2,0
+java-defects4j-math-41-variance,extended,49978,37,25,14,2,0
 java-defects4j-math-41-variance,minimal,49978,13,0,13,2,0
 java-defects4j-math-5-complex,single,82934,0,0,0,1,0
 java-defects4j-math-57-kmeansplusplusclusterer,single,25135,0,0,0,1,0
@@ -1557,7 +1557,7 @@ java-genymobile-scrcpy-add-parameter,single,409,0,0,0,1,0
 java-genymobile-scrcpy-add-path-identifier,minimal,2645,0,0,0,1,0
 java-genymobile-scrcpy-call-slightly-different-function,extended,14947,0,0,0,2,0
 java-genymobile-scrcpy-call-slightly-different-function,minimal,14947,0,0,0,2,0
-java-genymobile-scrcpy-change-some-android-version-constant,extended,8637,113,113,0,2,0
+java-genymobile-scrcpy-change-some-android-version-constant,extended,8637,115,115,0,2,0
 java-genymobile-scrcpy-change-some-android-version-constant,minimal,8637,136,136,0,2,0
 java-genymobile-scrcpy-char-to-string-bugfix,single,1220,0,0,0,1,0
 java-genymobile-scrcpy-good-example-of-3-to-1-map,extended,2738,43,43,0,2,0
@@ -1573,7 +1573,7 @@ java-genymobile-scrcpy-refactor-for-loop-in-a-function,extended,12094,237,77,272
 java-genymobile-scrcpy-refactor-for-loop-in-a-function,minimal,12094,182,84,180,2,0
 java-genymobile-scrcpy-small-but-many-operations,extended,2733,2,2,0,2,0
 java-genymobile-scrcpy-small-but-many-operations,minimal,2733,1,1,0,2,0
-java-genymobile-scrcpy-switch-from-three-exceptions-to-one,extended,21265,232,31,201,2,0
+java-genymobile-scrcpy-switch-from-three-exceptions-to-one,extended,21265,232,28,204,2,0
 java-genymobile-scrcpy-switch-from-three-exceptions-to-one,minimal,21265,231,24,207,2,0
 java-genymobile-scrcpy-whitespace-only,single,894,0,0,0,1,0
 java-genymobile-scrcpy-whitespace-only-2,extended,6835,25,25,0,2,0
@@ -1865,7 +1865,7 @@ kotlin-nextcloud-android-whitespace-only-3,extended,18169,95,95,0,2,0
 kotlin-nextcloud-android-whitespace-only-3,minimal,18169,0,0,0,2,0
 kotlin-nextcloud-change-function-fingerprint,extended,11406,141,107,35,2,0
 kotlin-nextcloud-change-function-fingerprint,minimal,11406,33,0,33,2,0
-kotlin-nextcloud-remove-function,extended,66051,2,28,26,2,0
+kotlin-nextcloud-remove-function,extended,66051,4,30,26,2,0
 kotlin-nextcloud-remove-function,minimal,66051,2,4,2,2,0
 kotlin-nextcloud-whitespace-only-change,single,4373,0,0,0,1,0
 kotlin-refactor-function,extended,698,365,153,343,2,0
@@ -2093,7 +2093,7 @@ python-pandas-dev-pandas-update-one-letter,minimal,71319,0,0,0,2,0
 python-persepolisdm-persepolis-add-a-single-node,extended,20502,0,0,0,2,0
 python-persepolisdm-persepolis-add-a-single-node,minimal,20502,0,0,0,2,0
 python-portagefilelist-client-remove-one-import-and-update-one-const-string,minimal,13395,14,0,14,1,0
-python-pytorch-pytorch-add-param-to-many-places-and-update-one,extended,38652,12,12,0,2,0
+python-pytorch-pytorch-add-param-to-many-places-and-update-one,extended,38652,10,10,0,2,0
 python-pytorch-pytorch-add-param-to-many-places-and-update-one,minimal,38652,24,24,0,2,0
 python-redis-redis-add,extended,7168,0,0,0,2,0
 python-redis-redis-add,minimal,7168,0,0,0,2,0
@@ -2215,7 +2215,7 @@ rust-gyulyvgc-sniffnet-rename-one-identifier,extended,136765,0,0,0,2,0
 rust-gyulyvgc-sniffnet-rename-one-identifier,minimal,136765,2,2,0,2,0
 rust-gyulyvgc-sniffnet-small-change,extended,5092,22,2,22,2,0
 rust-gyulyvgc-sniffnet-small-change,minimal,5092,21,17,4,2,0
-rust-hash-optimization,extended,1538,133,64,125,2,0
+rust-hash-optimization,extended,1538,135,64,127,2,0
 rust-hash-optimization,minimal,1538,117,40,117,2,0
 rust-hello-world-added-message,extended,146,0,0,0,2,0
 rust-hello-world-added-message,minimal,146,0,0,0,2,0
@@ -2245,7 +2245,7 @@ rust-rust-lang-rust-add-one-check,extended,13083,0,0,0,2,0
 rust-rust-lang-rust-add-one-check,minimal,13083,0,0,0,2,0
 rust-rust-lang-rust-add-or-expression,extended,18141,0,0,0,2,0
 rust-rust-lang-rust-add-or-expression,minimal,18141,0,0,0,2,0
-rust-rust-lang-rust-change-use,extended,2383,149,149,0,2,1
+rust-rust-lang-rust-change-use,extended,2383,151,151,0,2,1
 rust-rust-lang-rust-change-use,minimal,2383,17,13,4,2,1
 rust-rust-lang-rust-one-comment-line-into-two,extended,1453,12,182,182,2,0
 rust-rust-lang-rust-one-comment-line-into-two,minimal,1453,12,170,182,2,0
@@ -2330,7 +2330,7 @@ rust-weggli-rs-weggli-move-import-around-and-formatting-change,extended,30954,1,
 rust-weggli-rs-weggli-move-import-around-and-formatting-change,minimal,30954,0,0,0,2,0
 rust-xou816-spot-add-Some-around-existing-code,extended,16844,0,0,0,2,0
 rust-xou816-spot-add-Some-around-existing-code,minimal,16844,0,0,0,2,0
-rust-yannjor-krabby-actual-normal-change,extended,10012,1623,225,1632,2,0
+rust-yannjor-krabby-actual-normal-change,extended,10012,1625,226,1632,2,0
 rust-yannjor-krabby-actual-normal-change,minimal,10012,1456,279,1372,2,0
 rust-zed-git-panel-settings,extended,5442,0,0,0,2,0
 rust-zed-git-panel-settings,minimal,5442,0,0,0,2,0
@@ -2383,17 +2383,17 @@ scala-ymnk-jzlib-add-one-test-case,extended,9208,0,0,0,2,0
 scala-ymnk-jzlib-add-one-test-case,minimal,9208,0,0,0,2,0
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,extended,2036,26,26,0,2,0
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,minimal,2036,1,1,0,2,0
-settings-example-bash,extended,1144,10,10,0,2,0
+settings-example-bash,extended,1144,9,9,0,2,0
 settings-example-bash,minimal,1144,4,4,0,2,0
-settings-example-c,extended,1627,19,2,17,2,0
+settings-example-c,extended,1627,19,3,18,2,0
 settings-example-c,minimal,1627,17,7,23,2,0
-settings-example-cpp,extended,1910,11,7,16,2,0
+settings-example-cpp,extended,1910,9,9,16,2,0
 settings-example-cpp,minimal,1910,6,8,12,2,0
-settings-example-csharp,extended,1820,2,2,0,2,0
+settings-example-csharp,extended,1820,0,0,0,2,0
 settings-example-csharp,minimal,1820,0,0,0,2,0
 settings-example-css,extended,1122,2,40,38,2,0
 settings-example-css,minimal,1122,2,20,18,2,0
-settings-example-go,extended,1418,17,17,0,2,0
+settings-example-go,extended,1418,3,3,0,2,0
 settings-example-go,minimal,1418,0,0,0,2,0
 settings-example-html,extended,1351,0,0,0,2,0
 settings-example-html,minimal,1351,0,0,0,2,0
@@ -2514,7 +2514,7 @@ shellscript-scikit-learn-scikit-learn-version,single,1168,0,0,0,1,0
 shellscript-stgpetrovic-stacuist-pure-add,extended,389,174,174,0,2,0
 shellscript-stgpetrovic-stacuist-pure-add,minimal,389,67,67,0,2,0
 shellscript-stgpetrovic-stacuist-pure-add-2,single,611,0,0,0,1,0
-shellscript-torvalds-linux-double-equals-to-equals,extended,18056,0,0,0,2,0
+shellscript-torvalds-linux-double-equals-to-equals,extended,18056,2,2,0,2,0
 shellscript-torvalds-linux-double-equals-to-equals,minimal,18056,0,0,0,2,0
 shellscript-vercel-next-change-command-params,single,437,0,0,0,1,0
 sql-citusdata-citus-add,single,1637,0,0,0,1,0
@@ -2557,7 +2557,7 @@ swift-nextcloud-ios-refactor-and-change,extended,30233,275,186,179,2,0
 swift-nextcloud-ios-refactor-and-change,minimal,30233,517,479,106,2,0
 swift-swift-emacs-swift-mode-seems-like-test-code,extended,21008,0,0,0,2,0
 swift-swift-emacs-swift-mode-seems-like-test-code,minimal,21008,0,0,0,2,0
-swift-swiftlang-swift-actual-logic-change,extended,19866,289,33,272,2,0
+swift-swiftlang-swift-actual-logic-change,extended,19866,289,31,272,2,0
 swift-swiftlang-swift-actual-logic-change,minimal,19866,231,173,274,2,0
 swift-swiftlang-swift-add-target-comment,single,2090,2,2,0,1,0
 swift-swiftlang-swift-add-to-typecheck-comment,single,914,0,0,0,1,0
@@ -2860,7 +2860,7 @@ yaml-jekyll-jekyll-true-to-false,single,321,0,0,0,1,0
 yaml-junegunn-fzf-version-upgrade,minimal,584,0,0,0,1,0
 yaml-kbudde-rabbitmq_exporter-string-url-change,extended,2664,0,0,0,2,0
 yaml-kbudde-rabbitmq_exporter-string-url-change,minimal,2664,0,0,0,2,0
-yaml-manugarg-pacparser-string-url-change,extended,1970,2,2,0,2,0
+yaml-manugarg-pacparser-string-url-change,extended,1970,4,4,0,2,0
 yaml-manugarg-pacparser-string-url-change,minimal,1970,4,4,0,2,0
 yaml-mastodon-mastodon-add-block-pair-translation,extended,20104,0,0,0,2,0
 yaml-mastodon-mastodon-add-block-pair-translation,minimal,20104,0,0,0,2,0

@@ -1787,16 +1787,20 @@ pub fn ranges_for_options_pair(
     shown
 }
 
-/// Under `Extended` ([`RenderOptions::interior_whitespace`]) a `.` right before an updated word is
-/// part of the update when something before it on its row is painted, on either side:
-/// `SELECT c.name` -> `SELECT c.full_name` paints `.name` (`settings-example-sql`). An update
-/// opening the painting of its rows leaves it: `s.Label()` -> `s.Name()` paints `Label`
-/// (`settings-example-go`). A decimal point is no separator. 2026-12-17: settings-example-sql 7
-/// bytes better, no settings example worse; older fixtures flat (15 better, 17 worse,
-/// -39/+38 bytes), those painted before the settings examples set the rule
+/// Under `Extended` ([`RenderOptions::interior_whitespace`]) a `.` or a blank right before an
+/// update is part of it when something before it on its row is painted, on either side:
+/// `SELECT c.name` -> `SELECT c.full_name` paints `.name` (`settings-example-sql`), `, total` ->
+/// `, totalWeight` paints ` total` (`settings-example-go`), `var size = (3, 4)` ->
+/// `int[] size = [3, 4]` paints ` (` (`settings-example-csharp`). An update opening the painting
+/// of its row leaves it: `s.Label()` -> `s.Name()` paints `Label`. For a blank only an update
+/// before it counts, not a move or an insertion, and not inside a string, whose kept text moves
+/// as one run (`"{$total} seats"` -> `"{$totalSeats} chairs"`, `settings-example-php`); a blank
+/// right after a painted word stays that word's (` square units`). A decimal point is no
+/// separator. 2026-12-17: the dot, settings-example-sql 7 bytes better, older fixtures flat (15
+/// better, 17 worse, -39/+38 bytes); the blank, 4 settings examples better (-11), none worse,
+/// older fixtures 17 worse (+45), those painted before the settings examples set the rule
 /// (`kotlin-nextcloud-android-rename-function` keeps the dot of `.isEmpty()` -> `.isNotEmpty()`
-/// moved). The same reading of a blank (`, total` -> `, totalWeight`) disagrees with
-/// `settings-example-c`'s `, total` -> `, total_area` and is not applied.
+/// moved).
 fn separators_join_updates(
     shown: [Vec<RangeMatch>; 2],
     before: &str,
@@ -1809,7 +1813,7 @@ fn separators_join_updates(
             TextOperation::Identical | TextOperation::NotYetSet
         )
     };
-    // The `.` before `(row, column)` on `side`, when there is one, and the column it sits at.
+    // The `.` or blank before `(row, column)` on `side`, when there is one, and its column.
     let separator = |side: usize, row: usize, column: usize| -> Option<(u8, usize)> {
         let line = lines[side].get(row)?.as_bytes();
         let at = column.checked_sub(1)?;
@@ -1818,34 +1822,49 @@ fn separators_join_updates(
         match byte {
             // Not a decimal point (`0.15` -> `0.2`).
             b'.' if !before_it.is_some_and(|b| b.is_ascii_digit()) => Some((byte, at)),
+            b' ' if before_it.is_some_and(|b| b != b' ' && b != b'\t')
+                // Not inside a string, whose kept text moves as one run.
+                && line[..at].iter().filter(|&&b| b == b'"' || b == b'\'' || b == b'`').count() % 2
+                    == 0 =>
+            {
+                Some((byte, at))
+            }
             _ => None,
         }
     };
-    // Whether `side` paints anything on `row` before `column`, blanks aside.
-    let painted_before = |side: usize, row: usize, column: usize| {
+    // Whether `side` paints a move or an update on `row` before `column`, blanks aside: an
+    // insertion before it does not count (`const range = {` -> `const range: [number, number] =
+    // [` keeps the blank before `[`, `settings-example-typescript`).
+    let painted_before = |side: usize, row: usize, column: usize, moves_count: bool| {
         let line = lines[side].get(row).copied().unwrap_or_default();
-        shown[side].iter().filter(|r| is_painted(r)).any(|r| {
-            let (from, to) = if r.source.start_row == row && r.source.end_row == row {
-                (r.source.start_column, r.source.end_column.min(column))
-            } else if r.source.start_row < row && r.source.end_row >= row {
-                (
-                    0,
-                    if r.source.end_row == row {
-                        r.source.end_column.min(column)
-                    } else {
-                        column
-                    },
-                )
-            } else if r.source.start_row == row && r.source.end_row > row {
-                (r.source.start_column, column)
-            } else {
-                return false;
-            };
-            from < to
-                && line
-                    .get(from..to)
-                    .is_some_and(|text| !text.trim().is_empty())
-        })
+        shown[side]
+            .iter()
+            .filter(|r| {
+                r.operation == TextOperation::Update
+                    || (moves_count && r.operation == TextOperation::Move)
+            })
+            .any(|r| {
+                let (from, to) = if r.source.start_row == row && r.source.end_row == row {
+                    (r.source.start_column, r.source.end_column.min(column))
+                } else if r.source.start_row < row && r.source.end_row >= row {
+                    (
+                        0,
+                        if r.source.end_row == row {
+                            r.source.end_column.min(column)
+                        } else {
+                            column
+                        },
+                    )
+                } else if r.source.start_row == row && r.source.end_row > row {
+                    (r.source.start_column, column)
+                } else {
+                    return false;
+                };
+                from < to
+                    && line
+                        .get(from..to)
+                        .is_some_and(|text| !text.trim().is_empty())
+            })
     };
     // `(side, row, column)` of every separator to paint, with its update's destination.
     let mut joins: Vec<(usize, usize, usize, TextRange)> = Vec::new();
@@ -1861,6 +1880,20 @@ fn separators_join_updates(
             let Some((byte, at)) = separator(side, s.start_row, s.start_column) else {
                 continue;
             };
+            // A blank after a painted word is that word's: ` square units` -> ` square metres`
+            // keeps the blank with the moved ` square`.
+            if byte == b' ' {
+                let word_before =
+                    lines[side][s.start_row].as_bytes()[at - 1].is_ascii_alphanumeric();
+                let word_painted = shown[side].iter().any(|r| {
+                    is_painted(r)
+                        && (r.source.start_row, r.source.start_column) <= (s.start_row, at - 1)
+                        && (s.start_row, at) <= (r.source.end_row, r.source.end_column)
+                });
+                if word_before && word_painted {
+                    continue;
+                }
+            }
             // The partner update: on the destination row, behind the same separator, nearest the
             // destination (an update's destination is where the walk anchored it).
             let Some(other_at) = shown[other]
@@ -1877,7 +1910,21 @@ fn separators_join_updates(
             else {
                 continue;
             };
-            if painted_before(side, s.start_row, at) || painted_before(other, d.start_row, other_at)
+            // The partner's blank already part of its update (an added word before it owns the
+            // blank in front, `local -i biggest`, `settings-example-bash`).
+            let partner_joined = shown[other].iter().any(|r| {
+                r.operation == TextOperation::Update
+                    && r.source.start_row == d.start_row
+                    && r.source.end_row == d.start_row
+                    && r.source.start_column <= other_at
+                    && other_at < r.source.end_column
+            });
+            // A blank joins only after an update: a move before it (`=` of `const range = {` ->
+            // `const range: [number, number] = [`, `settings-example-typescript`) leaves it.
+            let moves_count = byte == b'.';
+            if painted_before(side, s.start_row, at, moves_count)
+                || painted_before(other, d.start_row, other_at, moves_count)
+                || partner_joined
             {
                 joins.push((side, s.start_row, at, range.destination.clone()));
             }
