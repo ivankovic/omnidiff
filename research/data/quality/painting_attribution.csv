@@ -492,9 +492,9 @@ css-wordpress-wordpress-change-comment,extended,41043,0,0,0,2,0
 css-wordpress-wordpress-change-comment,minimal,41043,0,0,0,2,0
 css-wordpress-wordpress-change-simple-values-to-vars,extended,11937,9,9,0,2,0
 css-wordpress-wordpress-change-simple-values-to-vars,minimal,11937,3,3,0,2,0
-css-wordpress-wordpress-go-to-one-line,extended,120,4,4,0,2,0
+css-wordpress-wordpress-go-to-one-line,extended,120,3,3,0,2,0
 css-wordpress-wordpress-go-to-one-line,minimal,120,0,0,0,2,0
-css-wordpress-wordpress-minified,extended,520,118,118,0,2,0
+css-wordpress-wordpress-minified,extended,520,116,116,0,2,0
 css-wordpress-wordpress-minified,minimal,520,116,116,0,2,0
 css-wordpress-wordpress-one-line-to-multi-line,extended,302,131,49,94,2,0
 css-wordpress-wordpress-one-line-to-multi-line,minimal,302,179,134,96,2,0
@@ -504,7 +504,7 @@ css-wordpress-wordpress-one-line-to-multiline,extended,468,16,16,0,2,0
 css-wordpress-wordpress-one-line-to-multiline,minimal,468,313,313,0,2,0
 css-wordpress-wordpress-only-add,extended,1625,0,0,0,2,0
 css-wordpress-wordpress-only-add,minimal,1625,0,0,0,2,0
-css-wordpress-wordpress-re-format-in-one-line,extended,246,10,10,0,2,0
+css-wordpress-wordpress-re-format-in-one-line,extended,246,7,7,0,2,0
 css-wordpress-wordpress-re-format-in-one-line,minimal,246,0,0,0,2,0
 css-wordpress-wordpress-reformat-and-fix-lint-errors,extended,264,133,133,0,2,0
 css-wordpress-wordpress-reformat-and-fix-lint-errors,minimal,264,168,168,0,2,0
@@ -2030,7 +2030,7 @@ python-django-django-add-test,minimal,5079,0,0,0,1,0
 python-django-django-identifier-update,single,69083,2,2,0,1,0
 python-django-django-tiny-change,extended,38981,35,0,35,2,0
 python-django-django-tiny-change,minimal,38981,35,0,35,2,0
-python-django-django-update-unit-tests-actual-logic-change,extended,39071,78,99,61,2,0
+python-django-django-update-unit-tests-actual-logic-change,extended,39071,78,54,31,2,0
 python-django-django-update-unit-tests-actual-logic-change,minimal,39071,10,1,9,2,0
 python-espressomd-espresso-fix-comment-typo,extended,28189,0,0,0,2,0
 python-espressomd-espresso-fix-comment-typo,minimal,28189,0,0,0,2,0
@@ -2407,9 +2407,9 @@ settings-example-kotlin,extended,1382,1,1,0,2,0
 settings-example-kotlin,minimal,1382,4,4,0,2,0
 settings-example-lua,extended,1572,8,8,0,2,0
 settings-example-lua,minimal,1572,0,0,0,2,0
-settings-example-perl,extended,1641,23,16,7,2,0
+settings-example-perl,extended,1641,17,10,7,2,0
 settings-example-perl,minimal,1641,7,0,7,2,0
-settings-example-php,extended,1609,10,10,0,2,0
+settings-example-php,extended,1609,0,0,0,2,0
 settings-example-php,minimal,1609,0,0,0,2,0
 settings-example-python,extended,1929,20,14,8,2,0
 settings-example-python,minimal,1929,6,0,6,2,0
@@ -2421,9 +2421,9 @@ settings-example-rust,extended,1816,2,2,0,2,0
 settings-example-rust,minimal,1816,0,0,0,2,0
 settings-example-scala,extended,1428,1,1,0,2,0
 settings-example-scala,minimal,1428,0,0,0,2,0
-settings-example-sql,extended,1528,51,51,0,2,0
+settings-example-sql,extended,1528,50,50,0,2,0
 settings-example-sql,minimal,1528,0,0,0,2,0
-settings-example-swift,extended,1871,44,33,41,2,0
+settings-example-swift,extended,1871,37,26,41,2,0
 settings-example-swift,minimal,1871,41,28,43,2,0
 settings-example-tsx,extended,2030,9,6,5,2,0
 settings-example-tsx,minimal,2030,5,0,5,2,0

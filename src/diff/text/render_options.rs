@@ -409,13 +409,16 @@ pub fn is_structural_only(text: &str) -> bool {
 /// that is a row's whole trailing run under [`RenderOptions::changed_trailing_whitespace`].
 ///
 /// A surviving range describes the same edit under every option, only padded differently. The one
-/// exception is the per-row split of [`RenderOptions::leading_whitespace`].
+/// exceptions are the per-row split of [`RenderOptions::leading_whitespace`] and, under it, the
+/// indentation a fold deleted out of a `Move` ([`fold_indentation_deleted`]).
 pub fn ranges_for_options(
     ranges: &[RangeMatch],
     source: &str,
     options: RenderOptions,
 ) -> Vec<RangeMatch> {
     let result = ranges_for_options_impl(ranges, source, options);
+    // 2026-12-17: 7 fixtures better, none worse; 4 settings examples better.
+    let result = fold_indentation_deleted(source, options, result);
     let result = moves_between_painted(source, options, result, usize::MAX);
     // A partner a move took along can open a new gap (`<` of `<p v-if="parched">`, whose `>` the
     // walk moved), filled by a second pass over rows of ordinary length: on a longer one the
@@ -424,6 +427,65 @@ pub fn ranges_for_options(
     // 8 worse (-442/+171 bytes), 6 settings examples better.
     let result = moves_between_painted(source, options, result, MAX_ROW_FOR_MOVES_BETWEEN);
     fill_whitespace_between_painted(source, options, result)
+}
+
+/// Under [`RenderOptions::leading_whitespace`], a `Move` that spans rows on this side and lands on
+/// one row on the other folded those rows into one: each later row's indentation went with its
+/// line break, but for the blank that now separates the joined pieces. `sub name {\n    my
+/// ($track) = @_;\n    return ..` -> `sub name { my ($track) = @_; return .. }` deletes three
+/// blanks of each indentation and moves the fourth (`settings-example-perl`).
+fn fold_indentation_deleted(
+    source: &str,
+    options: RenderOptions,
+    result: Vec<RangeMatch>,
+) -> Vec<RangeMatch> {
+    if !options.leading_whitespace {
+        return result;
+    }
+    let lines: Vec<&str> = source.split('\n').collect();
+    let mut out = Vec::with_capacity(result.len());
+    for range in result {
+        let (s, d) = (&range.source, &range.destination);
+        let folded = range.operation == TextOperation::Move
+            && s.end_row > s.start_row
+            && d.start_row == d.end_row;
+        if !folded {
+            out.push(range);
+            continue;
+        }
+        // Cut the range at each later row's indentation.
+        let mut cursor = (s.start_row, s.start_column);
+        for row in s.start_row + 1..=s.end_row {
+            let Some(line) = lines.get(row) else { break };
+            let indentation = line.len() - line.trim_start_matches([' ', '\t']).len();
+            let row_end = if row == s.end_row {
+                s.end_column
+            } else {
+                line.len()
+            };
+            if indentation < 2 || row_end <= indentation {
+                continue;
+            }
+            // Up to the row's start stays a move, then the indentation's head is deleted.
+            out.push(RangeMatch {
+                source: TextRange::new(cursor.0, cursor.1, row, 0),
+                destination: range.destination.clone(),
+                operation: TextOperation::Move,
+            });
+            out.push(RangeMatch {
+                source: TextRange::new(row, 0, row, indentation - 1),
+                destination: range.destination.clone(),
+                operation: TextOperation::Delete,
+            });
+            cursor = (row, indentation - 1);
+        }
+        out.push(RangeMatch {
+            source: TextRange::new(cursor.0, cursor.1, s.end_row, s.end_column),
+            destination: range.destination.clone(),
+            operation: TextOperation::Move,
+        });
+    }
+    out
 }
 
 /// The widest row whose kept text between painted pieces [`moves_between_painted`] paints moved.
