@@ -2385,8 +2385,8 @@ scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,extended,2036,26,2
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,minimal,2036,1,1,0,2,0
 settings-example-bash,extended,1144,14,12,2,2,0
 settings-example-bash,minimal,1144,4,4,0,2,0
-settings-example-c,extended,1627,27,10,17,2,0
-settings-example-c,minimal,1627,31,17,19,2,0
+settings-example-c,extended,1627,23,6,17,2,0
+settings-example-c,minimal,1627,21,7,19,2,0
 settings-example-cpp,extended,1910,12,8,16,2,0
 settings-example-cpp,minimal,1910,6,8,12,2,0
 settings-example-csharp,extended,1820,3,3,0,2,0

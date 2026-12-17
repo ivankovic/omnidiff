@@ -854,16 +854,34 @@ pub(crate) fn content_edit_segments(before: &str, after: &str) -> Option<Vec<Edi
     // Text only added, or only removed, keeps all the rest however little: `"%d\n"` ->
     // `"first: %ld\n"` adds `first: ` and `l` (`settings-example-c`).
     // (2026-12-16: 4 fixtures better, none worse, -232 bytes.)
+    // A word that grew at one end (`%d` -> `%ld` reads `d` -> `ld`, one token each) gained text
+    // the same way (2026-12-17: settings-example-c 31 -> 21 under Minimal, nothing else changed).
+    let gained = |segment: &RowSegment| {
+        let (old, new) = (
+            &before[segment.before.clone()],
+            &after[segment.after.clone()],
+        );
+        old.is_empty()
+            || (tokens(old).len() == 1
+                && tokens(new).len() == 1
+                && new.len() > old.len()
+                && (new.starts_with(old) || new.ends_with(old)))
+    };
+    let lost = |segment: &RowSegment| {
+        let (old, new) = (
+            &before[segment.before.clone()],
+            &after[segment.after.clone()],
+        );
+        new.is_empty()
+            || (tokens(old).len() == 1
+                && tokens(new).len() == 1
+                && old.len() > new.len()
+                && (old.starts_with(new) || old.ends_with(new)))
+    };
     let one_sided = segments
         .iter()
-        .filter(|segment| !segment.kept)
-        .all(|segment| segment.before.is_empty() || segment.after.is_empty())
-        && (segments
-            .iter()
-            .all(|segment| segment.kept || segment.before.is_empty())
-            || segments
-                .iter()
-                .all(|segment| segment.kept || segment.after.is_empty()));
+        .all(|segment| segment.kept || gained(segment))
+        || segments.iter().all(|segment| segment.kept || lost(segment));
     (edits >= 2 && (one_sided || kept * 2 >= before.len().max(after.len()))).then(|| {
         segments
             .into_iter()
