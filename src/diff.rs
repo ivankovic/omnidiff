@@ -65,6 +65,7 @@ pub mod nodes;
 pub mod picture;
 pub(crate) mod solve_bottom_up_propagation;
 pub(crate) mod solve_consistent_renames;
+pub(crate) mod solve_entries_as_arguments;
 pub(crate) mod solve_factory_constructors;
 pub(crate) mod solve_greedy_anchor_blocks;
 pub(crate) mod solve_group_heads;
@@ -522,6 +523,8 @@ impl<'code> PendingDiff<'code> {
         // After every pass that can pair a leaf, consistent renames above all, which pairs a name
         // with its sigiled spelling (`lengths` with `$lengths`).
         solve_sigiled_leaves::solve(&ctx, &mut ast_diff);
+        // After the values it grows from are paired.
+        solve_entries_as_arguments::solve(&ctx, &mut ast_diff);
 
         // Phase 9c: after every matching pass, so "unpaired" means gone and a twin's parent that
         // a late pass pairs (an `if` that grew an `else`) is not mistaken for a displaced one.
@@ -1026,6 +1029,8 @@ pub enum ASTMappingReason {
     /// A name re-paired with its twin inside a wrapper that adds only punctuation. See
     /// `solve_sigiled_leaves`.
     SigiledLeaf,
+    /// `solve_entries_as_arguments`.
+    EntryAsArgument,
     /// A factory call's receiver and its replacing constructor's type. See
     /// `solve_factory_constructors`.
     FactoryConstructor,
@@ -1075,6 +1080,7 @@ impl ASTMappingReason {
             ASTMappingReason::StrayedCopy => "StrayedCopy",
             ASTMappingReason::KeptSeparator => "KeptSeparator",
             ASTMappingReason::SigiledLeaf => "SigiledLeaf",
+            ASTMappingReason::EntryAsArgument => "EntryAsArgument",
             ASTMappingReason::FactoryConstructor => "FactoryConstructor",
             ASTMappingReason::RebracketedList => "RebracketedList",
             ASTMappingReason::GroupHead => "GroupHead",

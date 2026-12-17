@@ -2423,8 +2423,8 @@ settings-example-scala,extended,1428,1,1,0,2,0
 settings-example-scala,minimal,1428,0,0,0,2,0
 settings-example-sql,extended,1528,49,49,0,2,0
 settings-example-sql,minimal,1528,0,0,0,2,0
-settings-example-swift,extended,1871,37,4,41,2,0
-settings-example-swift,minimal,1871,39,26,43,2,0
+settings-example-swift,extended,1871,10,4,12,2,0
+settings-example-swift,minimal,1871,14,26,32,2,0
 settings-example-tsx,extended,2030,8,5,5,2,0
 settings-example-tsx,minimal,2030,5,0,5,2,0
 settings-example-typescript,extended,2031,9,4,7,2,0
