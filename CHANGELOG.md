@@ -5,7 +5,14 @@ All notable changes to OmniDiff.
 The format follows [Keep a Changelog](https://keepachangelog.com/), and the version numbers follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-17
+
+This is human written:
+
+This release has a huge quality improvement. The diffs should be much better. Especially Python and
+YAML diffs. Please use 'M' to open settings to see how you can make the diff fit your preferences.
+
+This is AI generated:
 
 ### Removed
 
