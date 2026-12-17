@@ -2398,7 +2398,7 @@ settings-example-go,minimal,1418,0,0,0,2,0
 settings-example-html,extended,1351,15,15,0,2,0
 settings-example-html,minimal,1351,0,0,0,2,0
 settings-example-java,extended,2144,15,5,10,2,0
-settings-example-java,minimal,2144,22,12,10,2,0
+settings-example-java,minimal,2144,14,4,10,2,0
 settings-example-javascript,extended,1622,13,4,11,2,0
 settings-example-javascript,minimal,1622,7,0,7,2,0
 settings-example-json,extended,1068,1,1,0,2,0
@@ -2412,7 +2412,7 @@ settings-example-perl,minimal,1641,7,0,7,2,0
 settings-example-php,extended,1609,11,11,0,2,0
 settings-example-php,minimal,1609,0,0,0,2,0
 settings-example-python,extended,1929,20,14,8,2,0
-settings-example-python,minimal,1929,8,2,6,2,0
+settings-example-python,minimal,1929,6,0,6,2,0
 settings-example-r,extended,1241,33,33,0,2,0
 settings-example-r,minimal,1241,0,0,0,2,0
 settings-example-ruby,extended,1449,46,46,0,2,0
@@ -2422,9 +2422,9 @@ settings-example-rust,minimal,1816,0,0,0,2,0
 settings-example-scala,extended,1428,1,1,0,2,0
 settings-example-scala,minimal,1428,0,0,0,2,0
 settings-example-sql,extended,1528,58,58,0,2,0
-settings-example-sql,minimal,1528,16,16,0,2,0
+settings-example-sql,minimal,1528,0,0,0,2,0
 settings-example-swift,extended,1871,49,34,45,2,0
-settings-example-swift,minimal,1871,53,40,43,2,0
+settings-example-swift,minimal,1871,41,28,43,2,0
 settings-example-tsx,extended,2030,9,6,5,2,0
 settings-example-tsx,minimal,2030,5,0,5,2,0
 settings-example-typescript,extended,2031,17,6,13,2,0
@@ -2734,7 +2734,7 @@ vimscript-neovim-neovim-add-one-line-to-test,minimal,58758,0,0,0,2,0
 vimscript-neovim-neovim-add-test-case-plus-edit-existing-one,extended,416299,0,0,0,2,0
 vimscript-neovim-neovim-add-test-case-plus-edit-existing-one,minimal,416299,0,0,0,2,0
 vimscript-neovim-neovim-add-two-functions-and-modify-a-few-lines,extended,61542,100,46,54,2,0
-vimscript-neovim-neovim-add-two-functions-and-modify-a-few-lines,minimal,61542,146,44,102,2,0
+vimscript-neovim-neovim-add-two-functions-and-modify-a-few-lines,minimal,61542,146,72,130,2,0
 vimscript-neovim-neovim-changes-in-string,minimal,1910,9,9,0,1,0
 vimscript-neovim-neovim-comment-only-insert,single,1030,0,0,0,1,0
 vimscript-neovim-neovim-date-update-plus-bugfix,single,1280,0,0,0,1,0

@@ -1138,9 +1138,12 @@ fn is_bracket_swap(lines: &[&str], range_match: &RangeMatch) -> bool {
         return false;
     };
     let at = range.start_column;
+    // One byte, ending its row as `(row + 1, 0)` too (`(18.5, 24.0)` -> `[18.5, 24.0]`'s `)`,
+    // `settings-example-swift`).
+    let one_byte = (range.start_row == range.end_row && range.end_column == at + 1)
+        || (range.end_row == range.start_row + 1 && range.end_column == 0 && at + 1 == row.len());
     range_match.operation == TextOperation::Update
-        && range.start_row == range.end_row
-        && range.end_column == at + 1
+        && one_byte
         && row.get(at).is_some_and(|byte| {
             b"()[]{}".contains(byte)
                 && at.checked_sub(1).and_then(|i| row.get(i)) != Some(byte)

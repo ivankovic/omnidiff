@@ -1850,6 +1850,8 @@ impl<'a> RangeWalk<'a> {
             && (self.parents_paired(node, destination_node)
                 // 2026-12-17: 8 fixtures better, 2 worse, -335/+19 bytes.
                 || self.wrapped_in_place(node, destination_node)
+                // 2026-12-17: 2 settings examples better, nothing worse on omnidiff's mapping.
+                || self.in_a_replaced_construct(node, destination_node)
                 || self.wrapper_replaced(node, destination_node)
                 || self.bracketed_in_place(node, destination_node)
                 || self.anchors_paired(node, destination_node))
@@ -2082,6 +2084,35 @@ impl<'a> RangeWalk<'a> {
                 })
     }
 
+    /// Whether `node` sits in a construct replaced by one of another kind where it stood: both
+    /// parents unpaired, theirs paired with each other. `size.get(0)` -> `size[0]` keeps `size`
+    /// and `0` (`settings-example-java`), which the `Minimal` paintings leave unmoved.
+    fn in_a_replaced_construct(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        let unpaired = |id: usize| {
+            self.diff
+                .mapping_for_node(&id)
+                .is_none_or(|(mapped_id, _)| mapped_id == 0)
+        };
+        let (Some(parent), Some(destination_parent)) = (
+            self.parent(WalkSide::Source, node),
+            self.parent(WalkSide::Destination, destination_node),
+        ) else {
+            return false;
+        };
+        let (Some(grandparent), Some(destination_grandparent)) = (
+            self.parent(WalkSide::Source, parent),
+            self.parent(WalkSide::Destination, destination_parent),
+        ) else {
+            return false;
+        };
+        unpaired(parent.id())
+            && unpaired(destination_parent.id())
+            && self
+                .diff
+                .mapping_for_node(&grandparent.id())
+                .is_some_and(|(mapped_id, _)| mapped_id == destination_grandparent.id())
+    }
+
     /// Whether `node` was wrapped where it stood into a new expression, or unwrapped out of one:
     /// its parent is paired with an ancestor of its partner, every level between them new, or the
     /// mirror image. `return { ... }` -> `return setmetatable({ ... }, Item)` leaves the table in
@@ -2129,6 +2160,9 @@ impl<'a> RangeWalk<'a> {
     /// `{ return x; }`).
     fn preceded_on_its_row_by_a_removed_sibling(&self, side: WalkSide, node: Node<'a>) -> bool {
         let row = node.start_position().row;
+        // A list item added in front, with its separator, is no rewrite of the row: `'active'`
+        // behind an added `'ada@example.com', ` (`settings-example-sql`).
+        let mut after_a_new_separator = false;
         for current in self.preceding_siblings(side, node) {
             if current.end_position().row < row {
                 return false;
@@ -2138,8 +2172,17 @@ impl<'a> RangeWalk<'a> {
                 .mapping_for_node(&current.id())
                 .is_some_and(|(mapped, _)| mapped != 0)
             {
+                if current.kind() == "," {
+                    after_a_new_separator = true;
+                    continue;
+                }
+                if after_a_new_separator && current.is_named() {
+                    after_a_new_separator = false;
+                    continue;
+                }
                 return true;
             }
+            after_a_new_separator = false;
         }
         false
     }
