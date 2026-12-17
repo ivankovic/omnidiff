@@ -617,27 +617,37 @@ pub(super) fn whole_replaced_words(
         return (prefix_len, suffix_len);
     }
     let word = |byte: u8| byte.is_ascii_alphabetic();
+    // Under `Extended` a kept end inside a word on either side goes with the word: `today` ->
+    // `all day` replaces `today` whole (`settings-example-vue`; 2026-12-17: nothing else changed).
+    let either = digits_whole;
+    // A digit beside the kept end is no word boundary: a hash's letters stay kept.
+    let joins = |a: u8, b: u8| {
+        if either {
+            (word(a) || word(b)) && !a.is_ascii_digit() && !b.is_ascii_digit()
+        } else {
+            word(a) && word(b)
+        }
+    };
     let mut start = prefix_len;
-    while start > 0 && word(x[start - 1]) && word(x[start]) && word(y[start]) {
+    while start > 0 && word(x[start - 1]) && joins(x[start], y[start]) {
         start -= 1;
     }
     let mut tail = suffix_len;
-    while tail > 0
-        && word(x[x.len() - tail])
-        && word(x[x.len() - tail - 1])
-        && word(y[y.len() - tail - 1])
+    while tail > 0 && word(x[x.len() - tail]) && joins(x[x.len() - tail - 1], y[y.len() - tail - 1])
     {
         tail -= 1;
     }
     // Words sharing two letters at an end, or half their letters, are one word respelled
-    // (`bottons` -> `buttons`, `fixes` -> `features`, `js` -> `ts`), whose letters stay kept.
+    // (`bottons` -> `buttons`, `fixes` -> `features`, `js` -> `ts`), whose letters stay kept
+    // under `Minimal`.
     let (shared_head, shared_tail) = (prefix_len - start, suffix_len - tail);
     let shortest = (x.len() - start - tail).min(y.len() - start - tail);
-    if (start == prefix_len && tail == suffix_len)
-        || shared_head >= 2
-        || shared_tail >= 2
-        || (shared_head + shared_tail) * 2 >= shortest
-    {
+    // Not under `Extended` (`digits_whole`), whose paintings take a word replaced by one sharing
+    // letters whole: `Saturday` -> `Sunday` (`settings-example-html`; 2026-12-17: nothing else
+    // changed).
+    let respelled = !digits_whole
+        && (shared_head >= 2 || shared_tail >= 2 || (shared_head + shared_tail) * 2 >= shortest);
+    if (start == prefix_len && tail == suffix_len) || respelled {
         return (prefix_len, suffix_len);
     }
     let (inner_prefix, inner_suffix) = word_aligned_rename_affixes(

@@ -2395,7 +2395,7 @@ settings-example-css,extended,1122,2,40,38,2,0
 settings-example-css,minimal,1122,2,20,18,2,0
 settings-example-go,extended,1418,57,57,0,2,0
 settings-example-go,minimal,1418,0,0,0,2,0
-settings-example-html,extended,1351,8,8,0,2,0
+settings-example-html,extended,1351,0,0,0,2,0
 settings-example-html,minimal,1351,0,0,0,2,0
 settings-example-java,extended,2144,13,3,10,2,0
 settings-example-java,minimal,2144,10,0,10,2,0
@@ -2431,7 +2431,7 @@ settings-example-typescript,extended,2031,10,5,7,2,0
 settings-example-typescript,minimal,2031,7,0,7,2,0
 settings-example-vim,extended,1657,5,5,0,2,0
 settings-example-vim,minimal,1657,5,5,0,2,0
-settings-example-vue,extended,1023,8,8,0,2,0
+settings-example-vue,extended,1023,1,1,0,2,0
 settings-example-vue,minimal,1023,11,11,0,2,0
 settings-example-xml,extended,1449,3,3,0,2,0
 settings-example-xml,minimal,1449,0,0,0,2,0
