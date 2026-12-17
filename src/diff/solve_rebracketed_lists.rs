@@ -23,7 +23,9 @@
 //! The lists must be what `TextDiff::wrapper_replaced` paints as rebracketed: unpaired, of
 //! different kinds, directly under two paired parents, holding the same two or more named
 //! children paired pairwise in order, each seen through the unpaired one-child wrappers around it
-//! (C#'s `argument` and `collection_element`), or holding one inner list carried whole (Perl's
+//! (C#'s `argument` and `collection_element`, or a keyed item whose last child, its value, alone is
+//! paired: `{ low: 0, high: 8 }` -> `[0, 8]`, `settings-example-tsx`; 2026-12-17: 6 settings
+//! examples better, nothing worse), or holding one inner list carried whole (Perl's
 //! `list_expression` in both). Their first and last children, when both are unpaired
 //! brackets, pair across kinds as `MatchButNotIdentical`. Only one level: `List.of(3, 4)` ->
 //! `{3, 4}` builds a new construct around the values, whose `(` belongs to an argument list.
@@ -46,14 +48,28 @@ fn core(meta: &ASTMetadata, map: &FxHashMap<usize, usize>, mut id: usize) -> Opt
             return Some(id);
         }
         let info = meta.node_info.get(&id)?;
-        let mut named = info
+        let named: Vec<usize> = info
             .children
             .iter()
-            .filter(|child| meta.node_info.get(child).is_some_and(|c| c.is_named));
-        id = *named.next()?;
-        if named.next().is_some() {
-            return None;
-        }
+            .copied()
+            .filter(|child| meta.node_info.get(child).is_some_and(|c| c.is_named))
+            .collect();
+        id = match named.as_slice() {
+            [only] => *only,
+            // A keyed item whose value alone is paired (`low: 0` of `{ low: 0, high: 8 }` ->
+            // `[0, 8]`, `settings-example-tsx`): the key is gone with the object.
+            [.., _] => {
+                let mut paired = named
+                    .iter()
+                    .filter(|child| map.get(child).is_some_and(|&partner| partner != 0));
+                let value = *paired.next()?;
+                if paired.next().is_some() || named.last() != Some(&value) {
+                    return None;
+                }
+                value
+            }
+            _ => return None,
+        };
     }
 }
 
