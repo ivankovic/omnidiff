@@ -148,6 +148,10 @@ pub(super) fn split_reindented_rows(
             d.start_row
         } else if d.end_row - d.start_row == s.end_row - s.start_row {
             d.start_row + (row - s.start_row)
+        } else if d.end_row >= s.end_row - row {
+            // Rows folded or unfolded above it inside the `Move`: the rows after them line up
+            // from its end (2026-12-17: 3 fixtures better, none worse).
+            d.end_row - (s.end_row - row)
         } else {
             continue;
         };

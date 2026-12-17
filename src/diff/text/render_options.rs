@@ -1275,7 +1275,24 @@ pub(crate) fn fill_whitespace_between_painted(
                     });
                 }
             }
-            let chosen = if keeps_left { left } else { right };
+            // The rest of a row's indentation after the part a re-indent added or removed moves
+            // with the row's first token: `node:` under a new `matrix:` paints `  ` added and the
+            // shared indentation moved with the renamed key (`settings-example-yaml`; 2026-12-17:
+            // nothing else changed).
+            let rest_of_indentation = matches!(
+                left.operation,
+                TextOperation::Insert | TextOperation::Delete
+            ) && left.source.start_column == 0
+                && left.source.start_row == left.source.end_row
+                && matches!(right.operation, TextOperation::Move | TextOperation::Update)
+                && byte_range(&left.source)
+                    .is_some_and(|(left_start, _)| source[left_start..start].trim().is_empty());
+            let (destination, operation) = if rest_of_indentation {
+                (right.destination.clone(), TextOperation::Move)
+            } else {
+                let chosen = if keeps_left { left } else { right };
+                (chosen.destination.clone(), chosen.operation.clone())
+            };
             let row_start = source[..left_end]
                 .rfind('\n')
                 .map_or(0, |newline| newline + 1);
@@ -1283,8 +1300,8 @@ pub(crate) fn fill_whitespace_between_painted(
             let row = right.source.start_row;
             fills.push(RangeMatch {
                 source: TextRange::new(row, left_end - row_start, row, start - row_start),
-                destination: chosen.destination.clone(),
-                operation: chosen.operation.clone(),
+                destination,
+                operation,
             });
         }
         if reach.is_none_or(|(left_end, _)| end >= left_end) {
