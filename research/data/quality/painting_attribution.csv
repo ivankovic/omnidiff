@@ -229,7 +229,7 @@ cpp-microsoft-terminal-pure-add,extended,4619,0,0,0,2,0
 cpp-microsoft-terminal-pure-add,minimal,4619,0,0,0,2,0
 cpp-microsoft-terminal-remove-unary-expression-from-binary,extended,34655,0,0,0,2,0
 cpp-microsoft-terminal-remove-unary-expression-from-binary,minimal,34655,1,1,0,2,0
-cpp-microsoft-terminal-small-change,extended,35021,0,0,0,2,0
+cpp-microsoft-terminal-small-change,extended,35021,2,2,0,2,0
 cpp-microsoft-terminal-small-change,minimal,35021,0,0,0,2,0
 cpp-mikepopoloski-slang-remove-if-condition-and-brackets,extended,60924,59,61,2,4,0
 cpp-mikepopoloski-slang-remove-if-condition-and-brackets,minimal,60924,53,56,3,4,0
@@ -239,7 +239,7 @@ cpp-mongodb-mongo-add-function-and-2-call-sites,extended,10746,0,0,0,2,0
 cpp-mongodb-mongo-add-function-and-2-call-sites,minimal,10746,0,0,0,2,0
 cpp-mongodb-mongo-add-with-a-small-move,extended,327195,654,20,634,2,0
 cpp-mongodb-mongo-add-with-a-small-move,minimal,327195,607,92,560,2,0
-cpp-mongodb-mongo-test-changes,extended,31821,1185,271,1001,2,0
+cpp-mongodb-mongo-test-changes,extended,31821,1188,271,1001,2,0
 cpp-mongodb-mongo-test-changes,minimal,31821,962,106,862,2,0
 cpp-mongodb-mongo-use-auto,single,17310,64,64,0,1,0
 cpp-mozilla-firefox-firefox-block-to-default,extended,19812,0,0,0,2,0
@@ -301,7 +301,7 @@ cpp-tensorflow-switch-to-primitive-types,minimal,18690,0,0,0,2,0
 cpp-tensorflow-tensorflow-new-to-make-unique,extended,2275,16,1,15,2,0
 cpp-tensorflow-tensorflow-new-to-make-unique,minimal,2275,16,1,15,2,0
 cpp-whitespace-only-change,single,5205,0,0,0,1,0
-csharp-ansible-ansible-complex-change,extended,160741,320,72,248,2,0
+csharp-ansible-ansible-complex-change,extended,160741,323,75,248,2,0
 csharp-ansible-ansible-complex-change,minimal,160741,206,82,200,2,0
 csharp-cyanfish-naps2-add-condition-to-if,extended,51343,1,1,0,2,0
 csharp-cyanfish-naps2-add-condition-to-if,minimal,51343,1,1,0,2,0
@@ -312,7 +312,7 @@ csharp-jellyfin-add-function,extended,23370,525,130,503,2,0
 csharp-jellyfin-add-function,minimal,23370,507,107,464,2,0
 csharp-jellyfin-jellyfin-a-few-lines-but-complex-reuse-across-trees,extended,199155,224,101,145,2,0
 csharp-jellyfin-jellyfin-a-few-lines-but-complex-reuse-across-trees,minimal,199155,169,101,112,2,0
-csharp-jellyfin-jellyfin-add-a-loop,extended,25472,121,57,115,2,0
+csharp-jellyfin-jellyfin-add-a-loop,extended,25472,122,57,116,2,0
 csharp-jellyfin-jellyfin-add-a-loop,minimal,25472,97,0,97,2,0
 csharp-jellyfin-jellyfin-add-and-move,extended,237058,209,208,136,2,0
 csharp-jellyfin-jellyfin-add-and-move,minimal,237058,278,186,92,2,0
@@ -364,7 +364,7 @@ csharp-lidarr-lidarr-add-method-to-class,extended,363,0,0,0,2,0
 csharp-lidarr-lidarr-add-method-to-class,minimal,363,0,0,0,2,0
 csharp-lidarr-lidarr-add-two-function-calls,single,16704,0,0,0,1,0
 csharp-lidarr-lidarr-add-two-params,single,5440,0,0,0,1,0
-csharp-lidarr-lidarr-small-but-complex-mapping,extended,11710,126,48,106,2,1
+csharp-lidarr-lidarr-small-but-complex-mapping,extended,11710,124,45,104,2,1
 csharp-lidarr-lidarr-small-but-complex-mapping,minimal,11710,152,79,90,2,1
 csharp-lidarr-lidarr-small-change,single,14146,0,0,0,1,0
 csharp-lidarr-new-feature,extended,4448,13,13,0,2,0
@@ -554,7 +554,7 @@ go-gin-gonic-gin-enclose-with-var,minimal,4917,61,0,61,2,0
 go-gin-gonic-gin-interesting-case-end-of-line-comment-becomes-full-line,minimal,7020,106,146,173,1,0
 go-gin-gonic-gin-one-space-removed-in-a-comment,extended,467,1,1,0,2,0
 go-gin-gonic-gin-one-space-removed-in-a-comment,minimal,467,0,0,0,2,0
-go-gin-gonic-gin-replace-replaced-with-replaceall,extended,10744,0,0,0,2,0
+go-gin-gonic-gin-replace-replaced-with-replaceall,extended,10744,2,2,0,2,0
 go-gin-gonic-gin-replace-replaced-with-replaceall,minimal,10744,58,58,0,2,0
 go-gin-gonic-gin-update-version-string,single,498,0,0,0,1,0
 go-gin-gonic-gin-update-version-string-,single,498,0,0,0,1,0
@@ -572,9 +572,9 @@ go-gohugoio-hugo-big-change,extended,19378,373,242,295,2,0
 go-gohugoio-hugo-big-change,minimal,19378,1207,819,569,2,0
 go-gohugoio-hugo-complex,extended,26713,290,18,289,2,0
 go-gohugoio-hugo-complex,minimal,26713,286,3,287,2,0
-go-gohugoio-hugo-for-loop-change,extended,11166,2,2,0,2,0
+go-gohugoio-hugo-for-loop-change,extended,11166,6,6,0,2,0
 go-gohugoio-hugo-for-loop-change,minimal,11166,0,0,0,2,0
-go-gohugoio-hugo-good-example-of-small-but-complex-change,extended,26818,40,33,7,2,0
+go-gohugoio-hugo-good-example-of-small-but-complex-change,extended,26818,38,31,7,2,0
 go-gohugoio-hugo-good-example-of-small-but-complex-change,minimal,26818,56,48,8,2,0
 go-gohugoio-hugo-update-and-add-list-items,extended,1740,0,0,0,2,0
 go-gohugoio-hugo-update-and-add-list-items,minimal,1740,0,0,0,2,0
@@ -789,7 +789,7 @@ java-defects4j-cli-1-commandline,extended,16954,207,44,179,4,1
 java-defects4j-cli-1-commandline,minimal,16954,154,14,156,4,1
 java-defects4j-cli-10-parser,extended,26625,0,0,0,2,0
 java-defects4j-cli-10-parser,minimal,26625,0,0,0,2,0
-java-defects4j-cli-11-helpformatter,extended,60826,0,0,0,2,0
+java-defects4j-cli-11-helpformatter,extended,60826,2,2,0,2,0
 java-defects4j-cli-11-helpformatter,minimal,60826,0,0,0,2,0
 java-defects4j-cli-12-gnuparser,extended,7793,221,194,29,2,0
 java-defects4j-cli-12-gnuparser,minimal,7793,6,84,90,2,0
@@ -910,7 +910,7 @@ java-defects4j-closure-11-typecheck,extended,134513,1,11,10,2,0
 java-defects4j-closure-11-typecheck,minimal,134513,0,10,10,2,0
 java-defects4j-closure-110-node,extended,134746,0,0,0,2,0
 java-defects4j-closure-110-node,minimal,134746,0,0,0,2,0
-java-defects4j-closure-110-scopedaliases,extended,41480,79,0,79,2,0
+java-defects4j-closure-110-scopedaliases,extended,41480,80,0,80,2,0
 java-defects4j-closure-110-scopedaliases,minimal,41480,82,0,82,2,0
 java-defects4j-closure-111-closurereverseabstractinterpreter,extended,17992,26,3,23,2,0
 java-defects4j-closure-111-closurereverseabstractinterpreter,minimal,17992,15,0,15,2,0
@@ -957,7 +957,7 @@ java-defects4j-closure-132-peepholesubstitutealternatesyntax,extended,112277,21,
 java-defects4j-closure-132-peepholesubstitutealternatesyntax,minimal,112277,1,1,0,2,0
 java-defects4j-closure-133-jsdocinfoparser,extended,158963,0,0,0,2,0
 java-defects4j-closure-133-jsdocinfoparser,minimal,158963,0,0,0,2,0
-java-defects4j-closure-134-ambiguateproperties,extended,41636,216,49,196,2,0
+java-defects4j-closure-134-ambiguateproperties,extended,41636,220,53,196,2,0
 java-defects4j-closure-134-ambiguateproperties,minimal,41636,152,20,145,2,0
 java-defects4j-closure-134-typedscopecreator,extended,101454,201,201,0,2,0
 java-defects4j-closure-134-typedscopecreator,minimal,101454,0,0,0,2,0
@@ -1041,7 +1041,7 @@ java-defects4j-closure-155-scope,extended,26948,0,0,0,2,0
 java-defects4j-closure-155-scope,minimal,26948,0,0,0,2,0
 java-defects4j-closure-156-collapseproperties,extended,65900,162,162,0,2,0
 java-defects4j-closure-156-collapseproperties,minimal,65900,0,0,0,2,0
-java-defects4j-closure-157-renameprototypes,extended,29152,4,4,0,2,0
+java-defects4j-closure-157-renameprototypes,extended,29152,0,0,0,2,0
 java-defects4j-closure-157-renameprototypes,minimal,29152,16,16,0,2,0
 java-defects4j-closure-16-scopedaliases,extended,32394,1,1,0,2,0
 java-defects4j-closure-16-scopedaliases,minimal,32394,0,0,0,2,0
@@ -1206,17 +1206,17 @@ java-defects4j-jacksondatabind-1-beanpropertywriter,extended,48682,0,0,0,2,0
 java-defects4j-jacksondatabind-1-beanpropertywriter,minimal,48682,0,0,0,2,0
 java-defects4j-jacksondatabind-10-anygetterwriter,extended,6289,188,8,180,2,0
 java-defects4j-jacksondatabind-10-anygetterwriter,minimal,6289,191,122,173,2,0
-java-defects4j-jacksondatabind-103-basicbeandescription,extended,51569,0,0,0,2,0
+java-defects4j-jacksondatabind-103-basicbeandescription,extended,51569,2,2,0,2,0
 java-defects4j-jacksondatabind-103-basicbeandescription,minimal,51569,0,0,0,2,0
 java-defects4j-jacksondatabind-103-basicdeserializerfactory,extended,198985,0,0,0,2,0
 java-defects4j-jacksondatabind-103-basicdeserializerfactory,minimal,198985,0,0,0,2,0
-java-defects4j-jacksondatabind-103-databindcontext,extended,25793,0,0,0,2,0
+java-defects4j-jacksondatabind-103-databindcontext,extended,25793,2,2,0,2,0
 java-defects4j-jacksondatabind-103-databindcontext,minimal,25793,0,0,0,2,0
-java-defects4j-jacksondatabind-103-deserializercache,extended,50745,0,0,0,2,0
+java-defects4j-jacksondatabind-103-deserializercache,extended,50745,2,2,0,2,0
 java-defects4j-jacksondatabind-103-deserializercache,minimal,50745,0,0,0,2,0
-java-defects4j-jacksondatabind-103-stddeserializer,extended,93327,0,0,0,2,0
+java-defects4j-jacksondatabind-103-stddeserializer,extended,93327,2,2,0,2,0
 java-defects4j-jacksondatabind-103-stddeserializer,minimal,93327,0,0,0,2,0
-java-defects4j-jacksondatabind-103-stdvalueinstantiator,extended,36813,0,0,0,2,0
+java-defects4j-jacksondatabind-103-stdvalueinstantiator,extended,36813,2,2,0,2,0
 java-defects4j-jacksondatabind-103-stdvalueinstantiator,minimal,36813,0,0,0,2,0
 java-defects4j-jacksondatabind-105-jdkdeserializers,extended,3629,1,1,0,2,0
 java-defects4j-jacksondatabind-105-jdkdeserializers,minimal,3629,1,1,0,2,0
@@ -1233,13 +1233,13 @@ java-defects4j-jacksondatabind-17-objectmapper,extended,244393,58,58,0,2,0
 java-defects4j-jacksondatabind-17-objectmapper,minimal,244393,0,0,0,2,0
 java-defects4j-jacksondatabind-20-objectnode,extended,48888,0,0,0,2,0
 java-defects4j-jacksondatabind-20-objectnode,minimal,48888,0,0,0,2,0
-java-defects4j-jacksondatabind-25-basicdeserializerfactory,extended,174281,41,2,40,2,0
+java-defects4j-jacksondatabind-25-basicdeserializerfactory,extended,174281,40,0,40,2,0
 java-defects4j-jacksondatabind-25-basicdeserializerfactory,minimal,174281,40,0,40,2,0
-java-defects4j-jacksondatabind-25-deserializercache,extended,51503,41,2,40,2,0
+java-defects4j-jacksondatabind-25-deserializercache,extended,51503,40,0,40,2,0
 java-defects4j-jacksondatabind-25-deserializercache,minimal,51503,41,2,41,2,0
 java-defects4j-jacksondatabind-25-simpleabstracttyperesolver,extended,7123,36,0,36,2,0
 java-defects4j-jacksondatabind-25-simpleabstracttyperesolver,minimal,7123,32,4,36,2,0
-java-defects4j-jacksondatabind-25-typedeserializerbase,extended,22031,41,2,40,2,0
+java-defects4j-jacksondatabind-25-typedeserializerbase,extended,22031,40,0,40,2,0
 java-defects4j-jacksondatabind-25-typedeserializerbase,minimal,22031,59,20,41,2,0
 java-defects4j-jacksondatabind-27-beandeserializer,single,68782,0,0,0,1,0
 java-defects4j-jacksondatabind-34-numberserializer,extended,6444,0,0,0,2,0
@@ -1395,7 +1395,7 @@ java-defects4j-jsoup-93-formelement,extended,8602,0,0,0,2,0
 java-defects4j-jsoup-93-formelement,minimal,8602,0,0,0,2,0
 java-defects4j-jxpath-1-jdomnodepointer,extended,49906,0,0,0,2,0
 java-defects4j-jxpath-1-jdomnodepointer,minimal,49906,0,0,0,2,0
-java-defects4j-jxpath-10-coreoperationrelationalexpression,extended,7527,60,60,0,2,0
+java-defects4j-jxpath-10-coreoperationrelationalexpression,extended,7527,58,58,0,2,0
 java-defects4j-jxpath-10-coreoperationrelationalexpression,minimal,7527,0,0,0,2,0
 java-defects4j-jxpath-15-unioncontext,extended,4948,0,0,0,2,0
 java-defects4j-jxpath-15-unioncontext,minimal,4948,0,0,0,2,0
@@ -1420,7 +1420,7 @@ java-defects4j-lang-17-charsequencetranslator,extended,10076,287,287,0,2,0
 java-defects4j-lang-17-charsequencetranslator,minimal,10076,0,0,0,2,0
 java-defects4j-lang-19-numericentityunescaper,extended,6139,178,80,104,2,0
 java-defects4j-lang-19-numericentityunescaper,minimal,6139,142,2,140,2,0
-java-defects4j-lang-21-dateutils,extended,158606,22,22,0,2,0
+java-defects4j-lang-21-dateutils,extended,158606,20,20,0,2,0
 java-defects4j-lang-21-dateutils,minimal,158606,0,0,0,2,0
 java-defects4j-lang-24-numberutils,extended,95922,0,0,0,2,0
 java-defects4j-lang-24-numberutils,minimal,95922,0,0,0,2,0
@@ -1506,7 +1506,7 @@ java-defects4j-mockito-19-namebasedcandidatefilter,minimal,3358,0,0,0,2,0
 java-defects4j-mockito-19-typebasedcandidatefilter,single,1872,2,2,0,1,0
 java-defects4j-mockito-2-timer,extended,1427,0,0,0,2,0
 java-defects4j-mockito-2-timer,minimal,1427,0,0,0,2,0
-java-defects4j-mockito-21-constructorinstantiator,extended,3839,90,62,28,2,1
+java-defects4j-mockito-21-constructorinstantiator,extended,3839,90,64,26,2,1
 java-defects4j-mockito-21-constructorinstantiator,minimal,3839,62,44,28,2,1
 java-defects4j-mockito-22-equality,extended,2566,9,9,0,2,1
 java-defects4j-mockito-22-equality,minimal,2566,0,0,0,2,1
@@ -1557,7 +1557,7 @@ java-genymobile-scrcpy-add-parameter,single,409,0,0,0,1,0
 java-genymobile-scrcpy-add-path-identifier,minimal,2645,0,0,0,1,0
 java-genymobile-scrcpy-call-slightly-different-function,extended,14947,0,0,0,2,0
 java-genymobile-scrcpy-call-slightly-different-function,minimal,14947,0,0,0,2,0
-java-genymobile-scrcpy-change-some-android-version-constant,extended,8637,117,117,0,2,0
+java-genymobile-scrcpy-change-some-android-version-constant,extended,8637,113,113,0,2,0
 java-genymobile-scrcpy-change-some-android-version-constant,minimal,8637,136,136,0,2,0
 java-genymobile-scrcpy-char-to-string-bugfix,single,1220,0,0,0,1,0
 java-genymobile-scrcpy-good-example-of-3-to-1-map,extended,2738,43,43,0,2,0
@@ -1571,7 +1571,7 @@ java-genymobile-scrcpy-only-insert,extended,594,0,0,0,2,0
 java-genymobile-scrcpy-only-insert,minimal,594,0,0,0,2,0
 java-genymobile-scrcpy-refactor-for-loop-in-a-function,extended,12094,237,77,272,2,0
 java-genymobile-scrcpy-refactor-for-loop-in-a-function,minimal,12094,182,84,180,2,0
-java-genymobile-scrcpy-small-but-many-operations,extended,2733,0,0,0,2,0
+java-genymobile-scrcpy-small-but-many-operations,extended,2733,2,2,0,2,0
 java-genymobile-scrcpy-small-but-many-operations,minimal,2733,1,1,0,2,0
 java-genymobile-scrcpy-switch-from-three-exceptions-to-one,extended,21265,232,31,201,2,0
 java-genymobile-scrcpy-switch-from-three-exceptions-to-one,minimal,21265,231,24,207,2,0
@@ -1704,7 +1704,7 @@ javascript-usebruno-bruno-style-change,single,1192,0,127,127,1,0
 javascript-vercel-next-add-doccomment,single,526,0,0,0,1,0
 javascript-wordpress-wordpress-add-update-all-in-one-line,extended,413,54,54,0,2,0
 javascript-wordpress-wordpress-add-update-all-in-one-line,minimal,413,44,44,0,2,0
-javascript-xpra-org-xpra-html5-small-change,extended,328132,35,7,31,2,0
+javascript-xpra-org-xpra-html5-small-change,extended,328132,35,5,32,2,0
 javascript-xpra-org-xpra-html5-small-change,minimal,328132,29,2,31,2,0
 json-apache-string-change-version,extended,35806,4,4,0,2,1
 json-apache-string-change-version,minimal,35806,6,6,0,2,1
@@ -1809,7 +1809,7 @@ kotlin-mozilla-firefox-firefox-add-one-line,extended,239200,0,0,0,2,0
 kotlin-mozilla-firefox-firefox-add-one-line,minimal,239200,0,0,0,2,0
 kotlin-mozilla-firefox-firefox-add-one-line-2,extended,37738,0,0,0,2,0
 kotlin-mozilla-firefox-firefox-add-one-line-2,minimal,37738,0,0,0,2,0
-kotlin-mozilla-firefox-firefox-insert-and-update,extended,3429,0,0,0,2,0
+kotlin-mozilla-firefox-firefox-insert-and-update,extended,3429,2,2,0,2,0
 kotlin-mozilla-firefox-firefox-insert-and-update,minimal,3429,0,0,0,2,0
 kotlin-mozilla-firefox-firefox-rename,extended,1899,0,0,0,2,0
 kotlin-mozilla-firefox-firefox-rename,minimal,1899,0,0,0,2,0
@@ -1835,7 +1835,7 @@ kotlin-nextcloud-android-dot-to-question-mark-dot,extended,13161,7,7,0,2,0
 kotlin-nextcloud-android-dot-to-question-mark-dot,minimal,13161,7,7,0,2,0
 kotlin-nextcloud-android-extract-argument-into-variable,extended,15546,22,13,35,2,0
 kotlin-nextcloud-android-extract-argument-into-variable,minimal,15546,24,1,23,2,0
-kotlin-nextcloud-android-move-from-one-mocking-library-to-other,extended,4342,92,4,88,2,0
+kotlin-nextcloud-android-move-from-one-mocking-library-to-other,extended,4342,88,0,88,2,0
 kotlin-nextcloud-android-move-from-one-mocking-library-to-other,minimal,4342,142,77,83,2,0
 kotlin-nextcloud-android-navigation-expressions-replaced-with-simple-identifier,single,9376,0,0,0,1,0
 kotlin-nextcloud-android-real-small-change,single,1305,0,0,0,1,0
@@ -1850,7 +1850,7 @@ kotlin-nextcloud-android-rename,minimal,1204,2,2,0,2,0
 kotlin-nextcloud-android-rename-3,extended,8132,0,0,0,2,0
 kotlin-nextcloud-android-rename-3,minimal,8132,0,0,0,2,0
 kotlin-nextcloud-android-rename-field,single,1204,0,0,0,1,0
-kotlin-nextcloud-android-rename-function,extended,17824,0,0,0,2,0
+kotlin-nextcloud-android-rename-function,extended,17824,2,2,0,2,0
 kotlin-nextcloud-android-rename-function,minimal,17824,0,0,0,2,0
 kotlin-nextcloud-android-rename-function-2,single,3480,18,18,0,1,0
 kotlin-nextcloud-android-small-change,extended,1436,0,0,0,2,0
@@ -1865,7 +1865,7 @@ kotlin-nextcloud-android-whitespace-only-3,extended,18169,95,95,0,2,0
 kotlin-nextcloud-android-whitespace-only-3,minimal,18169,0,0,0,2,0
 kotlin-nextcloud-change-function-fingerprint,extended,11406,141,107,35,2,0
 kotlin-nextcloud-change-function-fingerprint,minimal,11406,33,0,33,2,0
-kotlin-nextcloud-remove-function,extended,66051,4,30,26,2,0
+kotlin-nextcloud-remove-function,extended,66051,2,28,26,2,0
 kotlin-nextcloud-remove-function,minimal,66051,2,4,2,2,0
 kotlin-nextcloud-whitespace-only-change,single,4373,0,0,0,1,0
 kotlin-refactor-function,extended,698,365,153,343,2,0
@@ -2045,7 +2045,7 @@ python-langflow-ai-langflow-real-small-change,minimal,839,0,0,0,2,0
 python-langflow-ai-langflow-small-but-a-lot,extended,4004,64,5,59,2,0
 python-langflow-ai-langflow-small-but-a-lot,minimal,4004,66,0,66,2,0
 python-nvbn-thefuck-add-three-arguments,single,444,0,0,0,1,0
-python-nvbn-thefuck-change,extended,7388,10,10,0,2,0
+python-nvbn-thefuck-change,extended,7388,8,8,0,2,0
 python-nvbn-thefuck-change,minimal,7388,4,4,0,2,0
 python-nvbn-thefuck-extract-function-to-local-var,minimal,10503,62,62,0,1,0
 python-nvbn-thefuck-small-change,single,1146,0,0,0,1,0
@@ -2057,7 +2057,7 @@ python-odoo-odoo-add-function-call,single,3787,0,0,0,1,0
 python-odoo-odoo-add-import,single,257,0,0,0,1,0
 python-odoo-odoo-add-import-2,single,268,0,0,0,1,0
 python-odoo-odoo-add-two-imports,single,296,0,0,0,1,0
-python-odoo-odoo-interesting-complex-change,extended,3507,61,51,58,2,0
+python-odoo-odoo-interesting-complex-change,extended,3507,59,49,58,2,0
 python-odoo-odoo-interesting-complex-change,minimal,3507,100,64,36,2,0
 python-odoo-odoo-version,extended,1788,2,0,2,2,0
 python-odoo-odoo-version,minimal,1788,0,0,0,2,0
@@ -2262,7 +2262,7 @@ rust-rustdesk-add-item,extended,65126,0,0,0,2,0
 rust-rustdesk-add-item,minimal,65126,0,0,0,2,0
 rust-rustdesk-add-one-slice-element,extended,77859,0,0,0,2,0
 rust-rustdesk-add-one-slice-element,minimal,77859,0,0,0,2,0
-rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file,extended,217627,1631,351,1422,2,0
+rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file,extended,217627,1623,342,1422,2,0
 rust-rustdesk-rustdesk-actual-logic-change-in-io-loop-medium-sized-file,minimal,217627,323,321,62,2,0
 rust-rustdesk-rustdesk-add-one-token,extended,116912,0,0,0,2,0
 rust-rustdesk-rustdesk-add-one-token,minimal,116912,0,0,0,2,0
@@ -2359,7 +2359,7 @@ rust-zed-industries-zed-one-or-condition-moving-between-ifs,minimal,107946,92,92
 rust-zed-industries-zed-small-change,single,5043,0,0,0,1,0
 rust-zed-industries-zed-small-refactor-out-of-main,extended,3204,755,736,35,2,0
 rust-zed-industries-zed-small-refactor-out-of-main,minimal,3204,531,496,35,2,0
-rust-zed-workspace-tasks,extended,16303,2296,1916,810,2,0
+rust-zed-workspace-tasks,extended,16303,2296,1914,810,2,0
 rust-zed-workspace-tasks,minimal,16303,450,4,450,2,0
 scala-com-lihaoyi-mill-add-a-function-call,extended,2341,24,22,2,2,0
 scala-com-lihaoyi-mill-add-a-function-call,minimal,2341,5,2,4,2,0
@@ -2383,7 +2383,7 @@ scala-ymnk-jzlib-add-one-test-case,extended,9208,0,0,0,2,0
 scala-ymnk-jzlib-add-one-test-case,minimal,9208,0,0,0,2,0
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,extended,2036,26,26,0,2,0
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,minimal,2036,1,1,0,2,0
-settings-example-bash,extended,1144,14,12,2,2,0
+settings-example-bash,extended,1144,12,10,2,2,0
 settings-example-bash,minimal,1144,4,4,0,2,0
 settings-example-c,extended,1627,19,2,17,2,0
 settings-example-c,minimal,1627,17,7,23,2,0
@@ -2393,10 +2393,10 @@ settings-example-csharp,extended,1820,2,2,0,2,0
 settings-example-csharp,minimal,1820,0,0,0,2,0
 settings-example-css,extended,1122,2,40,38,2,0
 settings-example-css,minimal,1122,2,20,18,2,0
-settings-example-go,extended,1418,57,57,0,2,0
+settings-example-go,extended,1418,17,17,0,2,0
 settings-example-go,minimal,1418,0,0,0,2,0
 settings-example-html,extended,1351,0,0,0,2,0
-settings-example-html,minimal,1351,0,0,0,2,0
+settings-example-html,minimal,1351,8,8,0,2,0
 settings-example-java,extended,2144,12,2,10,2,0
 settings-example-java,minimal,2144,10,0,10,2,0
 settings-example-javascript,extended,1622,3,3,0,2,0
@@ -2415,13 +2415,13 @@ settings-example-python,extended,1929,6,4,4,2,0
 settings-example-python,minimal,1929,4,0,4,2,0
 settings-example-r,extended,1241,3,3,0,2,0
 settings-example-r,minimal,1241,0,0,0,2,0
-settings-example-ruby,extended,1449,45,45,0,2,0
+settings-example-ruby,extended,1449,1,1,0,2,0
 settings-example-ruby,minimal,1449,0,0,0,2,0
 settings-example-rust,extended,1816,1,1,0,2,0
 settings-example-rust,minimal,1816,0,0,0,2,0
 settings-example-scala,extended,1428,1,1,0,2,0
 settings-example-scala,minimal,1428,0,0,0,2,0
-settings-example-sql,extended,1528,49,49,0,2,0
+settings-example-sql,extended,1528,47,47,0,2,0
 settings-example-sql,minimal,1528,0,0,0,2,0
 settings-example-swift,extended,1871,10,4,12,2,0
 settings-example-swift,minimal,1871,10,22,32,2,0

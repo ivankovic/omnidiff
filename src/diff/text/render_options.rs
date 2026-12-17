@@ -1773,6 +1773,9 @@ pub fn ranges_for_options_pair(
         ranges_for_options(before_ranges, before, options),
         ranges_for_options(after_ranges, after, options),
     ];
+    if options.interior_whitespace {
+        shown = separators_join_updates(shown, before, after);
+    }
     if !options.paint_resized_moves {
         return shown;
     }
@@ -1781,6 +1784,137 @@ pub fn ranges_for_options_pair(
     let to_after = moves_carried_across(before_ranges, &shown[0], &texts[0], &shown[1], &texts[1]);
     shown[0].extend(to_before);
     shown[1].extend(to_after);
+    shown
+}
+
+/// Under `Extended` ([`RenderOptions::interior_whitespace`]) a `.` right before an updated word is
+/// part of the update when something before it on its row is painted, on either side:
+/// `SELECT c.name` -> `SELECT c.full_name` paints `.name` (`settings-example-sql`). An update
+/// opening the painting of its rows leaves it: `s.Label()` -> `s.Name()` paints `Label`
+/// (`settings-example-go`). A decimal point is no separator. 2026-12-17: settings-example-sql 7
+/// bytes better, no settings example worse; older fixtures flat (15 better, 17 worse,
+/// -39/+38 bytes), those painted before the settings examples set the rule
+/// (`kotlin-nextcloud-android-rename-function` keeps the dot of `.isEmpty()` -> `.isNotEmpty()`
+/// moved). The same reading of a blank (`, total` -> `, totalWeight`) disagrees with
+/// `settings-example-c`'s `, total` -> `, total_area` and is not applied.
+fn separators_join_updates(
+    shown: [Vec<RangeMatch>; 2],
+    before: &str,
+    after: &str,
+) -> [Vec<RangeMatch>; 2] {
+    let lines: [Vec<&str>; 2] = [before.split('\n').collect(), after.split('\n').collect()];
+    let is_painted = |range: &RangeMatch| {
+        !matches!(
+            range.operation,
+            TextOperation::Identical | TextOperation::NotYetSet
+        )
+    };
+    // The `.` before `(row, column)` on `side`, when there is one, and the column it sits at.
+    let separator = |side: usize, row: usize, column: usize| -> Option<(u8, usize)> {
+        let line = lines[side].get(row)?.as_bytes();
+        let at = column.checked_sub(1)?;
+        let byte = *line.get(at)?;
+        let before_it = at.checked_sub(1).and_then(|b| line.get(b)).copied();
+        match byte {
+            // Not a decimal point (`0.15` -> `0.2`).
+            b'.' if !before_it.is_some_and(|b| b.is_ascii_digit()) => Some((byte, at)),
+            _ => None,
+        }
+    };
+    // Whether `side` paints anything on `row` before `column`, blanks aside.
+    let painted_before = |side: usize, row: usize, column: usize| {
+        let line = lines[side].get(row).copied().unwrap_or_default();
+        shown[side].iter().filter(|r| is_painted(r)).any(|r| {
+            let (from, to) = if r.source.start_row == row && r.source.end_row == row {
+                (r.source.start_column, r.source.end_column.min(column))
+            } else if r.source.start_row < row && r.source.end_row >= row {
+                (
+                    0,
+                    if r.source.end_row == row {
+                        r.source.end_column.min(column)
+                    } else {
+                        column
+                    },
+                )
+            } else if r.source.start_row == row && r.source.end_row > row {
+                (r.source.start_column, column)
+            } else {
+                return false;
+            };
+            from < to
+                && line
+                    .get(from..to)
+                    .is_some_and(|text| !text.trim().is_empty())
+        })
+    };
+    // `(side, row, column)` of every separator to paint, with its update's destination.
+    let mut joins: Vec<(usize, usize, usize, TextRange)> = Vec::new();
+    for side in 0..2 {
+        let other = 1 - side;
+        for range in &shown[side] {
+            if range.operation != TextOperation::Update
+                || range.source.start_row != range.source.end_row
+            {
+                continue;
+            }
+            let (s, d) = (&range.source, &range.destination);
+            let Some((byte, at)) = separator(side, s.start_row, s.start_column) else {
+                continue;
+            };
+            // The partner update: on the destination row, behind the same separator, nearest the
+            // destination (an update's destination is where the walk anchored it).
+            let Some(other_at) = shown[other]
+                .iter()
+                .filter(|p| {
+                    p.operation == TextOperation::Update
+                        && p.source.start_row == d.start_row
+                        && p.source.start_row == p.source.end_row
+                        && separator(other, d.start_row, p.source.start_column)
+                            .is_some_and(|(b, _)| b == byte)
+                })
+                .min_by_key(|p| p.source.start_column.abs_diff(d.start_column))
+                .map(|p| p.source.start_column - 1)
+            else {
+                continue;
+            };
+            if painted_before(side, s.start_row, at) || painted_before(other, d.start_row, other_at)
+            {
+                joins.push((side, s.start_row, at, range.destination.clone()));
+            }
+        }
+    }
+    let mut shown = shown;
+    for (side, row, at, destination) in joins {
+        let point = (row, at);
+        let mut kept = Vec::with_capacity(shown[side].len() + 1);
+        for range in shown[side].drain(..) {
+            let r = &range.source;
+            let covers =
+                (r.start_row, r.start_column) <= point && point < (r.end_row, r.end_column);
+            if !covers {
+                kept.push(range);
+                continue;
+            }
+            if (r.start_row, r.start_column) < point {
+                let mut left = range.clone();
+                left.source.end_row = row;
+                left.source.end_column = at;
+                kept.push(left);
+            }
+            if (row, at + 1) < (r.end_row, r.end_column) {
+                let mut right = range.clone();
+                right.source.start_row = row;
+                right.source.start_column = at + 1;
+                kept.push(right);
+            }
+        }
+        kept.push(RangeMatch {
+            source: TextRange::new(row, at, row, at + 1),
+            destination,
+            operation: TextOperation::Update,
+        });
+        shown[side] = kept;
+    }
     shown
 }
 
