@@ -528,6 +528,20 @@ fn fold_indentation_deleted(
         return result;
     }
     let lines: Vec<&str> = source.split('\n').collect();
+    // The walk puts insertions on the after side only and deletions on the before side only: on
+    // the after side the rows were unfolded, and their indentation is added.
+    // 2026-12-17: 11 fixtures better, none worse.
+    let edit = if result
+        .iter()
+        .any(|range| range.operation == TextOperation::Insert)
+        && !result
+            .iter()
+            .any(|range| range.operation == TextOperation::Delete)
+    {
+        TextOperation::Insert
+    } else {
+        TextOperation::Delete
+    };
     let mut out = Vec::with_capacity(result.len());
     for range in result {
         let (s, d) = (&range.source, &range.destination);
@@ -548,7 +562,15 @@ fn fold_indentation_deleted(
             } else {
                 line.len()
             };
-            if indentation < 2 || row_end <= indentation {
+            // No blank is left after an opening bracket: `VALUES (` / `  7,` -> `VALUES (7,`
+            // (`settings-example-sql`).
+            // A `{` keeps its blank (`{ return city }`, `settings-example-swift`).
+            let kept = if lines[row - 1].trim_end().ends_with(['(', '[']) {
+                0
+            } else {
+                1
+            };
+            if indentation < kept + 1 || row_end <= indentation {
                 continue;
             }
             // Up to the row's start stays a move, then the indentation's head is deleted.
@@ -558,11 +580,11 @@ fn fold_indentation_deleted(
                 operation: TextOperation::Move,
             });
             out.push(RangeMatch {
-                source: TextRange::new(row, 0, row, indentation - 1),
+                source: TextRange::new(row, 0, row, indentation - kept),
                 destination: range.destination.clone(),
-                operation: TextOperation::Delete,
+                operation: edit.clone(),
             });
-            cursor = (row, indentation - 1);
+            cursor = (row, indentation - kept);
         }
         out.push(RangeMatch {
             source: TextRange::new(cursor.0, cursor.1, s.end_row, s.end_column),
