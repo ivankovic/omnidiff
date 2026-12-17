@@ -6548,7 +6548,7 @@
           "before": [
             {
               "start_row": 14,
-              "start_column": 0,
+              "start_column": 1,
               "end_row": 14,
               "end_column": 7
             }
@@ -6556,9 +6556,28 @@
           "after": [
             {
               "start_row": 14,
-              "start_column": 30,
+              "start_column": 31,
               "end_row": 14,
               "end_column": 37
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 14,
+              "start_column": 0,
+              "end_row": 14,
+              "end_column": 1
+            }
+          ],
+          "after": [
+            {
+              "start_row": 14,
+              "start_column": 30,
+              "end_row": 14,
+              "end_column": 31
             }
           ]
         }
