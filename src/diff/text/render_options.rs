@@ -1313,7 +1313,18 @@ pub(crate) fn ranges_for_options_impl(
             let source = &range_match.source;
             // An end at column 0 excludes that row, so a newline range must not veto the wholly
             // new line after it (`rust-hello-world-added-message`).
-            let last_touched_row = if source.end_column == 0 && source.end_row > source.start_row {
+            // So does an end inside the row's indentation: the walk merges kept text over the
+            // line break and the blanks after it, which leaves an added element's row bare
+            // (`xml-nextcloud-android-add-one-element`, `settings-example-vue`). 2026-12-17: 11
+            // fixtures better, none worse, 9 more exact.
+            let only_indentation = source.end_row > source.start_row
+                && lines.get(source.end_row).is_some_and(|line| {
+                    line.get(..source.end_column)
+                        .is_some_and(|head| head.chars().all(|c| c == ' ' || c == '\t'))
+                });
+            let last_touched_row = if (source.end_column == 0 || only_indentation)
+                && source.end_row > source.start_row
+            {
                 source.end_row - 1
             } else {
                 source.end_row
