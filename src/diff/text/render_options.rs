@@ -1663,6 +1663,49 @@ fn moves_carried_across(
     });
     let (source, other_source) = (text.text(), other_text.text());
     let mut added = Vec::new();
+    // A move no walk range covers ([`moves_between_painted`]'s kept text a narrowed update left
+    // out) has the destination of its neighbour before it: its partner is the same text on that
+    // row, from that column on (`pages` of `book["pages"]` -> `book.pages`).
+    let walked = spans(ranges, text, |_| true);
+    for range in shown
+        .iter()
+        .filter(|range| range.operation == TextOperation::Move)
+    {
+        let (r, d) = (&range.source, &range.destination);
+        let (Some(start), Some(end)) = (
+            offset(text, r.start_row, r.start_column),
+            offset(text, r.end_row, r.end_column),
+        ) else {
+            continue;
+        };
+        if start >= end || r.start_row != r.end_row || !overlapping(&walked, start, end).is_empty()
+        {
+            continue;
+        }
+        let (Some(piece), Some(row)) = (source.get(start..end), other_text.row(d.start_row)) else {
+            continue;
+        };
+        if !piece.bytes().any(|byte| byte.is_ascii_alphanumeric()) {
+            continue;
+        }
+        let Some(found) = row
+            .get(d.start_column..)
+            .and_then(|tail| tail.find(piece))
+            .map(|at| d.start_column + at)
+        else {
+            continue;
+        };
+        let Some(other_start) = offset(other_text, d.start_row, found) else {
+            continue;
+        };
+        if overlapping(&other_painted, other_start, other_start + piece.len()).is_empty() {
+            added.push(RangeMatch {
+                source: TextRange::new(d.start_row, found, d.start_row, found + piece.len()),
+                destination: r.clone(),
+                operation: TextOperation::Move,
+            });
+        }
+    }
     for kept in ranges
         .iter()
         .filter(|range| range.operation == TextOperation::Identical)

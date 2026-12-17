@@ -14,7 +14,7 @@ c-freeciv-add-parameter-to-function,extended,2579,29,29,0,2,0
 c-freeciv-add-parameter-to-function,minimal,2579,0,0,0,2,0
 c-freeciv-freeciv-add-window-dialog-size-save,extended,127301,0,0,0,2,0
 c-freeciv-freeciv-add-window-dialog-size-save,minimal,127301,0,0,0,2,0
-c-freeciv-freeciv-change-define-but-also-keep-the-old-working-with-a-move,single,23529,40,30,42,1,0
+c-freeciv-freeciv-change-define-but-also-keep-the-old-working-with-a-move,single,23529,40,44,56,1,0
 c-freeciv-freeciv-null-to-nullptr,extended,180217,18,4,14,2,0
 c-freeciv-freeciv-null-to-nullptr,minimal,180217,28,0,28,2,0
 c-freeciv-freeciv-rename-identifier,extended,163684,0,0,0,2,0
@@ -71,7 +71,7 @@ c-neovim-neovim-less-polite-error-messages,extended,248374,15,15,0,2,0
 c-neovim-neovim-less-polite-error-messages,minimal,248374,17,17,0,2,0
 c-neovim-neovim-small-change,extended,308,182,182,0,2,0
 c-neovim-neovim-small-change,minimal,308,64,64,0,2,0
-c-nginx-add-typedef,extended,42218,198,89,203,2,0
+c-nginx-add-typedef,extended,42218,198,92,203,2,0
 c-nginx-add-typedef,minimal,42218,176,92,171,2,0
 c-nginx-nginx-add-preproc-two-lines,minimal,11950,0,0,0,1,0
 c-nginx-nginx-enclose-function-call-in-if-return-value-check,extended,264001,4,4,0,2,0
@@ -472,7 +472,7 @@ css-odoo-odoo-a-lot-of-errors,minimal,8218,0,0,0,2,0
 css-playwright-add-class-selector,extended,3974,1,1,0,2,0
 css-playwright-add-class-selector,minimal,3974,0,0,0,2,0
 css-shadcn-ui-ui-add-two-bytes,single,19118,2,2,0,1,0
-css-shadcn-ui-ui-completely-broken-treesitter-parsing,extended,110135,565,501,166,2,0
+css-shadcn-ui-ui-completely-broken-treesitter-parsing,extended,110135,563,501,168,2,0
 css-shadcn-ui-ui-completely-broken-treesitter-parsing,minimal,110135,553,483,168,2,0
 css-source-foundry-hack-change-font-string,single,2179,0,0,0,1,0
 css-twbs-bootstrap-parse-errors,extended,2619,85,37,91,2,0
@@ -2330,7 +2330,7 @@ rust-weggli-rs-weggli-move-import-around-and-formatting-change,extended,30954,1,
 rust-weggli-rs-weggli-move-import-around-and-formatting-change,minimal,30954,0,0,0,2,0
 rust-xou816-spot-add-Some-around-existing-code,extended,16844,0,0,0,2,0
 rust-xou816-spot-add-Some-around-existing-code,minimal,16844,0,0,0,2,0
-rust-yannjor-krabby-actual-normal-change,extended,10012,1623,186,1632,2,0
+rust-yannjor-krabby-actual-normal-change,extended,10012,1623,225,1632,2,0
 rust-yannjor-krabby-actual-normal-change,minimal,10012,1456,279,1372,2,0
 rust-zed-git-panel-settings,extended,5442,0,0,0,2,0
 rust-zed-git-panel-settings,minimal,5442,0,0,0,2,0
@@ -2411,7 +2411,7 @@ settings-example-perl,extended,1641,17,10,7,2,0
 settings-example-perl,minimal,1641,7,0,7,2,0
 settings-example-php,extended,1609,0,0,0,2,0
 settings-example-php,minimal,1609,0,0,0,2,0
-settings-example-python,extended,1929,15,9,8,2,0
+settings-example-python,extended,1929,10,4,8,2,0
 settings-example-python,minimal,1929,6,0,6,2,0
 settings-example-r,extended,1241,3,3,0,2,0
 settings-example-r,minimal,1241,0,0,0,2,0
