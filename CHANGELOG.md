@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and the vers
 
 ## [Unreleased]
 
+This is human written:
+
+This release has a huge quality improvement. The diffs should be much better. Especially Python and
+YAML diffs. Please use 'M' to open settings to see how you can make the diff fit your preferences.
+
+This is AI generated:
+
 ### Removed
 
 - The settings from before the rename to OmniDiff are no longer read: `$CODEDIFF_CONFIG`,
