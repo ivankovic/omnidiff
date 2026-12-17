@@ -666,8 +666,11 @@ fn segments_on_whole_words(
     mut segments: Vec<(std::ops::Range<usize>, std::ops::Range<usize>, bool)>,
     before: &str,
     after: &str,
+    // Under `Extended` a format directive's `%` belongs to its word: `%d` -> `%ld` is replaced
+    // whole (`settings-example-c`).
+    whole: bool,
 ) -> Vec<(std::ops::Range<usize>, std::ops::Range<usize>, bool)> {
-    let word = |byte: &u8| byte.is_ascii_alphabetic();
+    let word = |byte: &u8| byte.is_ascii_alphabetic() || (whole && *byte == b'%');
     for i in 0..segments.len() {
         let (b, a, kept) = segments[i].clone();
         if kept || b.is_empty() || a.is_empty() {
@@ -696,9 +699,12 @@ fn segments_on_whole_words(
             &after[a.start - left..a.end + right],
             left,
             right,
-            false,
+            whole,
         );
-        let (grow_left, grow_right) = (left - keep_left, right - keep_right);
+        let (mut grow_left, grow_right) = (left - keep_left, right - keep_right);
+        if whole && grow_left == 0 && left > 0 && before.as_bytes()[b.start - 1] == b'%' {
+            grow_left = 1;
+        }
         if grow_left > 0 {
             let previous = &mut segments[i - 1];
             previous.0.end -= grow_left;
@@ -825,7 +831,12 @@ fn segmented_update_ranges(
     } else {
         (destination.text, source.text)
     };
-    let segments = segments_on_whole_words(segments, before_text, after_text);
+    // 2026-12-17: settings-example-c Extended 22 -> 19, nothing else changed.
+    let whole = matches!(
+        narrowing,
+        Narrowing::Characters { digits_whole: true } | Narrowing::Parts
+    );
+    let segments = segments_on_whole_words(segments, before_text, after_text, whole);
     let mut result = Vec::new();
     for (before_range, after_range, kept) in segments {
         let (s, d) = if source_is_before {
@@ -846,6 +857,17 @@ fn segmented_update_ranges(
                 Narrowing::Parts => widened_to_whole_parts(old, new, prefix, suffix),
                 _ => word_aligned_rename_affixes(old, new, prefix, suffix),
             };
+            let letter_at = |text: &str, at: usize| {
+                text.as_bytes().get(at).is_some_and(u8::is_ascii_alphabetic)
+            };
+            if whole
+                && prefix > 0
+                && old.as_bytes()[prefix - 1] == b'%'
+                && letter_at(old, prefix)
+                && letter_at(new, prefix)
+            {
+                prefix -= 1;
+            }
         }
         if prefix > 0 {
             result.push(identical(
