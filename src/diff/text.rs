@@ -1873,6 +1873,8 @@ impl<'a> RangeWalk<'a> {
         let column_shift_is_meaningful = s.start_column != d.start_column
             && !shifted_within_its_own_line
             && !in_place_in_its_construct
+            // 2026-12-17: settings-example-sql better, nothing else changed.
+            && !self.terminates_its_statement(node, destination_node)
             && (!shifted_by_an_edit_beside_it
                 || (self.options.paint_displaced_moves && self.opening_bracket_moved(node)));
         // These reasons are verified pure reindents (see their solvers). Trusted by reason only:
@@ -2082,6 +2084,41 @@ impl<'a> RangeWalk<'a> {
                         .mapping_for_node(&a)
                         .is_some_and(|(mapped_id, _)| mapped_id == b)
                 })
+    }
+
+    /// Whether `node` is a terminator (`;`) ending its row on both sides behind the statement it
+    /// ended before: whatever reshaped the statement, its end stayed its end. `GROUP BY c.name;`
+    /// -> `SELECT * FROM recent;` keeps the `;` of `CREATE VIEW` (`settings-example-sql`).
+    fn terminates_its_statement(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        // Only a terminator standing beside its statement at the top of the file: one inside its
+        // statement (`return pack(..);` in C) moves with what the statement became.
+        if node.kind() != ";"
+            || node
+                .parent()
+                .is_some_and(|parent| parent.parent().is_some())
+        {
+            return false;
+        }
+        let ends_row = |text: &str, at: usize| {
+            text[at..]
+                .trim_start_matches([' ', '\t', '\r'])
+                .chars()
+                .next()
+                .is_none_or(|c| c == '\n')
+        };
+        if !ends_row(&self.source.contents, node.end_byte())
+            || !ends_row(&self.destination.contents, destination_node.end_byte())
+        {
+            return false;
+        }
+        let (Some(previous), Some(destination_previous)) =
+            (node.prev_sibling(), destination_node.prev_sibling())
+        else {
+            return false;
+        };
+        self.diff
+            .mapping_for_node(&previous.id())
+            .is_some_and(|(mapped_id, _)| mapped_id == destination_previous.id())
     }
 
     /// Whether `node` sits in a construct replaced by one of another kind where it stood: both

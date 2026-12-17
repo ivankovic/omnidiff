@@ -856,8 +856,13 @@ fn row_partners(line: &[u8]) -> std::collections::HashMap<usize, usize> {
 /// between the two sides except in two shapes: beside an `Update` the blank goes to the other side
 /// (the rename is the token, not its spacing), and after a `,` it stays with the comma. A word
 /// added or removed mid-row, which owns the blank before it, leaves the blank after it to an
-/// `Update` that follows (` mut` + ` biggest`). Elsewhere
-/// an `Insert` or `Delete` takes it over a `Move`, the side the paintings favour.
+/// `Update` that follows (` mut` + ` biggest`). Elsewhere, between a `Move` and an `Insert` or
+/// `Delete`, the right one takes it: `ROUND(total * 1.10, 2) WHERE` paints the blank before the
+/// moved `WHERE` with it, `(id, full_name, email, status)` the blank before the added `email`
+/// (`settings-example-sql`). 2026-12-17, for an `Insert` or `Delete` before a `Move`, which went
+/// left before: 69 fixtures better, 56 worse (-123/+82 bytes), 14 settings examples better, 2
+/// worse. A blank the edit added rather than kept belongs to it (`"{} {biggest:?}"`,
+/// `settings-example-rust`), which this pass cannot tell without the other side's text.
 ///
 /// The rule trusts both neighbours: beside a range painted wrongly, most often a `Move` the
 /// painting leaves alone, the blank is painted wrongly too. `MINIMAL` does not fill even between
@@ -943,7 +948,7 @@ pub(crate) fn fill_whitespace_between_painted(
             } else if beside_an_update {
                 right.operation == TextOperation::Update
             } else {
-                source[..left_end].ends_with(',') || rank(&left.operation) >= rank(&right.operation)
+                source[..left_end].ends_with(',') || rank(&left.operation) == rank(&right.operation)
             };
             // The added word owns the blank before it, when kept text precedes that blank.
             if owned_by_the_update && let Some((left_start, _)) = byte_range(&left.source) {
