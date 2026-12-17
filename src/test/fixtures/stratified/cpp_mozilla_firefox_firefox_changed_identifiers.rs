@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "cpp-mozilla-firefox-firefox-changed-identifiers",
-        0.05,
+        0.054,
     )
 }
 

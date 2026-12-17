@@ -312,6 +312,12 @@ impl<'a> SourceText<'a> {
         self.text.get(start..end)
     }
 
+    /// The (row, byte column) of byte offset `offset`; the inverse of [`Self::byte_index`].
+    pub fn position(&self, offset: usize) -> (usize, usize) {
+        let row = self.row_starts.partition_point(|&start| start <= offset) - 1;
+        (row, offset - self.row_starts[row])
+    }
+
     /// Byte offset of a (row, byte column) position. `None` for a column past the row's end or
     /// inside a multi-byte character, which callers rely on so slicing cannot panic. The
     /// end-of-file position `(row_count, 0)` is valid.

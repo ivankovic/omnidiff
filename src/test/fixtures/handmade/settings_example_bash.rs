@@ -23,16 +23,12 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 #[test]
 fn mapping() -> Result<()> {
     // Two `command`s pair across a new command substitution (2 invisible).
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
-        "settings-example-bash",
-        2,
-        0,
-    )
+    test::helper::human_mapping::assert_matches_human_mapping("settings-example-bash")
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-bash", 7.35)
+    assert_matches_human_painting_within_limit("settings-example-bash", 0.88)
 }
 
 #[test]

@@ -29,7 +29,7 @@ use std::path::Path;
 use crate::code::{Language, language::language_for_path_and_content};
 use crate::diff::text::{
     ChangeCounts, DiffSummary, RangeMatch, RenderOptions, TextOperation, change_counts,
-    ranges_for_options, summarize_diff_with_comment_check,
+    ranges_for_options_pair, summarize_diff_with_comment_check,
 };
 use crate::diff::text_range::{TextRange, floor_char_boundary};
 use crate::tui::actions::DiffSessionData;
@@ -252,13 +252,12 @@ fn language_name(language: Option<Language>) -> String {
 fn side_payload(
     path: &Path,
     contents: &str,
-    full_ranges: &[RangeMatch],
+    shown_ranges: &[RangeMatch],
     language: Option<Language>,
-    options: RenderOptions,
     syntax_theme: Option<&str>,
 ) -> SidePayload {
     let lines: Vec<&str> = contents.lines().collect();
-    let ranges = ranges_for_options(full_ranges, contents, options)
+    let ranges = shown_ranges
         .iter()
         .map(|range_match| RangePayload {
             op: operation_name(&range_match.operation),
@@ -313,21 +312,26 @@ pub fn diff_payload(
         &data.before_ranges,
         &data.after_ranges,
     );
+    let [before_shown, after_shown] = ranges_for_options_pair(
+        &data.before_ranges,
+        &data.before_contents,
+        &data.after_ranges,
+        &data.after_contents,
+        options,
+    );
     DiffPayload {
         before: side_payload(
             &data.before_path,
             &data.before_contents,
-            &data.before_ranges,
+            &before_shown,
             before_language,
-            options,
             syntax_theme,
         ),
         after: side_payload(
             &data.after_path,
             &data.after_contents,
-            &data.after_ranges,
+            &after_shown,
             after_language,
-            options,
             syntax_theme,
         ),
         summary,

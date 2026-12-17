@@ -153,7 +153,8 @@ pub struct RenderOptions {
     pub paint_displaced_moves: bool,
     /// Whether a relocation the two walks describe over different extents paints on both sides.
     /// On, `reconcile_moves` reads such a pair as agreement and keeps both claims; off, it keeps
-    /// only the more economical account.
+    /// only the more economical account. On, too, kept text one side's display filters paint
+    /// moved is painted moved on the other side ([`ranges_for_options_pair`]).
     ///
     /// The presets disagree: mirroring a relocation onto the second panel doubles the bytes
     /// `MINIMAL` paints, while `EXTENDED` wants a `Move` that leads to a highlighted node.
@@ -408,20 +409,263 @@ pub fn is_structural_only(text: &str) -> bool {
 /// that is a row's whole trailing run under [`RenderOptions::changed_trailing_whitespace`].
 ///
 /// A surviving range describes the same edit under every option, only padded differently. The one
-/// exception is the per-row split of [`RenderOptions::leading_whitespace`].
+/// exceptions are the per-row split of [`RenderOptions::leading_whitespace`] and, under it, the
+/// indentation a fold deleted out of a `Move` ([`fold_indentation_deleted`]).
 pub fn ranges_for_options(
     ranges: &[RangeMatch],
     source: &str,
     options: RenderOptions,
 ) -> Vec<RangeMatch> {
     let result = ranges_for_options_impl(ranges, source, options);
-    let result = moves_between_painted(source, options, result);
-    fill_whitespace_between_painted(source, options, result)
+    // 2026-12-17: 7 fixtures better, none worse; 4 settings examples better.
+    let result = fold_indentation_deleted(source, options, result);
+    // 2026-12-17: 4 fixtures better, none worse (-78 bytes); without the edited-row test a block
+    // only re-indented paints its first row's indentation too, 6 fixtures worse (+546).
+    let result = indentation_of_a_moved_block(source, options, result);
+    let result = moves_between_painted(source, options, result, usize::MAX);
+    // A partner a move took along can open a new gap (`<` of `<p v-if="parched">`, whose `>` the
+    // walk moved), filled by a second pass over rows of ordinary length: on a longer one the
+    // quotes of a string taken along would paint all of it
+    // (`shellscript-pi-hole-pi-hole-sql-code-in-string-constant`). 2026-12-16: 22 fixtures better,
+    // 8 worse (-442/+171 bytes), 6 settings examples better.
+    let result = moves_between_painted(source, options, result, MAX_ROW_FOR_MOVES_BETWEEN);
+    let result = fill_whitespace_between_painted(source, options, result);
+    // 2026-12-17: settings-example-bash 26 -> 14; one fixture 6 bytes worse on omnidiff's mapping
+    // only.
+    joined_continuations(source, options, result)
 }
+
+/// Under [`RenderOptions::leading_whitespace`], a line continuation whose rows were joined into
+/// one is an edit like any other character: the `\` (before the line break, as in shell, or
+/// opening the next row, as in Vim script) and the blanks around it are painted `Delete` (or
+/// `Insert` on the after side) when the painted ranges on both sides of it have their partners on
+/// one row. `record \` / `name "$1" \` / `count "$2"` -> `item "$1" "$2"`
+/// (`settings-example-bash`), `s:Pairs(` / `\ 'title', a:title,` -> `s:Header(a:title, ..`
+/// (`settings-example-vim`).
+fn joined_continuations(
+    source: &str,
+    options: RenderOptions,
+    mut result: Vec<RangeMatch>,
+) -> Vec<RangeMatch> {
+    if !options.leading_whitespace || !source.contains('\\') {
+        return result;
+    }
+    let text = SourceText::new(source);
+    let offset = |row: usize, column: usize| {
+        text.byte_index(
+            crate::diff::text_range::SourceRow::from_raw(row),
+            crate::diff::text_range::SourceColumn::from_raw(column),
+        )
+        .map(|offset| offset.get())
+    };
+    let mut painted: Vec<(usize, usize, usize)> = result
+        .iter()
+        .enumerate()
+        .filter(|(_, range)| range.operation != TextOperation::Identical)
+        .filter_map(|(index, range)| {
+            let r = &range.source;
+            Some((
+                offset(r.start_row, r.start_column)?,
+                offset(r.end_row, r.end_column)?,
+                index,
+            ))
+        })
+        .filter(|(start, end, _)| start < end)
+        .collect();
+    painted.sort_unstable();
+    let mut added = Vec::new();
+    for pair in painted.windows(2) {
+        let ((_, left_end, left), (right_start, _, right)) = (pair[0], pair[1]);
+        if right_start <= left_end {
+            continue;
+        }
+        let gap = &source[left_end..right_start];
+        if gap.matches('\\').count() != 1
+            || gap.matches('\n').count() > 1
+            || !gap
+                .bytes()
+                .all(|byte| matches!(byte, b' ' | b'\t' | b'\\' | b'\n'))
+            || result[left].destination.start_row != result[right].destination.start_row
+        {
+            continue;
+        }
+        let operation = if result[left].operation == TextOperation::Insert
+            || result[right].operation == TextOperation::Insert
+        {
+            TextOperation::Insert
+        } else {
+            TextOperation::Delete
+        };
+        // Each row's piece of the gap; the line break itself is no character to paint.
+        let mut piece_start = left_end;
+        for piece in gap.split('\n') {
+            if !piece.is_empty() {
+                let (row, column) = text.position(piece_start);
+                added.push(RangeMatch {
+                    source: TextRange::new(row, column, row, column + piece.len()),
+                    destination: result[left].destination.clone(),
+                    operation: operation.clone(),
+                });
+            }
+            piece_start += piece.len() + 1;
+        }
+    }
+    result.extend(added);
+    result
+}
+
+/// Under [`RenderOptions::leading_whitespace`], a `Move` that spans rows on this side and lands on
+/// one row on the other folded those rows into one: each later row's indentation went with its
+/// line break, but for the blank that now separates the joined pieces. `sub name {\n    my
+/// ($track) = @_;\n    return ..` -> `sub name { my ($track) = @_; return .. }` deletes three
+/// blanks of each indentation and moves the fourth (`settings-example-perl`).
+fn fold_indentation_deleted(
+    source: &str,
+    options: RenderOptions,
+    result: Vec<RangeMatch>,
+) -> Vec<RangeMatch> {
+    if !options.leading_whitespace {
+        return result;
+    }
+    let lines: Vec<&str> = source.split('\n').collect();
+    // The walk puts insertions on the after side only and deletions on the before side only: on
+    // the after side the rows were unfolded, and their indentation is added.
+    // 2026-12-17: 11 fixtures better, none worse.
+    let edit = if result
+        .iter()
+        .any(|range| range.operation == TextOperation::Insert)
+        && !result
+            .iter()
+            .any(|range| range.operation == TextOperation::Delete)
+    {
+        TextOperation::Insert
+    } else {
+        TextOperation::Delete
+    };
+    let mut out = Vec::with_capacity(result.len());
+    for range in result {
+        let (s, d) = (&range.source, &range.destination);
+        let folded = range.operation == TextOperation::Move
+            && s.end_row > s.start_row
+            && d.start_row == d.end_row;
+        if !folded {
+            out.push(range);
+            continue;
+        }
+        // Cut the range at each later row's indentation.
+        let mut cursor = (s.start_row, s.start_column);
+        for row in s.start_row + 1..=s.end_row {
+            let Some(line) = lines.get(row) else { break };
+            let indentation = line.len() - line.trim_start_matches([' ', '\t']).len();
+            let row_end = if row == s.end_row {
+                s.end_column
+            } else {
+                line.len()
+            };
+            // No blank is left after an opening bracket: `VALUES (` / `  7,` -> `VALUES (7,`
+            // (`settings-example-sql`).
+            // A `{` keeps its blank (`{ return city }`, `settings-example-swift`).
+            let kept = if lines[row - 1].trim_end().ends_with(['(', '[']) {
+                0
+            } else {
+                1
+            };
+            if indentation < kept + 1 || row_end <= indentation {
+                continue;
+            }
+            // Up to the row's start stays a move, then the indentation's head is deleted.
+            out.push(RangeMatch {
+                source: TextRange::new(cursor.0, cursor.1, row, 0),
+                destination: range.destination.clone(),
+                operation: TextOperation::Move,
+            });
+            out.push(RangeMatch {
+                source: TextRange::new(row, 0, row, indentation - kept),
+                destination: range.destination.clone(),
+                operation: edit.clone(),
+            });
+            cursor = (row, indentation - kept);
+        }
+        out.push(RangeMatch {
+            source: TextRange::new(cursor.0, cursor.1, s.end_row, s.end_column),
+            destination: range.destination.clone(),
+            operation: TextOperation::Move,
+        });
+    }
+    out
+}
+
+/// Under [`RenderOptions::leading_whitespace`], the first row of a block moved whole paints its
+/// indentation with it, as the walk's merged `Move` paints the indentation of every later row: a
+/// row opening with a `Move` at its indentation, holding an edit besides, whose last piece is a
+/// `Move` running on into the next rows. `<h2>Next meeting</h2>` -> `<h3>Next meeting</h3>` moved
+/// into a new `<section>` with the rows after it (`settings-example-html`). A block only
+/// re-indented is left alone: the paintings mark its indentation change, not its rows
+/// (`html-mozilla-firefox-firefox-remove-li-around-button`).
+fn indentation_of_a_moved_block(
+    source: &str,
+    options: RenderOptions,
+    mut result: Vec<RangeMatch>,
+) -> Vec<RangeMatch> {
+    if !options.leading_whitespace {
+        return result;
+    }
+    let lines: Vec<&str> = source.split('\n').collect();
+    // Per row: the index of the range starting at its indentation, and whether a `Move` starting
+    // on it runs on past it.
+    let mut opening: std::collections::HashMap<usize, usize> = Default::default();
+    let mut runs_on: std::collections::HashSet<usize> = Default::default();
+    let mut painted_before: std::collections::HashSet<usize> = Default::default();
+    // Rows holding an edit besides the move: a block moved and changed, not only re-indented.
+    let mut edited: std::collections::HashSet<usize> = Default::default();
+    for (index, range) in result.iter().enumerate() {
+        let r = &range.source;
+        let Some(line) = lines.get(r.start_row) else {
+            continue;
+        };
+        let indentation = line.len() - line.trim_start().len();
+        if range.operation != TextOperation::Identical
+            && r.start_column < indentation
+            && r.end_row == r.start_row
+            && r.end_column > r.start_column
+        {
+            painted_before.insert(r.start_row);
+        }
+        if matches!(
+            range.operation,
+            TextOperation::Update | TextOperation::Insert | TextOperation::Delete
+        ) && r.end_column > r.start_column
+        {
+            edited.insert(r.start_row);
+        }
+        if range.operation != TextOperation::Move {
+            continue;
+        }
+        if indentation > 0 && r.start_column == indentation {
+            opening.insert(r.start_row, index);
+        }
+        if r.end_row > r.start_row + usize::from(r.end_column == 0) {
+            runs_on.insert(r.start_row);
+        }
+    }
+    for (row, index) in opening {
+        if runs_on.contains(&row) && !painted_before.contains(&row) && edited.contains(&row) {
+            result[index].source.start_column = 0;
+        }
+    }
+    result
+}
+
+/// The widest row whose kept text between painted pieces [`moves_between_painted`] paints moved.
+const MAX_ROW_FOR_MOVES_BETWEEN: usize = 120;
 
 /// Under [`RenderOptions::paint_displaced_moves`] no kept text is left unpainted between two
 /// painted pieces of one row: it is painted `Move`, as it no longer sits beside what it sat
-/// beside. A bracket or a quote so painted takes its partner on the row along, so a pair is
+/// beside (`largest = std::max(largest, ..)` -> `biggest = std::max<long>(biggest, ..)` moves
+/// ` = std::max(` and, with its `(`, the rest up to the `)`, `settings-example-cpp`). Measured
+/// 2026-12-16 with the paired-construct tail rule of `identical_or_move`: settings examples 40
+/// better, 0 worse; painted corpus 162 better, 42 worse. On a row past
+/// [`MAX_ROW_FOR_MOVES_BETWEEN`] only the narrower readings below apply. A bracket or a quote so painted takes its partner on the row along, so a pair is
 /// painted at both ends or at neither. `"{label}: {total} square units"` ->
 /// `"{label}: {total_area} square metres"` paints `} square ` between the two updates, and with
 /// it the `{` before `total` (`settings-example-rust`).
@@ -429,6 +673,8 @@ pub(crate) fn moves_between_painted(
     source: &str,
     options: RenderOptions,
     result: Vec<RangeMatch>,
+    // Rows wider than this are left as they are.
+    widest_row: usize,
 ) -> Vec<RangeMatch> {
     if !options.paint_displaced_moves {
         return result;
@@ -472,6 +718,9 @@ pub(crate) fn moves_between_painted(
     for (row, pieces) in painted.iter_mut() {
         pieces.sort_unstable();
         let line = lines[*row].as_bytes();
+        if line.len() > widest_row {
+            continue;
+        }
         let partners = row_partners(line);
         // A string's text shifts between two edits of words or moves, not of punctuation or spacing
         // (`"file is null` between a removed blank and an added `,` stays,
@@ -492,8 +741,15 @@ pub(crate) fn moves_between_painted(
                 && line[reach..from]
                     .iter()
                     .all(|&b| b.is_ascii_alphanumeric() || b == b'_');
+            // Any kept text between two painted pieces of a row of ordinary length; past it a
+            // minified or generated row's edits stay apart (`html-abs-lang-abs-version-update-in-
+            // string`).
+            let literal = line.len() <= MAX_ROW_FOR_MOVES_BETWEEN
+                && from > reach
+                && !line[reach..from].iter().all(u8::is_ascii_whitespace);
             if index > 0
-                && (lone_word_beside_a_move
+                && (literal
+                    || lone_word_beside_a_move
                     || from > reach
                         && within_one_construct(
                             line,
@@ -510,6 +766,19 @@ pub(crate) fn moves_between_painted(
                 left = (from, to);
             }
             reach = reach.max(to);
+        }
+    }
+    // A row's moves from the walk take their partners along too (the opening `"` of
+    // `printf("%s: %d square units\n", ..)`, whose `\n", label, ` the walk moved,
+    // `settings-example-c`).
+    // Only its quotes there: a bracket the walk moved alone has the rest of its construct told
+    // by the walk (`}` of `{u"..."_ustr}`, `cpp-libreoffice-remove-return-value`). 2026-12-16:
+    // corpus flat (-109/+105 bytes), settings examples 2 better.
+    let mut quotes_only = std::collections::HashSet::new();
+    for row in moves.keys() {
+        if !gaps.contains_key(row) && lines.get(*row).is_some_and(|line| line.len() <= widest_row) {
+            gaps.insert(*row, Vec::new());
+            quotes_only.insert(*row);
         }
     }
     if gaps.is_empty() {
@@ -583,10 +852,52 @@ pub(crate) fn moves_between_painted(
         let partners = row_partners(line);
         let mut extra = Vec::new();
         let walked = moves.get(row).into_iter().flatten();
-        for &(from, to) in columns.iter().chain(walked) {
+        for &(from, to) in columns.iter() {
             for column in from..to {
                 if let Some(&partner) = partners.get(&column) {
-                    extra.push((partner, partner + 1));
+                    extra.push(partner_piece(line, partner));
+                }
+            }
+        }
+        // The quoted stretches of the row: an interpolation's braces in one (`"{$this->title()}"`,
+        // `settings-example-php`) take each other along as its quotes do.
+        let quoted = |column: usize| {
+            partners.iter().any(|(&open, &close)| {
+                open < column
+                    && column < close
+                    && matches!(line[open], b'"' | b'\'' | b'`')
+                    && line[close] == line[open]
+            })
+        };
+        for &(from, to) in walked {
+            for (column, byte) in line.iter().enumerate().take(to).skip(from) {
+                if let Some(&partner) = partners.get(&column)
+                    && (!quotes_only.contains(row)
+                        || matches!(byte, b'"' | b'\'' | b'`')
+                        // A tag's brackets, which `row_partners` pairs only around a name
+                        // (`<author>` -> `<authorName>`, `settings-example-xml`).
+                        || matches!(byte, b'<' | b'>')
+                        || (quoted(column) && quoted(partner)))
+                {
+                    extra.push(partner_piece(line, partner));
+                }
+            }
+        }
+        // A tag moved takes its closing tag on the row along, and that one its own brackets:
+        // `<p class="tagline">` moved moves `</p>` (`settings-example-html`).
+        {
+            let tags = tag_pairs(line);
+            let mut queue: Vec<(usize, usize)> = columns.iter().chain(&extra).copied().collect();
+            let mut seen: std::collections::HashSet<usize> = std::collections::HashSet::new();
+            while let Some((from, to)) = queue.pop() {
+                for column in from..to {
+                    if !seen.insert(column) {
+                        continue;
+                    }
+                    if let Some(&(close_from, close_to)) = tags.get(&column) {
+                        extra.push((close_from, close_to));
+                        queue.push((close_from, close_to));
+                    }
                 }
             }
         }
@@ -595,12 +906,85 @@ pub(crate) fn moves_between_painted(
         columns.dedup();
     }
 
+    // Moved columns no range covers: kept text a narrowed update left out of its pieces
+    // (`book["pages"]` -> `book.pages` deletes `["` and `"]` and keeps `pages`,
+    // `settings-example-python`). 2026-12-17: 13 fixtures better, 2 worse (-125/+20 bytes), 3
+    // settings examples better.
+    let mut uncovered = Vec::new();
+    {
+        let mut covered: std::collections::HashMap<usize, Vec<(usize, usize, usize)>> =
+            Default::default();
+        for (index, range) in result.iter().enumerate() {
+            let r = &range.source;
+            for row in r.start_row..=r.end_row {
+                if !moved.contains_key(&row) {
+                    continue;
+                }
+                let Some(line) = lines.get(row) else { continue };
+                let from = if row == r.start_row {
+                    r.start_column
+                } else {
+                    0
+                };
+                let to = if row == r.end_row {
+                    r.end_column
+                } else {
+                    line.len() + 1
+                };
+                covered.entry(row).or_default().push((from, to, index));
+            }
+        }
+        for (row, columns) in &moved {
+            let line = lines[*row];
+            let spans = covered.get(row).map(Vec::as_slice).unwrap_or_default();
+            for &(from, to) in columns {
+                let mut column = from;
+                while column < to {
+                    if spans.iter().any(|&(f, t, _)| f <= column && column < t) {
+                        column += 1;
+                        continue;
+                    }
+                    let start = column;
+                    while column < to && !spans.iter().any(|&(f, t, _)| f <= column && column < t) {
+                        column += 1;
+                    }
+                    let piece = &line[start..column];
+                    let lead = piece.len() - piece.trim_start().len();
+                    let trimmed = piece.trim();
+                    if trimmed.is_empty() {
+                        continue;
+                    }
+                    // The destination of the range just before it on the row.
+                    let destination = spans
+                        .iter()
+                        .filter(|&&(_, t, _)| t <= start)
+                        .max_by_key(|&&(_, t, _)| t)
+                        .map_or_else(
+                            || TextRange::new(*row, start, *row, start),
+                            |&(_, _, index)| result[index].destination.clone(),
+                        );
+                    uncovered.push(RangeMatch {
+                        source: TextRange::new(
+                            *row,
+                            start + lead,
+                            *row,
+                            start + lead + trimmed.len(),
+                        ),
+                        destination,
+                        operation: TextOperation::Move,
+                    });
+                }
+            }
+        }
+    }
+
     result
         .into_iter()
         .flat_map(|range| match range.operation {
             TextOperation::Identical => split(&range, &moved),
             _ => vec![range],
         })
+        .chain(uncovered)
         .collect()
 }
 
@@ -641,6 +1025,60 @@ fn within_one_construct(
 
 /// Each bracket and quote of a row with the column of its partner, both ways: brackets nest,
 /// inside strings too (`"{label}"`), and a quote pairs with the next of its kind. A backslash escapes the byte after it.
+/// The piece a partner at `column` paints: the byte, and the `$` or `#` in front of an
+/// interpolation's `{` or the `\` in front of its `(` (`${total}`, `#{total}` and Swift's
+/// `\(total)` open with one token, `settings-example-javascript`).
+fn partner_piece(line: &[u8], column: usize) -> (usize, usize) {
+    let sigil = column > 0
+        && ((line[column] == b'{' && matches!(line[column - 1], b'$' | b'#'))
+            || (line[column] == b'(' && line[column - 1] == b'\\'));
+    (column - usize::from(sigil), column + 1)
+}
+
+/// Each opening tag's `<` on the row, mapped to its closing tag's whole span on the same row
+/// (`<p class="x">..</p>`: the `<` of `<p` to `</p>`). A self-closing tag has none.
+fn tag_pairs(line: &[u8]) -> std::collections::HashMap<usize, (usize, usize)> {
+    let mut pairs = std::collections::HashMap::new();
+    let mut open: Vec<(&[u8], usize)> = Vec::new();
+    let mut column = 0;
+    while column < line.len() {
+        if line[column] != b'<' {
+            column += 1;
+            continue;
+        }
+        let closing = line.get(column + 1) == Some(&b'/');
+        let name_start = column + 1 + usize::from(closing);
+        let mut name_end = name_start;
+        while name_end < line.len()
+            && (line[name_end].is_ascii_alphanumeric()
+                || matches!(line[name_end], b'-' | b':' | b'_'))
+        {
+            name_end += 1;
+        }
+        let Some(end) = line[name_end..]
+            .iter()
+            .position(|&b| b == b'>')
+            .map(|p| name_end + p)
+        else {
+            break;
+        };
+        let name = &line[name_start..name_end];
+        if !name.is_empty() {
+            if closing {
+                if let Some(at) = open.iter().rposition(|&(n, _)| n == name) {
+                    let (_, open_at) = open.remove(at);
+                    open.truncate(at);
+                    pairs.insert(open_at, (column, end + 1));
+                }
+            } else if line[end - 1] != b'/' {
+                open.push((name, column));
+            }
+        }
+        column = end + 1;
+    }
+    pairs
+}
+
 fn row_partners(line: &[u8]) -> std::collections::HashMap<usize, usize> {
     let mut partners = std::collections::HashMap::new();
     let mut open: Vec<(u8, usize)> = Vec::new();
@@ -648,6 +1086,12 @@ fn row_partners(line: &[u8]) -> std::collections::HashMap<usize, usize> {
     let mut column = 0;
     while column < line.len() {
         let byte = line[column];
+        // Swift's `\(` opens an interpolation (`"\(title()): .."`, `settings-example-swift`).
+        if byte == b'\\' && quote.is_some() && line.get(column + 1) == Some(&b'(') {
+            open.push((b'(', column + 1));
+            column += 2;
+            continue;
+        }
         if byte == b'\\' {
             column += 2;
             continue;
@@ -681,6 +1125,29 @@ fn row_partners(line: &[u8]) -> std::collections::HashMap<usize, usize> {
         }
         column += 1;
     }
+    // A tag's angle brackets pair too, outside strings: a `<` opening a name, `/` or `!`, with
+    // the next `>` before any other `<` (`<h1>` and `</h1>` around moved text paint whole,
+    // `settings-example-vue`).
+    let mut column = 0;
+    while column < line.len() {
+        if line[column] == b'<'
+            && !partners.contains_key(&column)
+            && line
+                .get(column + 1)
+                .is_some_and(|next| next.is_ascii_alphabetic() || matches!(next, b'/' | b'!'))
+        {
+            let mut close = column + 1;
+            while close < line.len() && !matches!(line[close], b'<' | b'>') {
+                close += 1;
+            }
+            if line.get(close) == Some(&b'>') {
+                partners.insert(column, close);
+                partners.insert(close, column);
+                column = close;
+            }
+        }
+        column += 1;
+    }
     partners
 }
 
@@ -693,8 +1160,13 @@ fn row_partners(line: &[u8]) -> std::collections::HashMap<usize, usize> {
 /// between the two sides except in two shapes: beside an `Update` the blank goes to the other side
 /// (the rename is the token, not its spacing), and after a `,` it stays with the comma. A word
 /// added or removed mid-row, which owns the blank before it, leaves the blank after it to an
-/// `Update` that follows (` mut` + ` biggest`). Elsewhere
-/// an `Insert` or `Delete` takes it over a `Move`, the side the paintings favour.
+/// `Update` that follows (` mut` + ` biggest`). Elsewhere, between a `Move` and an `Insert` or
+/// `Delete`, the right one takes it: `ROUND(total * 1.10, 2) WHERE` paints the blank before the
+/// moved `WHERE` with it, `(id, full_name, email, status)` the blank before the added `email`
+/// (`settings-example-sql`). 2026-12-17, for an `Insert` or `Delete` before a `Move`, which went
+/// left before: 69 fixtures better, 56 worse (-123/+82 bytes), 14 settings examples better, 2
+/// worse. A blank the edit added rather than kept belongs to it (`"{} {biggest:?}"`,
+/// `settings-example-rust`), which this pass cannot tell without the other side's text.
 ///
 /// The rule trusts both neighbours: beside a range painted wrongly, most often a `Move` the
 /// painting leaves alone, the blank is painted wrongly too. `MINIMAL` does not fill even between
@@ -775,12 +1247,33 @@ pub(crate) fn fill_whitespace_between_painted(
                         && !before_left.ends_with('\n')
                         && !before_left.is_empty()
                 };
+            // `"age", age` of a removed map: the deleted head opens its row and the moved last
+            // value runs to the row's end, so the blank between them goes with the value. A value
+            // moved with its own `,` (`name,` on the row above) leaves it to the comma before.
+            // 2026-12-17: 10 settings examples better, nothing worse.
+            let row_head_then_moved_tail = right.operation == TextOperation::Move
+                && matches!(
+                    left.operation,
+                    TextOperation::Insert | TextOperation::Delete
+                )
+                && byte_range(&left.source).is_some_and(|(left_start, _)| {
+                    let row_start = source[..left_start].rfind('\n').map_or(0, |n| n + 1);
+                    source[row_start..left_start].trim().is_empty()
+                })
+                && byte_range(&right.source).is_some_and(|(_, right_end)| {
+                    source[right_end..]
+                        .split('\n')
+                        .next()
+                        .is_some_and(|rest| rest.trim().is_empty())
+                        && !source[..right_end].ends_with(',')
+                });
             let keeps_left = if owned_by_the_update {
                 false
             } else if beside_an_update {
                 right.operation == TextOperation::Update
             } else {
-                source[..left_end].ends_with(',') || rank(&left.operation) >= rank(&right.operation)
+                (source[..left_end].ends_with(',') && !row_head_then_moved_tail)
+                    || rank(&left.operation) == rank(&right.operation)
             };
             // The added word owns the blank before it, when kept text precedes that blank.
             if owned_by_the_update && let Some((left_start, _)) = byte_range(&left.source) {
@@ -803,7 +1296,24 @@ pub(crate) fn fill_whitespace_between_painted(
                     });
                 }
             }
-            let chosen = if keeps_left { left } else { right };
+            // The rest of a row's indentation after the part a re-indent added or removed moves
+            // with the row's first token: `node:` under a new `matrix:` paints `  ` added and the
+            // shared indentation moved with the renamed key (`settings-example-yaml`; 2026-12-17:
+            // nothing else changed).
+            let rest_of_indentation = matches!(
+                left.operation,
+                TextOperation::Insert | TextOperation::Delete
+            ) && left.source.start_column == 0
+                && left.source.start_row == left.source.end_row
+                && matches!(right.operation, TextOperation::Move | TextOperation::Update)
+                && byte_range(&left.source)
+                    .is_some_and(|(left_start, _)| source[left_start..start].trim().is_empty());
+            let (destination, operation) = if rest_of_indentation {
+                (right.destination.clone(), TextOperation::Move)
+            } else {
+                let chosen = if keeps_left { left } else { right };
+                (chosen.destination.clone(), chosen.operation.clone())
+            };
             let row_start = source[..left_end]
                 .rfind('\n')
                 .map_or(0, |newline| newline + 1);
@@ -811,8 +1321,8 @@ pub(crate) fn fill_whitespace_between_painted(
             let row = right.source.start_row;
             fills.push(RangeMatch {
                 source: TextRange::new(row, left_end - row_start, row, start - row_start),
-                destination: chosen.destination.clone(),
-                operation: chosen.operation.clone(),
+                destination,
+                operation,
             });
         }
         if reach.is_none_or(|(left_end, _)| end >= left_end) {
@@ -841,14 +1351,40 @@ pub(crate) fn ranges_for_options_impl(
             let source = &range_match.source;
             // An end at column 0 excludes that row, so a newline range must not veto the wholly
             // new line after it (`rust-hello-world-added-message`).
-            let last_touched_row = if source.end_column == 0 && source.end_row > source.start_row {
+            // So does an end inside the row's indentation: the walk merges kept text over the
+            // line break and the blanks after it, which leaves an added element's row bare
+            // (`xml-nextcloud-android-add-one-element`, `settings-example-vue`). 2026-12-17: 11
+            // fixtures better, none worse, 9 more exact.
+            let only_indentation = source.end_row > source.start_row
+                && lines.get(source.end_row).is_some_and(|line| {
+                    line.get(..source.end_column)
+                        .is_some_and(|head| head.chars().all(|c| c == ' ' || c == '\t'))
+                });
+            let last_touched_row = if (source.end_column == 0 || only_indentation)
+                && source.end_row > source.start_row
+            {
                 source.end_row - 1
             } else {
                 source.end_row
             };
-            matched_rows.extend(source.start_row..=last_touched_row);
+            // A range starting at its row's end holds only that row's line break.
+            let first_touched_row = if source.end_row > source.start_row
+                && lines
+                    .get(source.start_row)
+                    .is_some_and(|line| source.start_column >= line.len())
+            {
+                source.start_row + 1
+            } else {
+                source.start_row
+            };
+            matched_rows.extend(first_touched_row..=last_touched_row);
         }
     }
+    let move_starts: std::collections::HashSet<(usize, usize)> = ranges
+        .iter()
+        .filter(|range| range.operation == TextOperation::Move)
+        .map(|range| (range.source.start_row, range.source.start_column))
+        .collect();
 
     ranges
         .iter()
@@ -920,6 +1456,28 @@ pub(crate) fn ranges_for_options_impl(
                     .collect();
             }
 
+            // A separator the walk parted from the moved value after it, a blank between them
+            // (`:` of `"city": city` -> `city: city`, `settings-example-swift`), stays painted
+            // with it, as it would have inside one range.
+            let parted_separator = range_match.operation == TextOperation::Move
+                && range_match.source.start_row == range_match.source.end_row
+                && lines.get(range_match.source.end_row).is_some_and(|line| {
+                    let rest = line.get(range_match.source.end_column..).unwrap_or("");
+                    let blanks = rest.len() - rest.trim_start_matches([' ', '\t']).len();
+                    blanks > 0
+                        && move_starts.contains(&(
+                            range_match.source.end_row,
+                            range_match.source.end_column + blanks,
+                        ))
+                });
+            let options = if parted_separator {
+                RenderOptions {
+                    structural_punctuation: true,
+                    ..options
+                }
+            } else {
+                options
+            };
             narrow_one_range(&lines, &matched_rows, options, range_match)
                 .into_iter()
                 .collect()
@@ -975,9 +1533,12 @@ fn is_bracket_swap(lines: &[&str], range_match: &RangeMatch) -> bool {
         return false;
     };
     let at = range.start_column;
+    // One byte, ending its row as `(row + 1, 0)` too (`(18.5, 24.0)` -> `[18.5, 24.0]`'s `)`,
+    // `settings-example-swift`).
+    let one_byte = (range.start_row == range.end_row && range.end_column == at + 1)
+        || (range.end_row == range.start_row + 1 && range.end_column == 0 && at + 1 == row.len());
     range_match.operation == TextOperation::Update
-        && range.start_row == range.end_row
-        && range.end_column == at + 1
+        && one_byte
         && row.get(at).is_some_and(|byte| {
             b"()[]{}".contains(byte)
                 && at.checked_sub(1).and_then(|i| row.get(i)) != Some(byte)
@@ -1186,4 +1747,552 @@ pub(crate) fn range_is_structural_only(lines: &[&str], range: &TextRange) -> Opt
     }
     // A zero-width placeholder is not structural (see `is_structural_only`).
     Some(saw_any)
+}
+
+/// Both sides' [`ranges_for_options`], read as one diff: under
+/// [`RenderOptions::paint_resized_moves`] ("Moves through rewritten code": a moved piece painted
+/// on both sides) kept text one side's display filter paints `Move` is painted `Move` on the other
+/// side too, where nothing else paints it. A pair shares its fate, and
+/// the filters that paint kept text read one side's rows only: `largest <- max(sapply(boxes,
+/// area))` -> `biggest <- max(sapply(boxes, area), na.rm = TRUE)` paints ` <- max(sapply(boxes,
+/// area)` moved between the after row's two edits, and the before row, whose only edit is its
+/// first word, takes it along (`settings-example-r`). 2026-12-17: 26 fixtures better, 12 worse
+/// (-963/+284 bytes), 3 settings examples better and none worse.
+///
+/// Only text the walk called `Identical` is carried across: its partner is the same text at the
+/// range's `destination`, so a byte maps to a byte. The walk's own moves are painted on both sides
+/// already.
+pub fn ranges_for_options_pair(
+    before_ranges: &[RangeMatch],
+    before: &str,
+    after_ranges: &[RangeMatch],
+    after: &str,
+    options: RenderOptions,
+) -> [Vec<RangeMatch>; 2] {
+    let mut shown = [
+        ranges_for_options(before_ranges, before, options),
+        ranges_for_options(after_ranges, after, options),
+    ];
+    if options.interior_whitespace {
+        shown = separators_join_updates(shown, before, after);
+        // 2026-12-17: settings-example-go 3 -> 0, -sql 47 -> 44, nothing else changed.
+        shown = folded_line_breaks(shown, before, after);
+    }
+    if !options.paint_resized_moves {
+        return shown;
+    }
+    let texts = [SourceText::new(before), SourceText::new(after)];
+    let to_before = moves_carried_across(after_ranges, &shown[1], &texts[1], &shown[0], &texts[0]);
+    let to_after = moves_carried_across(before_ranges, &shown[0], &texts[0], &shown[1], &texts[1]);
+    shown[0].extend(to_before);
+    shown[1].extend(to_after);
+    shown
+}
+
+/// `side`'s ranges with `from..to` of `row` repainted `operation`: the ranges covering it are cut
+/// around it.
+fn repainted(
+    ranges: Vec<RangeMatch>,
+    row: usize,
+    from: usize,
+    to: usize,
+    operation: TextOperation,
+    destination: TextRange,
+) -> Vec<RangeMatch> {
+    let (start, end) = ((row, from), (row, to));
+    let mut result = Vec::with_capacity(ranges.len() + 2);
+    for range in ranges {
+        let r = &range.source;
+        let (r_start, r_end) = ((r.start_row, r.start_column), (r.end_row, r.end_column));
+        if r_end <= start || end <= r_start {
+            result.push(range);
+            continue;
+        }
+        if r_start < start {
+            let mut left = range.clone();
+            left.source.end_row = row;
+            left.source.end_column = from;
+            result.push(left);
+        }
+        if end < r_end {
+            let mut right = range.clone();
+            right.source.start_row = row;
+            right.source.start_column = to;
+            result.push(right);
+        }
+    }
+    result.push(RangeMatch {
+        source: TextRange::new(row, from, row, to),
+        destination,
+        operation,
+    });
+    result
+}
+
+/// Under `Extended`, a row folded into the one above, or split off it, inside a moved run: the
+/// blank that stands where a line break and its indentation stood is an edit. The indentation is
+/// updated into the blank, a tab into a space (`func (s Shelf) Label() string {` / `\treturn ..`
+/// -> `.. string { return ..`, `settings-example-go`); with no indentation the blank is added or
+/// removed (` }`). Indentation ending in a blank keeps that blank, moved (Perl's and Swift's folds).
+/// Only a moved run reading the same on both sides but for its whitespace.
+fn folded_line_breaks(
+    shown: [Vec<RangeMatch>; 2],
+    before: &str,
+    after: &str,
+) -> [Vec<RangeMatch>; 2] {
+    let texts = [SourceText::new(before), SourceText::new(after)];
+    let contents = [before, after];
+    let offset = |side: usize, row: usize, column: usize| {
+        texts[side]
+            .byte_index(
+                crate::diff::text_range::SourceRow::from_raw(row),
+                crate::diff::text_range::SourceColumn::from_raw(column),
+            )
+            .map(|o| o.get())
+    };
+    // `(side, byte from, byte to, operation, destination)` of every piece to repaint.
+    let mut pieces: Vec<(usize, usize, usize, TextOperation, TextRange)> = Vec::new();
+    for side in 0..2 {
+        let other = 1 - side;
+        for range in &shown[side] {
+            if range.operation != TextOperation::Move {
+                continue;
+            }
+            let (s, d) = (&range.source, &range.destination);
+            let (Some(s_from), Some(s_to), Some(d_from), Some(d_to)) = (
+                offset(side, s.start_row, s.start_column),
+                offset(side, s.end_row, s.end_column),
+                offset(other, d.start_row, d.start_column),
+                offset(other, d.end_row, d.end_column),
+            ) else {
+                continue;
+            };
+            if s_from >= s_to || d_from >= d_to {
+                continue;
+            }
+            let (a, b) = (
+                &contents[side].as_bytes()[s_from..s_to],
+                &contents[other].as_bytes()[d_from..d_to],
+            );
+            let ws = |c: u8| c == b' ' || c == b'\t' || c == b'\n';
+            // Walk both, pairing whitespace runs between equal text.
+            let (mut i, mut j) = (0, 0);
+            let mut ok = true;
+            let mut runs = Vec::new();
+            while i < a.len() || j < b.len() {
+                let (ri, rj) = (i, j);
+                while i < a.len() && ws(a[i]) {
+                    i += 1;
+                }
+                while j < b.len() && ws(b[j]) {
+                    j += 1;
+                }
+                if (ri, rj) != (i, j) {
+                    runs.push((ri..i, rj..j));
+                    continue;
+                }
+                if i < a.len() && j < b.len() && a[i] == b[j] {
+                    i += 1;
+                    j += 1;
+                } else {
+                    ok = false;
+                    break;
+                }
+            }
+            if !ok {
+                continue;
+            }
+            for (run_a, run_b) in runs {
+                let (text_a, text_b) = (&a[run_a.clone()], &b[run_b.clone()]);
+                let (breaks_a, breaks_b) = (text_a.contains(&b'\n'), text_b.contains(&b'\n'));
+                // This side holds the blank, the other the line break.
+                if breaks_a || !breaks_b || run_a.is_empty() {
+                    continue;
+                }
+                let indentation = text_b.len()
+                    - text_b
+                        .iter()
+                        .rposition(|&c| c == b'\n')
+                        .map_or(0, |n| n + 1);
+                // Indentation ending in the blank itself keeps one blank: still a move (Perl's
+                // and Swift's four and eight spaces before a folded `return`).
+                if indentation > 0 && text_b.last() == text_a.last() {
+                    continue;
+                }
+                let operation = if indentation > 0 {
+                    TextOperation::Update
+                } else if side == 1 {
+                    TextOperation::Insert
+                } else {
+                    TextOperation::Delete
+                };
+                let dest = TextRange::new(d.start_row, d.start_column, d.start_row, d.start_column);
+                pieces.push((
+                    side,
+                    s_from + run_a.start,
+                    s_from + run_a.end,
+                    operation.clone(),
+                    dest.clone(),
+                ));
+                if indentation > 0 {
+                    pieces.push((
+                        other,
+                        d_from + run_b.end - indentation,
+                        d_from + run_b.end,
+                        TextOperation::Update,
+                        dest,
+                    ));
+                }
+            }
+        }
+    }
+    let mut shown = shown;
+    let mut seen = std::collections::HashSet::new();
+    for (side, from, to, operation, destination) in pieces {
+        if !seen.insert((side, from, to)) {
+            continue;
+        }
+        let line_start = contents[side][..from].rfind('\n').map_or(0, |n| n + 1);
+        let row = contents[side][..from].matches('\n').count();
+        let taken = std::mem::take(&mut shown[side]);
+        shown[side] = repainted(
+            taken,
+            row,
+            from - line_start,
+            to - line_start,
+            operation,
+            destination,
+        );
+    }
+    shown
+}
+
+/// Under `Extended` ([`RenderOptions::interior_whitespace`]) a `.` or a blank right before an
+/// update is part of it when something before it on its row is painted, on either side:
+/// `SELECT c.name` -> `SELECT c.full_name` paints `.name` (`settings-example-sql`), `, total` ->
+/// `, totalWeight` paints ` total` (`settings-example-go`), `var size = (3, 4)` ->
+/// `int[] size = [3, 4]` paints ` (` (`settings-example-csharp`). An update opening the painting
+/// of its row leaves it: `s.Label()` -> `s.Name()` paints `Label`. For a blank only an update
+/// before it counts, not a move or an insertion, and not inside a string, whose kept text moves
+/// as one run (`"{$total} seats"` -> `"{$totalSeats} chairs"`, `settings-example-php`); a blank
+/// right after a painted word stays that word's (` square units`). A decimal point is no
+/// separator. 2026-12-17: the dot, settings-example-sql 7 bytes better, older fixtures flat (15
+/// better, 17 worse, -39/+38 bytes); the blank, 4 settings examples better (-11), none worse,
+/// older fixtures 17 worse (+45), those painted before the settings examples set the rule
+/// (`kotlin-nextcloud-android-rename-function` keeps the dot of `.isEmpty()` -> `.isNotEmpty()`
+/// moved).
+fn separators_join_updates(
+    shown: [Vec<RangeMatch>; 2],
+    before: &str,
+    after: &str,
+) -> [Vec<RangeMatch>; 2] {
+    let lines: [Vec<&str>; 2] = [before.split('\n').collect(), after.split('\n').collect()];
+    let is_painted = |range: &RangeMatch| {
+        !matches!(
+            range.operation,
+            TextOperation::Identical | TextOperation::NotYetSet
+        )
+    };
+    // The `.` or blank before `(row, column)` on `side`, when there is one, and its column.
+    let separator = |side: usize, row: usize, column: usize| -> Option<(u8, usize)> {
+        let line = lines[side].get(row)?.as_bytes();
+        let at = column.checked_sub(1)?;
+        let byte = *line.get(at)?;
+        let before_it = at.checked_sub(1).and_then(|b| line.get(b)).copied();
+        match byte {
+            // Not a decimal point (`0.15` -> `0.2`).
+            b'.' if !before_it.is_some_and(|b| b.is_ascii_digit()) => Some((byte, at)),
+            b' ' if before_it.is_some_and(|b| b != b' ' && b != b'\t')
+                // Not inside a string, whose kept text moves as one run.
+                && line[..at].iter().filter(|&&b| b == b'"' || b == b'\'' || b == b'`').count() % 2
+                    == 0 =>
+            {
+                Some((byte, at))
+            }
+            _ => None,
+        }
+    };
+    // Whether `side` paints a move or an update on `row` before `column`, blanks aside: an
+    // insertion before it does not count (`const range = {` -> `const range: [number, number] =
+    // [` keeps the blank before `[`, `settings-example-typescript`).
+    let painted_before = |side: usize, row: usize, column: usize, moves_count: bool| {
+        let line = lines[side].get(row).copied().unwrap_or_default();
+        shown[side]
+            .iter()
+            .filter(|r| {
+                r.operation == TextOperation::Update
+                    || (moves_count && r.operation == TextOperation::Move)
+            })
+            .any(|r| {
+                let (from, to) = if r.source.start_row == row && r.source.end_row == row {
+                    (r.source.start_column, r.source.end_column.min(column))
+                } else if r.source.start_row < row && r.source.end_row >= row {
+                    (
+                        0,
+                        if r.source.end_row == row {
+                            r.source.end_column.min(column)
+                        } else {
+                            column
+                        },
+                    )
+                } else if r.source.start_row == row && r.source.end_row > row {
+                    (r.source.start_column, column)
+                } else {
+                    return false;
+                };
+                from < to
+                    && line
+                        .get(from..to)
+                        .is_some_and(|text| !text.trim().is_empty())
+            })
+    };
+    // `(side, row, column)` of every separator to paint, with its update's destination.
+    let mut joins: Vec<(usize, usize, usize, TextRange)> = Vec::new();
+    for side in 0..2 {
+        let other = 1 - side;
+        for range in &shown[side] {
+            if range.operation != TextOperation::Update
+                || range.source.start_row != range.source.end_row
+            {
+                continue;
+            }
+            let (s, d) = (&range.source, &range.destination);
+            let Some((byte, at)) = separator(side, s.start_row, s.start_column) else {
+                continue;
+            };
+            // A blank after a painted word is that word's: ` square units` -> ` square metres`
+            // keeps the blank with the moved ` square`.
+            if byte == b' ' {
+                let word_before =
+                    lines[side][s.start_row].as_bytes()[at - 1].is_ascii_alphanumeric();
+                let word_painted = shown[side].iter().any(|r| {
+                    is_painted(r)
+                        && (r.source.start_row, r.source.start_column) <= (s.start_row, at - 1)
+                        && (s.start_row, at) <= (r.source.end_row, r.source.end_column)
+                });
+                if word_before && word_painted {
+                    continue;
+                }
+            }
+            // The partner update: on the destination row, behind the same separator, nearest the
+            // destination (an update's destination is where the walk anchored it).
+            let Some(other_at) = shown[other]
+                .iter()
+                .filter(|p| {
+                    p.operation == TextOperation::Update
+                        && p.source.start_row == d.start_row
+                        && p.source.start_row == p.source.end_row
+                        && separator(other, d.start_row, p.source.start_column)
+                            .is_some_and(|(b, _)| b == byte)
+                })
+                .min_by_key(|p| p.source.start_column.abs_diff(d.start_column))
+                .map(|p| p.source.start_column - 1)
+            else {
+                continue;
+            };
+            // The partner's blank already part of its update (an added word before it owns the
+            // blank in front, `local -i biggest`, `settings-example-bash`).
+            let partner_joined = shown[other].iter().any(|r| {
+                r.operation == TextOperation::Update
+                    && r.source.start_row == d.start_row
+                    && r.source.end_row == d.start_row
+                    && r.source.start_column <= other_at
+                    && other_at < r.source.end_column
+            });
+            // A blank joins only after an update: a move before it (`=` of `const range = {` ->
+            // `const range: [number, number] = [`, `settings-example-typescript`) leaves it.
+            let moves_count = byte == b'.';
+            if painted_before(side, s.start_row, at, moves_count)
+                || painted_before(other, d.start_row, other_at, moves_count)
+                || partner_joined
+            {
+                joins.push((side, s.start_row, at, range.destination.clone()));
+            }
+        }
+    }
+    let mut shown = shown;
+    for (side, row, at, destination) in joins {
+        let point = (row, at);
+        let mut kept = Vec::with_capacity(shown[side].len() + 1);
+        for range in shown[side].drain(..) {
+            let r = &range.source;
+            let covers =
+                (r.start_row, r.start_column) <= point && point < (r.end_row, r.end_column);
+            if !covers {
+                kept.push(range);
+                continue;
+            }
+            if (r.start_row, r.start_column) < point {
+                let mut left = range.clone();
+                left.source.end_row = row;
+                left.source.end_column = at;
+                kept.push(left);
+            }
+            if (row, at + 1) < (r.end_row, r.end_column) {
+                let mut right = range.clone();
+                right.source.start_row = row;
+                right.source.start_column = at + 1;
+                kept.push(right);
+            }
+        }
+        kept.push(RangeMatch {
+            source: TextRange::new(row, at, row, at + 1),
+            destination,
+            operation: TextOperation::Update,
+        });
+        shown[side] = kept;
+    }
+    shown
+}
+
+/// The `Move` ranges [`ranges_for_options_pair`] adds to the other side: the partners of the kept
+/// text in `ranges` (one side's walk output) that `shown` (its filtered ranges) paints `Move`,
+/// less what `other_shown` paints already, trimmed of whitespace, row by row.
+fn moves_carried_across(
+    ranges: &[RangeMatch],
+    shown: &[RangeMatch],
+    text: &SourceText,
+    other_shown: &[RangeMatch],
+    other_text: &SourceText,
+) -> Vec<RangeMatch> {
+    let offset = |source: &SourceText, row: usize, column: usize| {
+        source
+            .byte_index(
+                crate::diff::text_range::SourceRow::from_raw(row),
+                crate::diff::text_range::SourceColumn::from_raw(column),
+            )
+            .map(|offset| offset.get())
+    };
+    // Sorted `(start, end)` byte spans.
+    let spans = |ranges: &[RangeMatch], source: &SourceText, keep: fn(&TextOperation) -> bool| {
+        let mut spans: Vec<(usize, usize)> = ranges
+            .iter()
+            .filter(|range| keep(&range.operation))
+            .filter_map(|range| {
+                let r = &range.source;
+                Some((
+                    offset(source, r.start_row, r.start_column)?,
+                    offset(source, r.end_row, r.end_column)?,
+                ))
+            })
+            .filter(|(start, end)| start < end)
+            .collect();
+        spans.sort_unstable();
+        spans
+    };
+    // Those of `spans` overlapping `[start, end)`. Painted ranges hardly overlap one another, so
+    // the ends run in order with the starts.
+    let overlapping = |spans: &[(usize, usize)], start: usize, end: usize| {
+        let first = spans.partition_point(|&(_, span_end)| span_end <= start);
+        spans[first..]
+            .iter()
+            .take_while(move |&&(span_start, _)| span_start < end)
+            .copied()
+            .collect::<Vec<_>>()
+    };
+    let moves = spans(shown, text, |operation| *operation == TextOperation::Move);
+    let other_painted = spans(other_shown, other_text, |operation| {
+        *operation != TextOperation::Identical
+    });
+    let (source, other_source) = (text.text(), other_text.text());
+    let mut added = Vec::new();
+    // A move no walk range covers ([`moves_between_painted`]'s kept text a narrowed update left
+    // out) has the destination of its neighbour before it: its partner is the same text on that
+    // row, from that column on (`pages` of `book["pages"]` -> `book.pages`).
+    let walked = spans(ranges, text, |_| true);
+    for range in shown
+        .iter()
+        .filter(|range| range.operation == TextOperation::Move)
+    {
+        let (r, d) = (&range.source, &range.destination);
+        let (Some(start), Some(end)) = (
+            offset(text, r.start_row, r.start_column),
+            offset(text, r.end_row, r.end_column),
+        ) else {
+            continue;
+        };
+        if start >= end || r.start_row != r.end_row || !overlapping(&walked, start, end).is_empty()
+        {
+            continue;
+        }
+        let (Some(piece), Some(row)) = (source.get(start..end), other_text.row(d.start_row)) else {
+            continue;
+        };
+        if !piece.bytes().any(|byte| byte.is_ascii_alphanumeric()) {
+            continue;
+        }
+        let Some(found) = row
+            .get(d.start_column..)
+            .and_then(|tail| tail.find(piece))
+            .map(|at| d.start_column + at)
+        else {
+            continue;
+        };
+        let Some(other_start) = offset(other_text, d.start_row, found) else {
+            continue;
+        };
+        if overlapping(&other_painted, other_start, other_start + piece.len()).is_empty() {
+            added.push(RangeMatch {
+                source: TextRange::new(d.start_row, found, d.start_row, found + piece.len()),
+                destination: r.clone(),
+                operation: TextOperation::Move,
+            });
+        }
+    }
+    for kept in ranges
+        .iter()
+        .filter(|range| range.operation == TextOperation::Identical)
+    {
+        let (k, d) = (&kept.source, &kept.destination);
+        let (Some(start), Some(end), Some(other_start)) = (
+            offset(text, k.start_row, k.start_column),
+            offset(text, k.end_row, k.end_column),
+            offset(other_text, d.start_row, d.start_column),
+        ) else {
+            continue;
+        };
+        if start >= end
+            || other_source.get(other_start..other_start + (end - start)) != source.get(start..end)
+        {
+            continue;
+        }
+        for (move_start, move_end) in overlapping(&moves, start, end) {
+            let (from, to) = (
+                other_start + move_start.max(start) - start,
+                other_start + move_end.min(end) - start,
+            );
+            // The stretches of `[from, to)` nothing paints yet.
+            let mut cursor = from;
+            let mut gaps = Vec::new();
+            for (painted_start, painted_end) in overlapping(&other_painted, from, to) {
+                if painted_start > cursor {
+                    gaps.push((cursor, painted_start));
+                }
+                cursor = cursor.max(painted_end);
+            }
+            if cursor < to {
+                gaps.push((cursor, to));
+            }
+            for (gap_start, gap_end) in gaps {
+                // Row by row, each trimmed of its blanks.
+                let mut row_start = gap_start;
+                for piece in other_source[gap_start..gap_end].split('\n') {
+                    let piece_start = row_start;
+                    row_start += piece.len() + 1;
+                    let trimmed = piece.trim();
+                    if trimmed.is_empty() {
+                        continue;
+                    }
+                    let first = piece_start + (piece.len() - piece.trim_start().len());
+                    let (row, column) = other_text.position(first);
+                    added.push(RangeMatch {
+                        source: TextRange::new(row, column, row, column + trimmed.len()),
+                        destination: kept.source.clone(),
+                        operation: TextOperation::Move,
+                    });
+                }
+            }
+        }
+    }
+    added
 }

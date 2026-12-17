@@ -34,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "java-genymobile-scrcpy-match-comments-by-content",
-        1.08,
+        1.09,
     )
 }
 

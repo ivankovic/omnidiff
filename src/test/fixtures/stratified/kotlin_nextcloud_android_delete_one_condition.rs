@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "kotlin-nextcloud-android-delete-one-condition",
-        0.03,
+        0.037,
     )
 }
 

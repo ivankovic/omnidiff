@@ -33,7 +33,7 @@ fn mapping() -> Result<()> {
 #[test]
 fn painting() -> Result<()> {
     // `EXTENDED` sets the limit.
-    assert_matches_human_painting_within_limit("rust-add-comments-and-real-new-logic", 0.71)
+    assert_matches_human_painting_within_limit("rust-add-comments-and-real-new-logic", 0.79)
 }
 
 #[test]

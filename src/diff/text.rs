@@ -40,11 +40,11 @@ pub(crate) mod trailing_whitespace;
 pub use plain_text_diff::{
     LineDiffCore, WholeFileClass, class_list_diff, line_diff_core, line_match_count,
     plain_text_line_diff, plain_text_line_diff_with_options, plain_text_token_diff,
-    text_layer_diff, token_edit_count, whole_file_text_class,
+    text_layer_diff, text_layer_diff_with_options, token_edit_count, whole_file_text_class,
 };
 pub use render_options::{
     OPTION_INFO, OptionInfo, RangeMatch, RenderOptions, TextOperation, is_structural_only,
-    ranges_for_options,
+    ranges_for_options, ranges_for_options_pair,
 };
 pub use summary::{
     ChangeCounts, DiffSummary, change_counts, is_comment_only_diff, line_operations,
@@ -348,6 +348,13 @@ fn is_renamed_name(kind: &str, a: &str, b: &str) -> bool {
         || (!is_content_node(kind) && kind != "text" && operator(a) && operator(b))
 }
 
+/// [`is_renamed_name`], but a CSS keyword value is a value, not a name, unless words are painted
+/// whole: under `Minimal` `bold` -> `bolder` adds `er`, under `Extended` the word is replaced
+/// (`settings-example-css`).
+fn renamed_name(options: RenderOptions, kind: &str, a: &str, b: &str) -> bool {
+    (kind != "plain_value" || options.whole_word_updates) && is_renamed_name(kind, a, b)
+}
+
 /// Whether an affix split of `a` against `b` would cut through one of [`WHOLE_TOKENS`]: `<=` to
 /// `<` is a different comparison, not a kept `<`.
 fn splits_a_whole_token(a: &str, b: &str) -> bool {
@@ -361,6 +368,30 @@ fn splits_a_whole_token(a: &str, b: &str) -> bool {
 /// under [`RenderOptions::whole_identifier_updates`], for a renamed identifier; to whole parts
 /// under [`RenderOptions::whole_word_updates`] for content and numbers; to the differing
 /// characters otherwise.
+/// The kind [`narrowing`] reads for a YAML mapping's key ([`is_mapping_key`]), which the grammar
+/// gives the kind of any scalar.
+const MAPPING_KEY: &str = "mapping_key";
+
+/// Whether `node` is the scalar a YAML mapping pair's key holds: `node` in `node: [16, 18, 20]`,
+/// one name like a CSS property's (`node` -> `node-version`, `settings-example-yaml`).
+fn is_mapping_key(node: Node) -> bool {
+    let mut current = node;
+    while let Some(parent) = current.parent() {
+        match parent.kind() {
+            "flow_node" | "plain_scalar" | "double_quote_scalar" | "single_quote_scalar" => {
+                current = parent;
+            }
+            "block_mapping_pair" | "flow_pair" => {
+                return parent
+                    .child_by_field_name("key")
+                    .is_some_and(|key| key.id() == current.id());
+            }
+            _ => return false,
+        }
+    }
+    false
+}
+
 fn narrowing(
     options: RenderOptions,
     kind: &str,
@@ -370,7 +401,13 @@ fn narrowing(
     if options.whole_pair_updates
         || splits_a_whole_token(source_text, destination_text)
         || (options.whole_identifier_updates
-            && is_renamed_identifier(kind, source_text, destination_text))
+            && (is_renamed_identifier(kind, source_text, destination_text)
+                // A CSS property is one name, hyphens and all (`background` ->
+                // `background-image`, `settings-example-css`), but for a vendor prefix added or
+                // dropped (`-webkit-transform` -> `transform`,
+                // `css-wordpress-wordpress-remove-webkit-prefix`).
+                || ((kind == "property_name" || kind == MAPPING_KEY)
+                    && source_text.starts_with('-') == destination_text.starts_with('-'))))
     {
         Narrowing::Whole
     } else if options.whole_word_updates
@@ -383,7 +420,9 @@ fn narrowing(
     {
         Narrowing::Parts
     } else {
-        Narrowing::Characters
+        Narrowing::Characters {
+            digits_whole: options.whole_word_updates,
+        }
     }
 }
 
@@ -516,11 +555,185 @@ fn word_aligned_rename_affixes(
     }
 }
 
+/// The common prefix and suffix of a text whose one replaced stretch sits inside words, widened to
+/// those words when they share only letters ([`word_aligned_rename_affixes`]): `square units` ->
+/// `square metres` replaces the word `units` whole rather than keeping its `s`, as every
+/// settings example's painting marks it. A stretch on word edges, or words sharing a stem or a
+/// word part, keeps its narrow reading.
+/// The run of digits holding a changed middle of digits, widened whole when the two sides' runs
+/// differ in length: `1.25rem` -> `1.5rem` replaces `25` with `5` rather than deleting the `2`,
+/// and `0.15` -> `0.2` replaces `15` (`settings-example-css`). Runs of one length keep their
+/// shared digits (`100` -> `120` replaces the `0`, `settings-example-sql`), and zeros added or
+/// removed alone stay inserted or deleted (`0.01` -> `0.1`, `"\\0"` -> `"\\000"`). `None` when
+/// the middle is not all digits, or the runs are one length.
+///
+/// With `digits_whole` ([`RenderOptions::whole_word_updates`]) runs of one length are widened too:
+/// `'2024-01-01'` -> `'2025-01-01'` replaces the year (`settings-example-sql`, `Extended`), while
+/// `Minimal` paintings keep the shared digits, a copyright year's `202` among them.
+fn resized_number(
+    x: &[u8],
+    y: &[u8],
+    prefix_len: usize,
+    suffix_len: usize,
+    digits_whole: bool,
+) -> Option<(usize, usize)> {
+    if prefix_len + suffix_len > x.len().min(y.len()) {
+        return None;
+    }
+    let (x_middle, y_middle) = (
+        &x[prefix_len..x.len() - suffix_len],
+        &y[prefix_len..y.len() - suffix_len],
+    );
+    if x_middle.is_empty() && y_middle.is_empty()
+        || !x_middle.iter().chain(y_middle).all(u8::is_ascii_digit)
+        || x_middle.iter().chain(y_middle).all(|&digit| digit == b'0')
+    {
+        return None;
+    }
+    let mut start = prefix_len;
+    while start > 0 && x[start - 1].is_ascii_digit() {
+        start -= 1;
+    }
+    let mut tail = suffix_len;
+    while tail > 0 && x[x.len() - tail].is_ascii_digit() {
+        tail -= 1;
+    }
+    let (x_run, y_run) = (x.len() - start - tail, y.len() - start - tail);
+    (x_run > 0 && y_run > 0 && (x_run != y_run || digits_whole)).then_some((start, tail))
+}
+
+pub(super) fn whole_replaced_words(
+    a: &str,
+    b: &str,
+    prefix_len: usize,
+    suffix_len: usize,
+    digits_whole: bool,
+) -> (usize, usize) {
+    let (x, y) = (a.as_bytes(), b.as_bytes());
+    if let Some(widened) = resized_number(x, y, prefix_len, suffix_len, digits_whole) {
+        return widened;
+    }
+    if prefix_len + suffix_len >= x.len().min(y.len()) {
+        return (prefix_len, suffix_len);
+    }
+    let word = |byte: u8| byte.is_ascii_alphabetic();
+    // Under `Extended` a kept end inside a word on either side goes with the word: `today` ->
+    // `all day` replaces `today` whole (`settings-example-vue`; 2026-12-17: nothing else changed).
+    let either = digits_whole;
+    // A digit beside the kept end is no word boundary: a hash's letters stay kept.
+    let joins = |a: u8, b: u8| {
+        if either {
+            (word(a) || word(b)) && !a.is_ascii_digit() && !b.is_ascii_digit()
+        } else {
+            word(a) && word(b)
+        }
+    };
+    let mut start = prefix_len;
+    while start > 0 && word(x[start - 1]) && joins(x[start], y[start]) {
+        start -= 1;
+    }
+    let mut tail = suffix_len;
+    while tail > 0 && word(x[x.len() - tail]) && joins(x[x.len() - tail - 1], y[y.len() - tail - 1])
+    {
+        tail -= 1;
+    }
+    // Words sharing two letters at an end, or half their letters, are one word respelled
+    // (`bottons` -> `buttons`, `js` -> `ts`), whose letters stay kept under `Minimal`.
+    let (shared_head, shared_tail) = (prefix_len - start, suffix_len - tail);
+    let shortest = (x.len() - start - tail).min(y.len() - start - tail);
+    // Not under `Extended` (`digits_whole`), whose paintings take a word replaced by one sharing
+    // letters whole: `Saturday` -> `Sunday` (`settings-example-html`; 2026-12-17: nothing else
+    // changed). Under `Minimal` only a respelling of at most one letter on one side (`o` -> `u`,
+    // `j` -> `t`): `Saturday` -> `Sunday` is another word there too (`settings-example-html`,
+    // `-vue`). 2026-12-17: 3 settings examples better (-20 bytes); `yaml-ansible-ansible-rename-
+    // string-scalar`, painted before, keeps `fixes` -> `features`' `f` and `es` (+4), and a Swift
+    // fixture's mangled names lose 18.
+    let middle = (x.len() - prefix_len - suffix_len).min(y.len() - prefix_len - suffix_len);
+    let respelled = !digits_whole
+        && middle <= 1
+        && (shared_head >= 2 || shared_tail >= 2 || (shared_head + shared_tail) * 2 >= shortest);
+    if (start == prefix_len && tail == suffix_len) || respelled {
+        return (prefix_len, suffix_len);
+    }
+    let (inner_prefix, inner_suffix) = word_aligned_rename_affixes(
+        &a[start..a.len() - tail],
+        &b[start..b.len() - tail],
+        prefix_len - start,
+        suffix_len - tail,
+    );
+    (start + inner_prefix, tail + inner_suffix)
+}
+
+/// [`segmented_update_ranges`]' stretches with each replaced one widened over the letters of
+/// the kept text either side of it that belong to its words, when [`whole_replaced_words`] says
+/// the words are replaced whole.
+fn segments_on_whole_words(
+    mut segments: Vec<(std::ops::Range<usize>, std::ops::Range<usize>, bool)>,
+    before: &str,
+    after: &str,
+    // Under `Extended` a format directive's `%` belongs to its word: `%d` -> `%ld` is replaced
+    // whole (`settings-example-c`).
+    whole: bool,
+) -> Vec<(std::ops::Range<usize>, std::ops::Range<usize>, bool)> {
+    let word = |byte: &u8| byte.is_ascii_alphabetic() || (whole && *byte == b'%');
+    for i in 0..segments.len() {
+        let (b, a, kept) = segments[i].clone();
+        if kept || b.is_empty() || a.is_empty() {
+            continue;
+        }
+        let left = match i.checked_sub(1).map(|j| &segments[j]) {
+            Some((kb, _, true)) => before.as_bytes()[kb.clone()]
+                .iter()
+                .rev()
+                .take_while(|byte| word(byte))
+                .count(),
+            _ => 0,
+        };
+        let right = match segments.get(i + 1) {
+            Some((kb, _, true)) => before.as_bytes()[kb.clone()]
+                .iter()
+                .take_while(|byte| word(byte))
+                .count(),
+            _ => 0,
+        };
+        if left == 0 && right == 0 {
+            continue;
+        }
+        let (keep_left, keep_right) = whole_replaced_words(
+            &before[b.start - left..b.end + right],
+            &after[a.start - left..a.end + right],
+            left,
+            right,
+            whole,
+        );
+        let (mut grow_left, grow_right) = (left - keep_left, right - keep_right);
+        if whole && grow_left == 0 && left > 0 && before.as_bytes()[b.start - 1] == b'%' {
+            grow_left = 1;
+        }
+        if grow_left > 0 {
+            let previous = &mut segments[i - 1];
+            previous.0.end -= grow_left;
+            previous.1.end -= grow_left;
+        }
+        if grow_right > 0 {
+            let next = &mut segments[i + 1];
+            next.0.start += grow_right;
+            next.1.start += grow_right;
+        }
+        segments[i].0 = b.start - grow_left..b.end + grow_right;
+        segments[i].1 = a.start - grow_left..a.end + grow_right;
+    }
+    segments.retain(|(b, a, kept)| !(*kept && b.is_empty() && a.is_empty()));
+    segments
+}
+
 /// How [`intra_node_update_ranges`] narrows a changed text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Narrowing {
-    /// To the characters that differ.
-    Characters,
+    /// To the characters that differ; with `digits_whole`
+    /// ([`RenderOptions::whole_word_updates`]), a changed run of digits whole
+    /// ([`resized_number`]).
+    Characters { digits_whole: bool },
     /// To the whole parts (words and numbers) the differing characters sit in, see
     /// [`widened_to_whole_parts`].
     Parts,
@@ -618,6 +831,17 @@ fn segmented_update_ranges(
         destination: span(destination, d),
         operation: TextOperation::Identical,
     };
+    let (before_text, after_text) = if source_is_before {
+        (source.text, destination.text)
+    } else {
+        (destination.text, source.text)
+    };
+    // 2026-12-17: settings-example-c Extended 22 -> 19, nothing else changed.
+    let whole = matches!(
+        narrowing,
+        Narrowing::Characters { digits_whole: true } | Narrowing::Parts
+    );
+    let segments = segments_on_whole_words(segments, before_text, after_text, whole);
     let mut result = Vec::new();
     for (before_range, after_range, kept) in segments {
         let (s, d) = if source_is_before {
@@ -638,6 +862,17 @@ fn segmented_update_ranges(
                 Narrowing::Parts => widened_to_whole_parts(old, new, prefix, suffix),
                 _ => word_aligned_rename_affixes(old, new, prefix, suffix),
             };
+            let letter_at = |text: &str, at: usize| {
+                text.as_bytes().get(at).is_some_and(u8::is_ascii_alphabetic)
+            };
+            if whole
+                && prefix > 0
+                && old.as_bytes()[prefix - 1] == b'%'
+                && letter_at(old, prefix)
+                && letter_at(new, prefix)
+            {
+                prefix -= 1;
+            }
         }
         if prefix > 0 {
             result.push(identical(
@@ -723,9 +958,17 @@ fn intra_node_update_ranges(
         (prefix_len, suffix_len) =
             widened_to_whole_parts(source.text, destination.text, prefix_len, suffix_len);
     }
-    if narrowing == Narrowing::Characters && renamed_name {
+    if matches!(narrowing, Narrowing::Characters { .. }) && renamed_name {
         (prefix_len, suffix_len) =
             word_aligned_rename_affixes(source.text, destination.text, prefix_len, suffix_len);
+    } else if let Narrowing::Characters { digits_whole } = narrowing {
+        (prefix_len, suffix_len) = whole_replaced_words(
+            source.text,
+            destination.text,
+            prefix_len,
+            suffix_len,
+            digits_whole,
+        );
     }
     // A middle only one side has is an insertion or a deletion, which leads with its blank.
     let longer = if source.text.len() >= destination.text.len() {
@@ -1013,6 +1256,17 @@ struct RangeWalk<'a> {
     /// Every node [`RangeWalk::identical_or_move`] painted `Move`, so a closing bracket can follow
     /// its opening one.
     moved: rustc_hash::FxHashSet<usize>,
+    /// Whether the `Move` [`RangeWalk::identical_or_move`] built last is of a node whose parents
+    /// are unpaired on both sides, and whether the range [`RangeWalk::push`] holds ends in one.
+    next_move_dissolved: bool,
+    current_move_dissolved: bool,
+    /// Changed single-row constructs that swapped places with a neighbour
+    /// ([`RangeWalk::crossed_as_a_row`]): their kept pieces paint `Move` with them. 2026-12-16:
+    /// 10 fixtures better, 2 worse (-340/+214 bytes), `settings-example-css` 66 -> 33 under
+    /// `Minimal`.
+    rows_crossed: rustc_hash::FxHashSet<usize>,
+    /// Each of those constructs' extent on this side and the other, on their rows.
+    crossed_extents: Vec<(TextRange, TextRange)>,
     /// The last row pair [`RangeWalk::row_pair`] built, which the next node usually shares.
     row_pair: Option<std::rc::Rc<RowPair>>,
 }
@@ -1066,6 +1320,10 @@ fn walk_ranges(
         current_range: RangeMatch::zero(),
         embedded,
         moved: rustc_hash::FxHashSet::default(),
+        next_move_dissolved: false,
+        current_move_dissolved: false,
+        rows_crossed: rustc_hash::FxHashSet::default(),
+        crossed_extents: Vec::new(),
         row_pair: None,
     };
 
@@ -1209,6 +1467,9 @@ impl<'a> RangeWalk<'a> {
             let finished = std::mem::replace(&mut self.current_range, RangeMatch::zero());
             self.ranges.push(finished);
         }
+        if !self.crossed_extents.is_empty() {
+            self.fill_crossed_rows();
+        }
     }
 
     /// Paints one node, and says what the traversal visits next.
@@ -1228,6 +1489,14 @@ impl<'a> RangeWalk<'a> {
             self.source.contents.as_bytes(),
             self.destination.contents.as_bytes(),
         );
+        if !matches!(
+            change,
+            NodeChange::Identical(_) | NodeChange::PrunedSubtree(_) | NodeChange::Leaf(_)
+        ) && let Some(extents) = self.crossed_as_a_row(node, mapped_id)
+        {
+            self.rows_crossed.insert(node.id());
+            self.crossed_extents.push(extents);
+        }
         let (new_ranges, descend) = match change {
             NodeChange::Identical(Some(destination_node)) if self.in_group(node) => {
                 (vec![self.group_member_move(node, destination_node)], false)
@@ -1259,6 +1528,19 @@ impl<'a> RangeWalk<'a> {
                 }
             }
             NodeChange::Descend => (Vec::new(), true),
+        };
+        let new_ranges = if self.rows_crossed.contains(&node.id()) || self.in_a_crossed_row(node) {
+            new_ranges
+                .into_iter()
+                .map(|mut range| {
+                    if range.operation == TextOperation::Identical {
+                        range.operation = TextOperation::Move;
+                    }
+                    range
+                })
+                .collect()
+        } else {
+            new_ranges
         };
         self.push(new_ranges);
         if descend {
@@ -1348,7 +1630,7 @@ impl<'a> RangeWalk<'a> {
                 columns: &self.destination_columns,
             },
             self.source_is_before,
-            is_renamed_name(kind, source_text, destination_text),
+            renamed_name(self.options, kind, source_text, destination_text),
             narrowing(self.options, kind, source_text, destination_text),
         )
     }
@@ -1407,13 +1689,48 @@ impl<'a> RangeWalk<'a> {
             return;
         }
         for new_range in new_ranges {
-            if new_range.extends(
-                &self.current_range,
-                &self.source_text,
-                &self.destination_text,
-            ) {
+            // Two updates a blank apart are two words renamed (`int largest` -> `long biggest`),
+            // which the `Minimal` paintings mark apart, the blank left alone.
+            // Under every preset when a line break parts them (`local total` and `total=` on
+            // the next row).
+            let words_apart = new_range.operation == TextOperation::Update
+                && self.current_range.operation == TextOperation::Update
+                && !new_range.source.extends(&self.current_range.source)
+                && (!self.options.interior_whitespace || {
+                    // A range ending its row ends at the next row's column 0.
+                    let current = &self.current_range.source;
+                    let last_row = if current.end_column == 0 && current.end_row > current.start_row
+                    {
+                        current.end_row - 1
+                    } else {
+                        current.end_row
+                    };
+                    new_range.source.start_row != last_row
+                });
+            let dissolved = std::mem::take(&mut self.next_move_dissolved)
+                && new_range.operation == TextOperation::Move;
+            // Two moved pieces of a construct gone on both sides (a dictionary entry become an
+            // argument) a blank apart are two moves under `Minimal`, the blank left alone
+            // (`settings-example-swift`). 2026-12-17: 4 fixtures better, none worse.
+            let moves_apart = !self.options.interior_whitespace
+                && dissolved
+                && self.current_move_dissolved
+                && new_range.operation == TextOperation::Move
+                && self.current_range.operation == TextOperation::Move
+                && !new_range.source.extends(&self.current_range.source)
+                && new_range.source.start_row == self.current_range.source.end_row;
+            if !words_apart
+                && !moves_apart
+                && new_range.extends(
+                    &self.current_range,
+                    &self.source_text,
+                    &self.destination_text,
+                )
+            {
                 self.current_range.extend_into(&new_range);
+                self.current_move_dissolved = dissolved;
             } else {
+                self.current_move_dissolved = dissolved;
                 if !self.current_range.is_zero() {
                     let finished = std::mem::replace(&mut self.current_range, RangeMatch::zero());
                     self.ranges.push(finished);
@@ -1458,14 +1775,21 @@ impl<'a> RangeWalk<'a> {
 
         // A column change means a relocation (e.g. reindented into a new block); a row-only shift
         // is an unrelated edit above. A multi-row node landing before the anchor crossed earlier
-        // content: a sibling reorder, which otherwise paints nothing at all. Sub-line tokens are
-        // exempt because imperfect matching can pair a `}` with an earlier twin.
-        let crossed_backwards = s.end_row > s.start_row
+        // content: a sibling reorder, which otherwise paints nothing at all. So did a named node
+        // that opens its row on both sides and lands rows above the anchor: two declarations
+        // swapped (`font-size` and `font-weight`, `settings-example-css`; 2026-12-16: 9 fixtures
+        // better, 7 worse, -623/+271 bytes). Other sub-line tokens are exempt because imperfect
+        // matching can pair a `}` with an earlier twin.
+        let crossed_backwards = (s.end_row > s.start_row
             && (d.start_row, d.start_column)
                 < (
                     self.last_non_move_range.start_row,
                     self.last_non_move_range.start_column,
-                );
+                ))
+            || (node.is_named()
+                && d.start_row < self.last_non_move_range.start_row
+                && starts_its_row(&self.source_text, &s)
+                && starts_its_row(&self.destination_text, &d));
         // A multi-row node still on its own starting row was pushed right by an edit earlier on
         // that row; only its first row moved (`cpp-add-const-correctness`). Single-row nodes, and
         // multi-row nodes that also changed rows (a block moved into a new `if`), still count.
@@ -1493,7 +1817,13 @@ impl<'a> RangeWalk<'a> {
                 && self.parents_paired(node, destination_node)
                 && later_rows_read_the_same(&self.source_text, &self.destination_text, &s, &d)
                 && node_first_row_tail_untouched(&self.row_pair(s.start_row, d.start_row), &s, &d));
+        // Under [`RenderOptions::paint_resized_moves`] a node ending its row by its newline is no
+        // multi-row node: `age` in `"age", age` joined onto `return person_new(name, age);`, both
+        // rows index 7, moved on both sides (`settings-example-c`; 2026-12-16: 34 fixtures better,
+        // 18 worse, -241/+144 bytes, 22 settings examples better). Without it the looser reading
+        // stays, which the `Minimal` paintings share, and the move shows on one side at most.
         let shifted_within_its_own_line = s.end_row > s.start_row
+            && (!self.options.paint_resized_moves || s_on_its_row.is_none())
             && (s.start_row == d.start_row || displaced_beside_an_edit_on_its_first_row);
         // Likewise a single-row node slid sideways by an edit beside it on its row (`int x` in
         // `process(int x)` -> `process(const int x)`). A node inside the rewritten part of the row
@@ -1515,12 +1845,33 @@ impl<'a> RangeWalk<'a> {
                 || rows_share_a_head(
                     self.source_text.row(s.start_row).unwrap_or_default(),
                     self.destination_text.row(d.start_row).unwrap_or_default(),
-                ))
+                )
+                || ((d.start_row, d.start_column)
+                    >= (
+                        self.last_non_move_range.start_row,
+                        self.last_non_move_range.start_column,
+                    )
+                    && self.parents_paired(node, destination_node)
+                    && self.rows_begin_with_partners(s.start_row, d.start_row)
+                    && {
+                        let indentation = |row: &str| row.len() - row.trim_start().len();
+                        indentation(self.source_text.row(s.start_row).unwrap_or_default())
+                            == indentation(
+                                self.destination_text.row(d.start_row).unwrap_or_default(),
+                            )
+                    }))
             && node_untouched_on_its_row(
                 &self.row_pair(s.start_row, d.start_row),
                 s_on_its_row.as_ref().unwrap_or(&s),
                 d_on_its_row.as_ref().unwrap_or(&d),
                 !self.options.paint_displaced_moves,
+                !self
+                    .source
+                    .metadata
+                    .language
+                    .is_some_and(crate::code::language::indentation_is_syntax),
+                self.source_is_before,
+                self.parents_paired(node, destination_node),
             );
         // Under `MINIMAL`, a single-row node structurally in place is not a `Move`, whatever slid
         // it: still a child of its partner's parent, in sequence after the anchor, not wrapped
@@ -1535,11 +1886,6 @@ impl<'a> RangeWalk<'a> {
         // and 163 worse. Under `MINIMAL`, 2026-12-13: 96 better, 13 worse, 37 more fixtures
         // painted exactly; the worse are a rewritten `if` condition and calls restructured
         // around a kept fragment, which their paintings mark moved.
-        let starts_its_row = |text: &SourceText, range: &TextRange| {
-            text.row(range.start_row)
-                .and_then(|row| row.get(..range.start_column))
-                .is_some_and(|head| head.trim().is_empty())
-        };
         // The row and anchor tests first: they read text, and the structural ones walk the tree.
         let in_place_in_its_construct = !self.options.paint_displaced_moves
             && s_on_its_row.is_some()
@@ -1560,8 +1906,13 @@ impl<'a> RangeWalk<'a> {
                 self.destination_text.row(d.start_row).unwrap_or_default(),
             )
             && (self.parents_paired(node, destination_node)
+                // 2026-12-17: 8 fixtures better, 2 worse, -335/+19 bytes.
+                || self.wrapped_in_place(node, destination_node)
+                // 2026-12-17: 2 settings examples better, nothing worse on omnidiff's mapping.
+                || self.in_a_replaced_construct(node, destination_node)
                 || self.wrapper_replaced(node, destination_node)
-                || self.bracketed_in_place(node, destination_node))
+                || self.bracketed_in_place(node, destination_node)
+                || self.anchors_paired(node, destination_node))
             && !self.wrapped_anew(node, destination_node)
             && match (
                 starts_its_row(&self.source_text, &s),
@@ -1580,6 +1931,8 @@ impl<'a> RangeWalk<'a> {
         let column_shift_is_meaningful = s.start_column != d.start_column
             && !shifted_within_its_own_line
             && !in_place_in_its_construct
+            // 2026-12-17: settings-example-sql better, nothing else changed.
+            && !self.terminates_its_statement(node, destination_node)
             && (!shifted_by_an_edit_beside_it
                 || (self.options.paint_displaced_moves && self.opening_bracket_moved(node)));
         // These reasons are verified pure reindents (see their solvers). Trusted by reason only:
@@ -1592,14 +1945,17 @@ impl<'a> RangeWalk<'a> {
         // Ungated: a byte-identical body shifted only by a new heritage clause is never a `Move`
         // under either preset (`typescript-refactor-interface`).
         let known_pure_relocation = reason == ASTMappingReason::HeritageClauseGrowth;
-        let operation = if (!column_shift_is_meaningful && !crossed_backwards)
-            || known_pure_reindent
-            || known_pure_relocation
+        let operation = if !self.in_a_crossed_row(node)
+            && ((!column_shift_is_meaningful && !crossed_backwards)
+                || known_pure_reindent
+                || known_pure_relocation)
         {
             self.last_non_move_range = d.clone();
             TextOperation::Identical
         } else {
             self.moved.insert(node.id());
+            self.next_move_dissolved = self.parent_unpaired(WalkSide::Source, node)
+                && self.parent_unpaired(WalkSide::Destination, destination_node);
             TextOperation::Move
         };
         RangeMatch {
@@ -1607,6 +1963,15 @@ impl<'a> RangeWalk<'a> {
             destination: d,
             operation,
         }
+    }
+
+    /// Whether `node`'s parent on `side` has no partner.
+    fn parent_unpaired(&self, side: WalkSide, node: Node<'a>) -> bool {
+        self.parent(side, node).is_some_and(|parent| {
+            self.diff
+                .mapping_for_node(&parent.id())
+                .is_none_or(|(mapped_id, _)| mapped_id == 0)
+        })
     }
 
     /// Whether `node`'s parent is mapped to `destination_node`'s parent: the node stayed in the
@@ -1621,6 +1986,81 @@ impl<'a> RangeWalk<'a> {
         self.diff
             .mapping_for_node(&parent.id())
             .is_some_and(|(mapped_id, _)| mapped_id == destination_parent.id())
+    }
+
+    /// Whether the first token of source row `source_row` and that of destination row
+    /// `destination_row` are paired with each other: the rows open on the same construct, renamed
+    /// or not (`int first` -> `long front`), rather than one gaining a word in front of it (`func
+    /// f` -> `public func f`, `swift-swiftlang-swift-insert-only`; `function` -> `async function`,
+    /// `typescript-async-await`), which the paintings mark the rest of the row moved for.
+    fn rows_begin_with_partners(&self, source_row: usize, destination_row: usize) -> bool {
+        fn first_leaf<'t>(code: &'t Code, text: &SourceText, row: usize) -> Option<Node<'t>> {
+            let line = text.row(row)?;
+            let column = line.len() - line.trim_start().len();
+            let point = Point { row, column };
+            code.ast
+                .as_ref()?
+                .root_node()
+                .descendant_for_point_range(point, point)
+        }
+        let (Some(source), Some(destination)) = (
+            first_leaf(self.source, &self.source_text, source_row),
+            first_leaf(self.destination, &self.destination_text, destination_row),
+        ) else {
+            return false;
+        };
+        self.diff
+            .mapping_for_node(&source.id())
+            .is_some_and(|(mapped_id, _)| mapped_id == destination.id())
+    }
+
+    /// Whether the nearest paired ancestors of `node` and of `destination_node`, every node
+    /// between them and it unpaired, are paired with each other: the construct around the node
+    /// was rewritten, but the node stayed in the one that holds it (`size.first` -> `size[0]` in
+    /// `Rectangle(..)`'s arguments, `"name" to name` -> `Person(name, age)`).
+    fn anchors_paired(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        let paired = |id: usize| {
+            self.diff
+                .mapping_for_node(&id)
+                .is_some_and(|(mapped_id, _)| mapped_id != 0)
+        };
+        // The anchor, and how many calls and statements the unpaired nodes below it hold.
+        let anchor = |side: WalkSide, start: Node<'a>| {
+            let mut current = self.parent(side, start)?;
+            let (mut calls, mut statements) = (0, 0);
+            while !paired(current.id()) {
+                let kind = current.kind();
+                calls += usize::from(kind.contains("call") || kind.contains("invocation"));
+                // A new group gathering several values counts as a call: its values moved into
+                // it (`int width = 3, height = 4` -> `int size[] = {3, 4}`, `settings-example-c`;
+                // 2026-12-17: nothing else changed).
+                calls += usize::from(
+                    current.named_child_count() > 1
+                        && current.start_position().row == current.end_position().row
+                        && current
+                            .child(0)
+                            .is_some_and(|open| matches!(open.kind(), "(" | "[" | "{"))
+                        && !kind.contains("argument")
+                        && !kind.contains("parameter"),
+                );
+                statements += usize::from(kind.contains("statement") || kind.contains("block"));
+                current = self.parent(side, current)?;
+            }
+            Some((current.id(), calls, statements))
+        };
+        // A value wrapped into a call or out of one (`numbers[0]` -> `max(numbers)`,
+        // `python-refactoring`), or lifted out of a statement (`return n * 2` -> `n => n * 2`,
+        // `javascript-refactor-arrow-func`), moved: the paintings mark it so.
+        anchor(WalkSide::Source, node)
+            .zip(anchor(WalkSide::Destination, destination_node))
+            .is_some_and(|((a, a_calls, a_statements), (b, b_calls, b_statements))| {
+                a_calls == b_calls
+                    && a_statements == b_statements
+                    && self
+                        .diff
+                        .mapping_for_node(&a)
+                        .is_some_and(|(mapped_id, _)| mapped_id == b)
+            })
     }
 
     /// Whether one of `node` and `destination_node` gained or lost a bracket group of its own
@@ -1727,12 +2167,171 @@ impl<'a> RangeWalk<'a> {
                 })
     }
 
+    /// Whether `node` is a terminator (`;`) ending its row on both sides behind the statement it
+    /// ended before: whatever reshaped the statement, its end stayed its end. `GROUP BY c.name;`
+    /// -> `SELECT * FROM recent;` keeps the `;` of `CREATE VIEW` (`settings-example-sql`).
+    fn terminates_its_statement(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        // Only a terminator standing beside its statement at the top of the file: one inside its
+        // statement (`return pack(..);` in C) moves with what the statement became.
+        if node.kind() != ";"
+            || node
+                .parent()
+                .is_some_and(|parent| parent.parent().is_some())
+        {
+            return false;
+        }
+        let ends_row = |text: &str, at: usize| {
+            text[at..]
+                .trim_start_matches([' ', '\t', '\r'])
+                .chars()
+                .next()
+                .is_none_or(|c| c == '\n')
+        };
+        if !ends_row(&self.source.contents, node.end_byte())
+            || !ends_row(&self.destination.contents, destination_node.end_byte())
+        {
+            return false;
+        }
+        let (Some(previous), Some(destination_previous)) =
+            (node.prev_sibling(), destination_node.prev_sibling())
+        else {
+            return false;
+        };
+        self.diff
+            .mapping_for_node(&previous.id())
+            .is_some_and(|(mapped_id, _)| mapped_id == destination_previous.id())
+    }
+
+    /// Whether `node` sits in a construct replaced by one of another kind where it stood: the
+    /// nearest paired ancestors on both sides, above one or more unpaired levels, are partners.
+    /// `size.get(0)` -> `size[0]` keeps `size` and `0` (`settings-example-java`), which the
+    /// `Minimal` paintings leave unmoved.
+    fn in_a_replaced_construct(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        let paired = |id: usize| {
+            self.diff
+                .mapping_for_node(&id)
+                .and_then(|(mapped_id, _)| (mapped_id != 0).then_some(mapped_id))
+        };
+        let levels = MAX_REPLACED_LEVELS;
+        // The nearest paired ancestor above at least one unpaired level.
+        let nearest_paired = |side: WalkSide, start: Node<'a>| {
+            let mut current = self.parent(side, start)?;
+            for level in 0..=levels {
+                if let Some(partner) = paired(current.id()) {
+                    return (level > 0).then_some((current, partner));
+                }
+                current = self.parent(side, current)?;
+            }
+            None
+        };
+        let (Some((source_ancestor, partner)), Some((destination_ancestor, _))) = (
+            nearest_paired(WalkSide::Source, node),
+            nearest_paired(WalkSide::Destination, destination_node),
+        ) else {
+            return false;
+        };
+        if partner != destination_ancestor.id() {
+            return false;
+        }
+        // Deeper than one level, a kept name must precede the node inside the replaced construct
+        // on both sides (`size` of `size.get(0)` -> `size[0]`); one wrapped behind new code moved
+        // (`numbers[0]` -> `max(numbers)`, `python-refactoring`).
+        let depth = |side: WalkSide, start: Node<'a>, ancestor: Node<'a>| {
+            let mut current = start;
+            let mut depth = 0;
+            while current.id() != ancestor.id() {
+                depth += 1;
+                let Some(parent) = self.parent(side, current) else {
+                    return (depth, false);
+                };
+                current = parent;
+            }
+            (depth, true)
+        };
+        let kept_before = |side: WalkSide, start: Node<'a>, ancestor: Node<'a>| {
+            let mut current = start;
+            while let Some(parent) = self.parent(side, current) {
+                // The paired ancestor's own children are outside the replaced construct.
+                if parent.id() == ancestor.id() {
+                    return false;
+                }
+                let mut sibling = current.prev_named_sibling();
+                while let Some(previous) = sibling {
+                    if paired(previous.id()).is_some() {
+                        return true;
+                    }
+                    sibling = previous.prev_named_sibling();
+                }
+                current = parent;
+            }
+            false
+        };
+        let shallow = depth(WalkSide::Source, node, source_ancestor).0 <= 2
+            && depth(
+                WalkSide::Destination,
+                destination_node,
+                destination_ancestor,
+            )
+            .0 <= 2;
+        shallow
+            || (kept_before(WalkSide::Source, node, source_ancestor)
+                && kept_before(
+                    WalkSide::Destination,
+                    destination_node,
+                    destination_ancestor,
+                ))
+    }
+
+    /// Whether `node` was wrapped where it stood into a new expression, or unwrapped out of one:
+    /// its parent is paired with an ancestor of its partner, every level between them new, or the
+    /// mirror image. `return { ... }` -> `return setmetatable({ ... }, Item)` leaves the table in
+    /// its `return` (`settings-example-lua`), which the `Minimal` paintings leave unmoved.
+    fn wrapped_in_place(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        let paired = |id: usize| {
+            self.diff
+                .mapping_for_node(&id)
+                .and_then(|(mapped_id, _)| (mapped_id != 0).then_some(mapped_id))
+        };
+        // `parent`'s partner, reached from `start` up through new levels only.
+        let reached = |parent: Option<Node<'a>>, side: WalkSide, start: Node<'a>| {
+            let Some(target) = parent.and_then(|p| paired(p.id())) else {
+                return false;
+            };
+            let mut current = self.parent(side, start);
+            for levels in 0..=MAX_WRAPPING_LEVELS {
+                let Some(ancestor) = current else {
+                    return false;
+                };
+                if ancestor.id() == target {
+                    return levels > 0;
+                }
+                if paired(ancestor.id()).is_some() {
+                    return false;
+                }
+                current = self.parent(side, ancestor);
+            }
+            false
+        };
+        reached(
+            self.parent(WalkSide::Source, node),
+            WalkSide::Destination,
+            destination_node,
+        ) || reached(
+            self.parent(WalkSide::Destination, destination_node),
+            WalkSide::Source,
+            node,
+        )
+    }
+
     /// Whether a sibling before `node` on its row is deleted or inserted: the row was rewritten
     /// in front of it (`function fetchData(` -> `async function fetchData()`,
     /// `typescript-async-await`), rather than joined to the rows before it (`{\n return x;\n}` ->
     /// `{ return x; }`).
     fn preceded_on_its_row_by_a_removed_sibling(&self, side: WalkSide, node: Node<'a>) -> bool {
         let row = node.start_position().row;
+        // A list item added in front, with its separator, is no rewrite of the row: `'active'`
+        // behind an added `'ada@example.com', ` (`settings-example-sql`).
+        let mut after_a_new_separator = false;
         for current in self.preceding_siblings(side, node) {
             if current.end_position().row < row {
                 return false;
@@ -1742,8 +2341,17 @@ impl<'a> RangeWalk<'a> {
                 .mapping_for_node(&current.id())
                 .is_some_and(|(mapped, _)| mapped != 0)
             {
+                if current.kind() == "," {
+                    after_a_new_separator = true;
+                    continue;
+                }
+                if after_a_new_separator && current.is_named() {
+                    after_a_new_separator = false;
+                    continue;
+                }
                 return true;
             }
+            after_a_new_separator = false;
         }
         false
     }
@@ -1785,6 +2393,206 @@ impl<'a> RangeWalk<'a> {
         false
     }
 
+    /// Whether the changed `node`, mapped to `mapped_id`, is one of two neighbouring constructs
+    /// that swapped places: a named construct opening its row on both sides, whose next or
+    /// previous named sibling is paired with its partner's sibling on the other hand
+    /// (`font-size: 1.25rem;` and `font-weight: bold;`, `settings-example-css`). The paintings
+    /// mark both whole rows moved, their edits aside, so both walks name both.
+    fn crossed_as_a_row(&self, node: Node<'a>, mapped_id: usize) -> Option<(TextRange, TextRange)> {
+        if !node.is_named() || node.start_position().row != node.end_position().row {
+            return None;
+        }
+        let destination_nodes = if self.source_is_before {
+            &self.node_cache.after
+        } else {
+            &self.node_cache.before
+        };
+        let destination_node = destination_nodes.get(&mapped_id).copied()?;
+        let s = TextRange::from_treesitter_range(node.range(), &self.source_columns);
+        let d =
+            TextRange::from_treesitter_range(destination_node.range(), &self.destination_columns);
+        if destination_node.start_position().row != destination_node.end_position().row
+            || !starts_its_row(&self.source_text, &s)
+            || !starts_its_row(&self.destination_text, &d)
+        {
+            return None;
+        }
+        let partner_of = |sibling: Option<Node<'a>>| {
+            let sibling = sibling?;
+            let (partner, _) = self.diff.mapping_for_node(&sibling.id())?;
+            Some(partner)
+        };
+        let id_of = |sibling: Option<Node<'a>>| sibling.map(|sibling| sibling.id());
+        let swapped = (partner_of(node.next_named_sibling()).is_some()
+            && partner_of(node.next_named_sibling())
+                == id_of(destination_node.prev_named_sibling()))
+            || (partner_of(node.prev_named_sibling()).is_some()
+                && partner_of(node.prev_named_sibling())
+                    == id_of(destination_node.next_named_sibling()));
+        let on_its_row = |range: TextRange, node: Node| {
+            TextRange::new(
+                range.start_row,
+                range.start_column,
+                range.start_row,
+                range.start_column + (node.end_byte() - node.start_byte()),
+            )
+        };
+        swapped.then(|| (on_its_row(s, node), on_its_row(d, destination_node)))
+    }
+
+    /// Paints every byte of each swapped construct ([`Self::crossed_as_a_row`]) that no edit
+    /// covers `Move`: the paintings mark the whole row moved, the text the walk leaves unpainted
+    /// between its pieces (`rem` in `1.25rem` -> `1.5rem`) included.
+    fn fill_crossed_rows(&mut self) {
+        // `Extended` paints the row's indentation with it, as it does a reindented block's.
+        if self.options.leading_whitespace {
+            for (source, destination) in &mut self.crossed_extents {
+                source.start_column = 0;
+                destination.start_column = 0;
+            }
+        }
+        let crossed_rows: rustc_hash::FxHashSet<usize> = self
+            .crossed_extents
+            .iter()
+            .map(|(source, _)| source.start_row)
+            .collect();
+        for (source, destination) in std::mem::take(&mut self.crossed_extents) {
+            let row = source.start_row;
+            let on_row = |range: &TextRange| {
+                let end = if range.end_row > row {
+                    usize::MAX
+                } else {
+                    range.end_column
+                };
+                (range.start_column, end)
+            };
+            let mut covered: Vec<(usize, usize)> = Vec::new();
+            let mut edits: Vec<usize> = Vec::new();
+            self.ranges.retain_mut(|range| {
+                if range.source.start_row != row || range.source.is_empty() {
+                    return true;
+                }
+                let (from, to) = on_row(&range.source);
+                if to <= source.start_column || from >= source.end_column {
+                    return true;
+                }
+                if range.operation == TextOperation::Identical {
+                    return false;
+                }
+                covered.push((from, to.min(source.end_column)));
+                if range.operation != TextOperation::Move {
+                    edits.push(from);
+                }
+                true
+            });
+            covered.sort_unstable();
+            let first_edit = covered
+                .iter()
+                .filter(|range_match| {
+                    !self.ranges.is_empty() && range_match.0 >= source.start_column
+                })
+                .map(|(from, _)| *from)
+                .next();
+            let mut at = source.start_column;
+            let mut gaps = Vec::new();
+            for (from, to) in covered
+                .iter()
+                .copied()
+                .chain([(source.end_column, source.end_column)])
+            {
+                if from > at {
+                    gaps.push((at, from));
+                }
+                at = at.max(to);
+            }
+            let line = self.source_text.row(row).unwrap_or_default().as_bytes();
+            for (from, to) in gaps {
+                // `Extended` gives the blank before an edit to the edit (` bold` -> ` bolder`).
+                if self.options.interior_whitespace
+                    && edits.contains(&to)
+                    && line
+                        .get(from..to)
+                        .is_some_and(|gap| gap.iter().all(u8::is_ascii_whitespace))
+                {
+                    continue;
+                }
+                // Before the first edit the two sides line up from the start, after it from the end.
+                let (destination_from, destination_to) = if first_edit.is_none_or(|edit| to <= edit)
+                {
+                    (
+                        destination.start_column + (from - source.start_column),
+                        destination.start_column + (to - source.start_column),
+                    )
+                } else {
+                    (
+                        destination
+                            .end_column
+                            .saturating_sub(source.end_column - from),
+                        destination
+                            .end_column
+                            .saturating_sub(source.end_column - to),
+                    )
+                };
+                self.ranges.push(RangeMatch {
+                    source: TextRange::new(row, from, row, to),
+                    destination: TextRange::new(
+                        destination.start_row,
+                        destination_from,
+                        destination.start_row,
+                        destination_to,
+                    ),
+                    operation: TextOperation::Move,
+                });
+            }
+        }
+        self.ranges.sort_by_key(|range| {
+            (
+                range.source.start_row,
+                range.source.start_column,
+                range.source.end_row,
+                range.source.end_column,
+            )
+        });
+        // One `Move` per run of touching pieces, so no piece reads as a lone `;` or space that
+        // the display filters drop.
+        let mut merged: Vec<RangeMatch> = Vec::with_capacity(self.ranges.len());
+        for range in std::mem::take(&mut self.ranges) {
+            if let Some(last) = merged.last_mut()
+                && last.operation == TextOperation::Move
+                && range.operation == TextOperation::Move
+                && crossed_rows.contains(&last.source.start_row)
+                && range.source.start_row == last.source.start_row
+                && (last.source.end_row, last.source.end_column)
+                    == (range.source.start_row, range.source.start_column)
+                && last.destination.end_row == range.destination.start_row
+            {
+                last.source.end_row = range.source.end_row;
+                last.source.end_column = range.source.end_column;
+                last.destination.end_row = range.destination.end_row;
+                last.destination.end_column = range.destination.end_column;
+                continue;
+            }
+            merged.push(range);
+        }
+        self.ranges = merged;
+    }
+
+    /// Whether an ancestor of `node` on its row crossed ([`Self::crossed_as_a_row`]).
+    fn in_a_crossed_row(&self, node: Node<'a>) -> bool {
+        let row = node.start_position().row;
+        let mut ancestor = self.parent(WalkSide::Source, node);
+        while let Some(current) = ancestor
+            && current.start_position().row == row
+            && current.end_position().row == row
+        {
+            if self.rows_crossed.contains(&current.id()) {
+                return true;
+            }
+            ancestor = self.parent(WalkSide::Source, current);
+        }
+        false
+    }
+
     /// Whether `node` is a closing bracket whose opening bracket, the nearest earlier sibling of
     /// the matching kind, was painted `Move`: a pair shares its fate, so the closing half moved
     /// too however untouched its row reads.
@@ -1822,8 +2630,17 @@ impl<'a> RangeWalk<'a> {
                 columns: &self.destination_columns,
             },
             self.source_is_before,
-            is_renamed_name(node.kind(), source_text, destination_text),
-            narrowing(self.options, node.kind(), source_text, destination_text),
+            renamed_name(self.options, node.kind(), source_text, destination_text),
+            narrowing(
+                self.options,
+                if is_mapping_key(node) {
+                    MAPPING_KEY
+                } else {
+                    node.kind()
+                },
+                source_text,
+                destination_text,
+            ),
         )
     }
 
@@ -1837,7 +2654,25 @@ impl<'a> RangeWalk<'a> {
                 // whole of what changed: the delimiters stay unpainted even when nothing of the
                 // text survived. A gap with a child on one side only (`1px`'s unit, a comment's
                 // `//`) still paints the node whole, as the paintings do.
-                let whole = if s_from > node.start_byte() && s_to < node.end_byte() {
+                // A number's unit kept beside it (`16px` -> `24px`) leaves the unit alone too,
+                // but for whole words, which paint the number with its unit.
+                let kept_unit = !self.options.whole_word_updates && {
+                    let mut cursor = node.walk();
+                    let children: Vec<Node> = node.children(&mut cursor).collect();
+                    children.len() == 1
+                        && children[0].kind() == "unit"
+                        && self.diff.mapping_for_node(&children[0].id()).is_some_and(
+                            |(_, mapping)| mapping.operation == ASTMappingOperation::Identical,
+                        )
+                };
+                // So does a colour's `#` (`#444` -> `#333` replaces the digits,
+                // `settings-example-css`).
+                let kept_hash =
+                    node.kind() == "color_value" && destination_node.kind() == "color_value";
+                let whole = if (s_from > node.start_byte() && s_to < node.end_byte())
+                    || kept_unit
+                    || kept_hash
+                {
                     let s_text = &self.source.contents[s_from..s_to];
                     let s_end = point_at_byte_offset(s_text, s_start, s_text.len());
                     text_range_from_points(s_start, s_end, &self.source_columns)
@@ -1858,7 +2693,8 @@ impl<'a> RangeWalk<'a> {
                         columns: &self.destination_columns,
                     },
                     self.source_is_before,
-                    is_renamed_name(
+                    renamed_name(
+                        self.options,
                         node.kind(),
                         &self.source.contents[s_from..s_to],
                         &self.destination.contents[d_from..d_to],
@@ -2017,12 +2853,26 @@ impl RowPair {
     }
 }
 
+/// Whether only whitespace precedes `range` on its first row.
+fn starts_its_row(text: &SourceText, range: &TextRange) -> bool {
+    text.row(range.start_row)
+        .and_then(|row| row.get(..range.start_column))
+        .is_some_and(|head| head.trim().is_empty())
+}
+
 fn node_untouched_on_its_row(
     rows: &RowPair,
     s: &TextRange,
     d: &TextRange,
     // `!paint_displaced_moves`.
     read_rows_carrying_several_edits: bool,
+    // Whether a re-indented row's head may be read past its indentation: not where indentation
+    // is syntax, where a row moved into a block moved (`python-api-change`'s `try:`).
+    read_past_indentation: bool,
+    // Whether `s` is on the before side, which says which way a re-indented row went.
+    source_is_before: bool,
+    // Whether the node's parent is paired with its partner's ([`RangeWalk::parents_paired`]).
+    stays_in_its_construct: bool,
 ) -> bool {
     let (source_row, destination_row) = (&rows.source, &rows.destination);
     let prefix = rows.prefix;
@@ -2033,13 +2883,52 @@ fn node_untouched_on_its_row(
     let in_prefix = s.end_column <= prefix && d.end_column <= prefix;
     // The suffix is capped so it never overlaps the prefix, which can leave a node in a repeated
     // tail outside it (`f(a)` -> `f(a, a)`); under `MINIMAL` an identical tail from the node on
-    // reads the same. Not under `EXTENDED`: `rust-tauri-apps-tauri-add-use-and-function` paints
-    // `PhysicalSize` moved when `PhysicalRect, ` lands before it in the same import list.
+    // reads the same.
+    // Uncapped when the prefix took only the node's own head: `'todo'` behind an added `'draft', `
+    // (`settings-example-vim`) shares its opening `'` with the prefix, and sits in the row's
+    // untouched tail all the same (2026-12-16: 34 fixtures better, 1 worse, -2204/+24 bytes; the
+    // worse, `rust-tauri-apps-tauri-add-use-and-function`, paints `PhysicalSize` moved behind an
+    // added `PhysicalRect, `, older than the settings examples' reading).
+    let whole_suffix = rows.suffix <= source_row.len().min(destination_row.len())
+        && s.start_column + rows.suffix >= source_row.len()
+        && d.start_column + rows.suffix >= destination_row.len()
+        && s.start_column < prefix;
     let in_suffix = (s.start_column + suffix >= source_row.len()
         && d.start_column + suffix >= destination_row.len())
+        || whole_suffix
         || (read_rows_carrying_several_edits && node_first_row_tail_untouched(rows, s, d));
+    // Under `MINIMAL` the head of a row indented deeper whole reads past the indentation:
+    // `SELECT c.` in `SELECT c.name` -> `  SELECT c.full_name`, the query wrapped into a new
+    // `WITH` (`settings-example-sql`), sits where it was on its row.
+    let in_indented_prefix = read_rows_carrying_several_edits && read_past_indentation && {
+        let indentation =
+            |row: &[char]| row.iter().take_while(|c| **c == ' ' || **c == '\t').count();
+        let (source_indent, destination_indent) =
+            (indentation(source_row), indentation(destination_row));
+        let shared = source_row[source_indent..]
+            .iter()
+            .zip(&destination_row[destination_indent..])
+            .take_while(|(a, b)| a == b)
+            .count();
+        // Only a row indented deeper, wrapped into something new: one unwrapped out of its
+        // construct moved (`options.closurePass = true;` out of an `if`,
+        // `java-defects4j-closure-101-commandlinerunner`).
+        (destination_indent > source_indent) == source_is_before
+            && destination_indent != source_indent
+            && s.start_column >= source_indent
+            && d.start_column >= destination_indent
+            && s.start_column - source_indent == d.start_column - destination_indent
+            && s.end_column <= source_indent + shared
+            && d.end_column <= destination_indent + shared
+    };
     in_prefix
         || in_suffix
+        || in_indented_prefix
+        // 2026-12-16: 11 fixtures better, 6 worse (-310/+71 bytes).
+        || (read_rows_carrying_several_edits
+            && read_past_indentation
+            && stays_in_its_construct
+            && aligned_past_indentation(source_row, destination_row, s, d, source_is_before))
         // Same row index required: uniqueness places the node within each row but cannot say the
         // two rows are one row. A statement split in two whose unique call lands rows below is a
         // real `Move` (`java-defects4j-chart-25-statisticalbarrenderer`).
@@ -2103,8 +2992,20 @@ const MAX_ROW_FOR_IN_PLACE_READING: usize = 120;
 /// a `try:`). Rows that open differently were joined or split instead.
 fn row_reindented(source_row: &str, destination_row: &str) -> bool {
     let indentation = |row: &str| row.len() - row.trim_start().len();
+    let (source, destination) = (source_row.trim_start(), destination_row.trim_start());
+    let prefix = source
+        .bytes()
+        .zip(destination.bytes())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+    let ends_a_word = |row: &str| {
+        !word(row.as_bytes()[prefix - 1]) || row.as_bytes().get(prefix).is_none_or(|&b| !word(b))
+    };
     indentation(source_row) != indentation(destination_row)
-        && rows_share_a_head(source_row.trim_start(), destination_row.trim_start())
+        && source.as_bytes()[..prefix].iter().any(|&b| word(b))
+        && ends_a_word(source)
+        && ends_a_word(destination)
 }
 
 /// True if two rows open on the same text past their indentation.
@@ -2135,6 +3036,68 @@ fn row_was_edited_rather_than_rewritten(
     let indentation = |row: &[char]| row.iter().take_while(|c| c.is_whitespace()).count();
     suffix > 0 && prefix > indentation(source_row).max(indentation(destination_row))
 }
+
+/// Whether a node on a row indented deeper whole (the before side's row wrapped into something
+/// new) is paired with itself by a character diff of the two rows past their indentation: it sat
+/// between the row's edits, where it was (`" id="` between `day` -> `date` and `plan` ->
+/// `scheme` on a `<p>` wrapped into a new `<section>`, `settings-example-vue`). Under `Minimal`
+/// such a row is edited in place, as [`node_untouched_on_its_row`]'s indented prefix reads its
+/// head; only while the node stays in its construct, since an expression pulled out of a call
+/// onto a row of its own moved (`cpp-mongodb-mongo-test-changes`).
+fn aligned_past_indentation(
+    source_row: &[char],
+    destination_row: &[char],
+    s: &TextRange,
+    d: &TextRange,
+    source_is_before: bool,
+) -> bool {
+    if s.start_row != s.end_row
+        || d.start_row != d.end_row
+        || source_row.len() > MAX_ROW_FOR_UNIQUENESS_SCAN
+        || destination_row.len() > MAX_ROW_FOR_UNIQUENESS_SCAN
+    {
+        return false;
+    }
+    let indentation = |row: &[char]| row.iter().take_while(|c| **c == ' ' || **c == '\t').count();
+    let (source_indent, destination_indent) =
+        (indentation(source_row), indentation(destination_row));
+    if (destination_indent > source_indent) != source_is_before
+        || destination_indent == source_indent
+        || s.start_column < source_indent
+        || d.start_column < destination_indent
+        || s.end_column - s.start_column != d.end_column - d.start_column
+    {
+        return false;
+    }
+    let codes = |row: &[char]| row.iter().map(|c| *c as u64).collect::<Vec<u64>>();
+    let Some(pairs) = crate::diff::apted::myers_lcs(
+        &codes(&source_row[source_indent..]),
+        &codes(&destination_row[destination_indent..]),
+        MAX_ROW_FOR_UNIQUENESS_SCAN,
+    ) else {
+        return false;
+    };
+    let (from, to) = (
+        s.start_column - source_indent,
+        d.start_column - destination_indent,
+    );
+    let length = s.end_column - s.start_column;
+    let Ok(at) = pairs.binary_search(&(from, to)) else {
+        return false;
+    };
+    (0..length).all(|k| pairs.get(at + k) == Some(&(from + k, to + k)))
+}
+
+/// How many unpaired levels [`RangeWalk::in_a_replaced_construct`] climbs on each side: an index
+/// `range.1` -> `range[1]` sits under one in Swift's before tree and several in its after tree
+/// (`settings-example-swift`). Past one, a kept name must precede the node in the construct.
+/// 2026-12-17: 2 settings examples better, nothing worse; without the kept-name test, 6 fixtures
+/// worse (+264 bytes).
+const MAX_REPLACED_LEVELS: usize = 4;
+
+/// How many new levels [`RangeWalk::wrapped_in_place`] reads between a node and its old parent's
+/// partner: a call and its argument list, or a few such.
+const MAX_WRAPPING_LEVELS: usize = 3;
 
 /// The longest row [`node_uniquely_placed_on_its_row`] scans; the scan is quadratic, and rows
 /// tens of thousands of characters wide are minified or broken files, not code a reader diffs.
@@ -2477,16 +3440,229 @@ fn embedded_ranges(
                 })
                 .collect::<Vec<_>>()
         };
-        before_map.insert(
-            layer.before_id,
+        let (before_ranges, after_ranges) = (
             project(inner_before, &before_side, &after_side),
-        );
-        after_map.insert(
-            layer.after_id,
             project(inner_after, &after_side, &before_side),
         );
+        // 2026-12-17: 3 settings examples better, nothing worse.
+        let (before_ranges, after_ranges) = (
+            interpolations_keep_their_delimiters(before_ranges, &before.contents, &after.contents),
+            interpolations_keep_their_delimiters(after_ranges, &after.contents, &before.contents),
+        );
+        // 2026-12-17: 3 settings examples better (Minimal), nothing worse.
+        let (before_ranges, after_ranges) = (
+            grown_interpolations_realigned(before_ranges, &before.contents, &after.contents),
+            grown_interpolations_realigned(after_ranges, &after.contents, &before.contents),
+        );
+        before_map.insert(layer.before_id, before_ranges);
+        after_map.insert(layer.after_id, after_ranges);
     }
     (before_map, after_map)
+}
+
+/// `ranges` (one side's projected layer ranges) with an interpolation that grew or shrank at its
+/// end realigned: the layer reads an interpolation as filler, so `${total}` -> `${totalArea}` is
+/// the first eight bytes kept and four added after them, `rea}` (`settings-example-javascript`).
+/// An `Insert`/`Delete` ending on the `}` of an interpolation that the `Identical` range before it
+/// opens is painted from the two interpolations' texts instead: the bytes past their common prefix
+/// and suffix, `Area`.
+fn grown_interpolations_realigned(
+    ranges: Vec<RangeMatch>,
+    source: &str,
+    destination: &str,
+) -> Vec<RangeMatch> {
+    let source_lines: Vec<&str> = source.split('\n').collect();
+    let destination_lines: Vec<&str> = destination.split('\n').collect();
+    let opens = ["${", "#{", "\\(", "{"];
+    let close_of = |open: &str| if open == "\\(" { ')' } else { '}' };
+    // The interpolation `line[open_at..]` opens: its end past the close, if it closes on the row.
+    let interpolation_end = |line: &str, open_at: usize, open: &str| -> Option<usize> {
+        let close = close_of(open);
+        let inner = line.get(open_at + open.len()..)?;
+        let mut depth = 0usize;
+        for (offset, c) in inner.char_indices() {
+            match c {
+                '{' | '(' => depth += 1,
+                _ if c == close && depth == 0 => return Some(open_at + open.len() + offset + 1),
+                '}' | ')' => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+        }
+        None
+    };
+    let mut result = ranges.clone();
+    let mut extra = Vec::new();
+    for (index, range) in ranges.iter().enumerate() {
+        if !matches!(
+            range.operation,
+            TextOperation::Insert | TextOperation::Delete
+        ) {
+            continue;
+        }
+        let r = &range.source;
+        if r.start_row != r.end_row || r.start_column == r.end_column {
+            continue;
+        }
+        let Some(line) = source_lines.get(r.start_row) else {
+            continue;
+        };
+        let Some(kept_index) = ranges.iter().position(|other| {
+            other.operation == TextOperation::Identical
+                && other.source.end_row == r.start_row
+                && other.source.end_column == r.start_column
+                && other.source.start_row == r.start_row
+        }) else {
+            continue;
+        };
+        let kept = &ranges[kept_index];
+        let Some(kept_text) = line.get(kept.source.start_column..kept.source.end_column) else {
+            continue;
+        };
+        // The last opening delimiter in the kept text.
+        let Some((open_offset, open)) = opens
+            .iter()
+            .filter_map(|open| kept_text.rfind(*open).map(|at| (at, *open)))
+            .max_by_key(|(at, open)| (*at, open.len()))
+        else {
+            continue;
+        };
+        let open_at = kept.source.start_column + open_offset;
+        if interpolation_end(line, open_at, open) != Some(r.end_column) {
+            continue;
+        }
+        let d = &kept.destination;
+        if d.start_row != d.end_row {
+            continue;
+        }
+        let Some(other_line) = destination_lines.get(d.start_row) else {
+            continue;
+        };
+        let other_open_at = d.start_column + open_offset;
+        if other_line.get(other_open_at..other_open_at + open.len()) != Some(open) {
+            continue;
+        }
+        let Some(other_end) = interpolation_end(other_line, other_open_at, open) else {
+            continue;
+        };
+        let (a, b) = (
+            &line.as_bytes()[open_at..r.end_column],
+            &other_line.as_bytes()[other_open_at..other_end],
+        );
+        let prefix = a.iter().zip(b).take_while(|(x, y)| x == y).count();
+        let shortest = a.len().min(b.len());
+        let suffix = a
+            .iter()
+            .rev()
+            .zip(b.iter().rev())
+            .take_while(|(x, y)| x == y)
+            .count()
+            .min(shortest - prefix);
+        if a.len() <= b.len() || prefix + suffix != b.len() {
+            continue;
+        }
+        let row = r.start_row;
+        let (changed_from, changed_to) = (open_at + prefix, r.end_column - suffix);
+        let other_at = other_open_at + prefix;
+        result[kept_index].source.end_column = changed_from;
+        result[kept_index].destination.end_column = other_at;
+        result[index].source = TextRange::new(row, changed_from, row, changed_to);
+        result[index].destination = TextRange::new(d.start_row, other_at, d.start_row, other_at);
+        extra.push(RangeMatch {
+            source: TextRange::new(row, changed_to, row, r.end_column),
+            destination: TextRange::new(d.start_row, other_at, d.start_row, other_at + suffix),
+            operation: TextOperation::Identical,
+        });
+    }
+    result.extend(extra);
+    result
+}
+
+/// `ranges` (one side's projected layer ranges) with each `Update` of one whole interpolation for
+/// another split around their shared delimiters: a layer reads an interpolation as filler, so a
+/// renamed `${total}` -> `${totalArea}` is one changed run, but its `${` and `}` are kept code
+/// around the renamed name (`settings-example-javascript`, `#{..}` in Ruby, `{..}` in a Python
+/// f-string, `\(..)` in Swift, the `$` of a bare `$name`).
+fn interpolations_keep_their_delimiters(
+    ranges: Vec<RangeMatch>,
+    source: &str,
+    destination: &str,
+) -> Vec<RangeMatch> {
+    let text = |contents: &str, range: &TextRange| -> Option<String> {
+        if range.start_row != range.end_row {
+            return None;
+        }
+        let row = contents.split('\n').nth(range.start_row)?;
+        row.get(range.start_column..range.end_column)
+            .map(str::to_string)
+    };
+    // The opening and closing delimiter lengths of an interpolation's text.
+    let delimiters = |text: &str| -> Option<(usize, usize)> {
+        // A bare `$name` (shell, Perl, Kotlin): the `$` is kept, the name renamed, as Marko
+        // ruled for `$total` -> `$total_area` and `$largest` -> `$biggest`
+        // (`settings-example-bash`; 2026-12-17: nothing else changed).
+        if text.len() > 1
+            && text.starts_with('$')
+            && text[1..].chars().all(|c| c.is_alphanumeric() || c == '_')
+        {
+            return Some((1, 0));
+        }
+        let open = ["${", "#{", "\\(", "{"]
+            .iter()
+            .find(|open| text.starts_with(**open))?
+            .len();
+        let close = if text.starts_with("\\(") { ")" } else { "}" };
+        (text.len() > open + close.len() && text.ends_with(close)).then_some((open, close.len()))
+    };
+    let mut result = Vec::with_capacity(ranges.len());
+    for range in ranges {
+        let split = (range.operation == TextOperation::Update)
+            .then(|| {
+                let (s, d) = (
+                    text(source, &range.source)?,
+                    text(destination, &range.destination)?,
+                );
+                let (open, close) = delimiters(&s)?;
+                (delimiters(&d)? == (open, close) && s[..open] == d[..open])
+                    .then_some((open, close))
+            })
+            .flatten();
+        let Some((open, close)) = split else {
+            result.push(range);
+            continue;
+        };
+        let (s, d) = (&range.source, &range.destination);
+        let piece = |source_from: usize,
+                     source_to: usize,
+                     destination_from: usize,
+                     destination_to: usize,
+                     operation: TextOperation| RangeMatch {
+            source: TextRange::new(s.start_row, source_from, s.start_row, source_to),
+            destination: TextRange::new(d.start_row, destination_from, d.start_row, destination_to),
+            operation,
+        };
+        result.push(piece(
+            s.start_column,
+            s.start_column + open,
+            d.start_column,
+            d.start_column + open,
+            TextOperation::Identical,
+        ));
+        result.push(piece(
+            s.start_column + open,
+            s.end_column - close,
+            d.start_column + open,
+            d.end_column - close,
+            TextOperation::Update,
+        ));
+        result.push(piece(
+            s.end_column - close,
+            s.end_column,
+            d.end_column - close,
+            d.end_column,
+            TextOperation::Identical,
+        ));
+    }
+    result
 }
 
 /// A plain-text layer's ranges, by its tokens: a class list class by class, other text by
@@ -2498,8 +3674,10 @@ pub fn text_layer_ranges(
     let (before, after) = (&layer.before.contents, &layer.after.contents);
     match layer.tokens {
         crate::diff::embedded::TextTokens::Classes => class_list_diff(before, after, options)
-            .unwrap_or_else(|| text_layer_diff(before, after)),
-        crate::diff::embedded::TextTokens::Lines => text_layer_diff(before, after),
+            .unwrap_or_else(|| text_layer_diff_with_options(before, after, options)),
+        crate::diff::embedded::TextTokens::Lines => {
+            text_layer_diff_with_options(before, after, options)
+        }
     }
 }
 
@@ -2577,7 +3755,7 @@ impl TextDiff {
         let mut after_ranges = merge_ranges(&after_ranges_plain, &before_ranges_plain);
         let before_breaks =
             new_line_breaks::removed_line_break_indentation(before, after, diff, node_cache);
-        before_ranges = trailing_whitespace::merged_by_position(
+        before_ranges = trailing_whitespace::merged_cutting_moves(
             new_line_breaks::without_indentation_runs(before_ranges, &before.contents),
             before_breaks,
         );
@@ -2637,6 +3815,18 @@ impl TextDiff {
                 &before.contents,
                 false,
             );
+            // Where indentation is syntax, `syntax_indentation` paints it.
+            if !after
+                .metadata
+                .language
+                .is_some_and(crate::code::language::indentation_is_syntax)
+            {
+                after_ranges = reindented_moves::split_reindented_rows(
+                    after_ranges,
+                    &after.contents,
+                    &before.contents,
+                );
+            }
         }
 
         let (before_runs, after_runs) =

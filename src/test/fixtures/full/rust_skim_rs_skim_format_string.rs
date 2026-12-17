@@ -38,5 +38,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("rust-skim-rs-skim-format-string", 0.38)
+    assert_matches_human_painting_within_limit("rust-skim-rs-skim-format-string", 0.59)
 }

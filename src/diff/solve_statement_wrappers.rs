@@ -126,6 +126,140 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
         let mapping = follows_child(diff, mapping, before, new_b);
         diff.add_mapping(new_b, a, mapping);
     }
+    follow_contents_into_copies(before, after, diff);
+}
+
+/// How far below its partner a copy may sit: a wrapper is a call and its argument list, or a few
+/// such levels.
+const MAX_WRAPPER_DEPTH: usize = 8;
+
+/// Every node of `root`'s subtree, `root` included.
+fn subtree(meta: &ASTMetadata, root: usize) -> Vec<usize> {
+    let mut out = Vec::new();
+    let mut stack = vec![root];
+    while let Some(id) = stack.pop() {
+        out.push(id);
+        if let Some(info) = meta.node_info.get(&id) {
+            stack.extend(info.children.iter().copied());
+        }
+    }
+    out
+}
+
+/// A node follows its contents into an identical copy of itself inside its partner: `list(...)`
+/// becoming `structure(list(...), class = "item")` (`settings-example-r`) costs the tree edit
+/// distance the same whether the old call pairs with the new outer call or with the copy inside it,
+/// and it pairs the outer one while the old call's contents go to the copy. A reader sees the call
+/// kept and `structure(` and `, class = "item")` added around it. The mirror image, a wrapper
+/// removed, follows likewise.
+///
+/// A paired node is re-paired with the one unpaired node below its partner that has its kind and
+/// its whole text, when every paired node below it is paired inside that copy (2026-12-16: painting
+/// 6 fixtures better, 1 worse, -192/+16 bytes).
+fn follow_contents_into_copies(before: &ASTMetadata, after: &ASTMetadata, diff: &mut ASTDiff) {
+    // Each side's unpaired interior nodes by their whole-text hash: a copy is looked up, not
+    // searched for below every pair, which a deeply nested file would make quadratic.
+    let unpaired_by_hash = |meta: &ASTMetadata, map: &FxHashMap<usize, usize>| {
+        let mut index: FxHashMap<u64, Vec<usize>> = FxHashMap::default();
+        for (&id, info) in &meta.node_info {
+            if !info.children.is_empty()
+                && map.get(&id).is_none_or(|&p| p == 0)
+                && let Some(&hash) = meta.node_to_full_hash.get(&id)
+            {
+                index.entry(hash).or_default().push(id);
+            }
+        }
+        index
+    };
+    let after_index = unpaired_by_hash(after, &diff.after_node_map);
+    let before_index = unpaired_by_hash(before, &diff.before_node_map);
+    // Whether `ancestor` is a proper ancestor of `id`, within a wrapper's few levels.
+    let below = |meta: &ASTMetadata, id: usize, ancestor: usize| {
+        let mut current = id;
+        for _ in 0..MAX_WRAPPER_DEPTH {
+            match meta.node_to_parent.get(&current) {
+                Some(&parent) if parent == ancestor => return true,
+                Some(&parent) => current = parent,
+                None => return false,
+            }
+        }
+        false
+    };
+    let mut pairs: Vec<(usize, usize)> = diff
+        .mapping
+        .iter()
+        .filter(|&(&(b, a), m)| {
+            b != 0 && a != 0 && m.operation != crate::diff::ASTMappingOperation::Identical
+        })
+        .map(|(&pair, _)| pair)
+        .collect();
+    pairs.sort_unstable();
+    for (b, a) in pairs {
+        // `true`: the copy is below the after partner (a wrapper added); `false`: below the before
+        // one (a wrapper removed).
+        for copy_after in [true, false] {
+            let (own_meta, other_meta, own, other, index) = if copy_after {
+                (before, after, b, a, &after_index)
+            } else {
+                (after, before, a, b, &before_index)
+            };
+            let (own_map, other_map) = if copy_after {
+                (&diff.before_node_map, &diff.after_node_map)
+            } else {
+                (&diff.after_node_map, &diff.before_node_map)
+            };
+            let (Some(own_info), Some(own_hash)) = (
+                own_meta.node_info.get(&own),
+                own_meta.node_to_full_hash.get(&own),
+            ) else {
+                continue;
+            };
+            if own_info.children.is_empty() {
+                continue;
+            }
+            let copies: Vec<usize> = index
+                .get(own_hash)
+                .into_iter()
+                .flatten()
+                .copied()
+                .filter(|&d| {
+                    other_map.get(&d).is_none_or(|&p| p == 0)
+                        && other_meta
+                            .node_info
+                            .get(&d)
+                            .is_some_and(|i| i.kind == own_info.kind)
+                        && below(other_meta, d, other)
+                })
+                .collect();
+            let [copy] = copies[..] else {
+                continue;
+            };
+            let inside: rustc_hash::FxHashSet<usize> =
+                subtree(other_meta, copy).into_iter().collect();
+            let partners: Vec<usize> = subtree(own_meta, own)
+                .into_iter()
+                .filter(|&d| d != own)
+                .filter_map(|d| own_map.get(&d).copied().filter(|&p| p != 0))
+                .collect();
+            if partners.is_empty() || !partners.iter().all(|p| inside.contains(p)) {
+                continue;
+            }
+            let Some(mut mapping) = diff.mapping.get(&(b, a)).cloned() else {
+                continue;
+            };
+            mapping.operation = crate::diff::ASTMappingOperation::Identical;
+            mapping.cost = 0;
+            diff.remove_match_mapping(b, a);
+            if copy_after {
+                diff.remove_insert_mapping(copy);
+                diff.add_mapping(b, copy, mapping);
+            } else {
+                diff.remove_delete_mapping(copy);
+                diff.add_mapping(copy, a, mapping);
+            }
+            break;
+        }
+    }
 }
 
 #[cfg(test)]

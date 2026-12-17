@@ -21,7 +21,7 @@ use ratatui::{prelude::*, text::Line, widgets::Paragraph};
 use tokio::sync::mpsc::UnboundedSender;
 
 use super::{Component, code_viewer::CodeViewer};
-use crate::diff::text::{RangeMatch, RenderOptions, TextOperation, ranges_for_options};
+use crate::diff::text::{RangeMatch, RenderOptions, TextOperation, ranges_for_options_pair};
 use crate::tui::actions::{Action, DiffSessionData};
 use crate::tui::theme::{OverlayTheme, PanelLayout};
 use crate::tui::widgets::code_viewer::{HighlightSettings, Highlighted};
@@ -150,12 +150,17 @@ impl DiffViewer {
 
     /// `reset_cursor`: a new diff jumps to its first change; a re-filter stays put.
     fn apply_render_options(&mut self, reset_cursor: bool) {
-        for (viewer, side) in [(&mut self.left_viewer, 0), (&mut self.right_viewer, 1)] {
-            let ranges = ranges_for_options(
-                &self.full_ranges[side],
-                &self.sources[side],
-                self.render_options,
-            );
+        let [before, after] = ranges_for_options_pair(
+            &self.full_ranges[0],
+            &self.sources[0],
+            &self.full_ranges[1],
+            &self.sources[1],
+            self.render_options,
+        );
+        for (viewer, ranges) in [
+            (&mut self.left_viewer, before),
+            (&mut self.right_viewer, after),
+        ] {
             if reset_cursor {
                 viewer.set_ranges(ranges);
             } else {

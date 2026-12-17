@@ -50,7 +50,7 @@ use crate::diff::{
     NodeCache,
     text::{
         RangeMatch, RenderOptions, TextDiff, TextOperation, plain_text_line_diff_with_options,
-        ranges_for_options,
+        ranges_for_options_pair,
     },
     text_range::{SourceColumn, SourceRow, SourceText, TextRange},
 };
@@ -523,10 +523,13 @@ impl Diff {
                         options,
                     ),
                 };
-            [
-                ranges_for_options(&before_ranges, &before.contents, options),
-                ranges_for_options(&after_ranges, &after.contents, options),
-            ]
+            ranges_for_options_pair(
+                &before_ranges,
+                &before.contents,
+                &after_ranges,
+                &after.contents,
+                options,
+            )
         })
     }
 

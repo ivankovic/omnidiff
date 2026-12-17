@@ -145,10 +145,27 @@ pub fn whole_file_text_class(before: &str, after: &str) -> WholeFileClass {
 /// several lines, [`plain_text_token_diff`] for one line, where a line diff can only paint one span
 /// from the first change to the last.
 pub fn text_layer_diff(before: &str, after: &str) -> (Vec<RangeMatch>, Vec<RangeMatch>) {
+    text_layer_diff_with_options(before, after, RenderOptions::MINIMAL)
+}
+
+/// [`text_layer_diff`] under `options`: with [`RenderOptions::whole_word_updates`] a changed run
+/// of one line is painted whole, words and all, rather than narrowed to the characters that
+/// differ.
+pub fn text_layer_diff_with_options(
+    before: &str,
+    after: &str,
+    options: RenderOptions,
+) -> (Vec<RangeMatch>, Vec<RangeMatch>) {
     if before.contains('\n') || after.contains('\n') {
         return plain_text_line_diff(before, after);
     }
-    plain_text_token_diff(before, after).unwrap_or_else(|| plain_text_line_diff(before, after))
+    token_diff(
+        before,
+        after,
+        options.whole_word_updates || options.whole_pair_updates,
+    )
+    .map(|(ranges, _)| (ranges.before, ranges.after))
+    .unwrap_or_else(|| plain_text_line_diff(before, after))
 }
 
 /// How many separate edits [`plain_text_token_diff`] finds between two one-line texts: changed
@@ -158,7 +175,7 @@ pub fn text_layer_diff(before: &str, after: &str) -> (Vec<RangeMatch>, Vec<Range
 /// the spaces between them (`Did you mean` -> `The most similar command`), however many tokens
 /// they touch. `None` past `PLAIN_TEXT_MAX_EDIT`.
 pub fn token_edit_count(before: &str, after: &str) -> Option<usize> {
-    token_diff(before, after).map(|(_, edits)| edits)
+    token_diff(before, after, false).map(|(_, edits)| edits)
 }
 
 /// A token diff of two one-line texts: Myers LCS over tokens - a run of letters, digits and `_`, a
@@ -172,11 +189,11 @@ pub fn plain_text_token_diff(
     before: &str,
     after: &str,
 ) -> Option<(Vec<RangeMatch>, Vec<RangeMatch>)> {
-    token_diff(before, after).map(|(ranges, _)| (ranges.before, ranges.after))
+    token_diff(before, after, false).map(|(ranges, _)| (ranges.before, ranges.after))
 }
 
 /// [`plain_text_token_diff`]'s ranges, and how many separate edits they hold.
-fn token_diff(before: &str, after: &str) -> Option<(TokenRanges, usize)> {
+fn token_diff(before: &str, after: &str, whole: bool) -> Option<(TokenRanges, usize)> {
     let (before_tokens, after_tokens) = (tokens(before), tokens(after));
     let hashes = |text: &str, tokens: &[(usize, usize)]| {
         let spelled: Vec<&str> = tokens.iter().map(|&(from, to)| &text[from..to]).collect();
@@ -216,8 +233,19 @@ fn token_diff(before: &str, after: &str) -> Option<(TokenRanges, usize)> {
         }
         if !old.trim().is_empty() && !new.trim().is_empty() {
             // Only the characters that differ: `21` -> `22` is `1` -> `2`, as a line's update is.
+            // A word replaced by one sharing only letters is replaced whole (`units` -> `metres`).
             let prefix = common_prefix_byte_len(old, new);
-            let suffix = common_suffix_byte_len(&old[prefix..], &new[prefix..]);
+            let (prefix, suffix) = if whole {
+                (0, 0)
+            } else {
+                super::whole_replaced_words(
+                    old,
+                    new,
+                    prefix,
+                    common_suffix_byte_len(&old[prefix..], &new[prefix..]),
+                    false,
+                )
+            };
             let (b, a) = (gap_before.start + prefix, gap_after.start + prefix);
             let (b_end, a_end) = (gap_before.end - suffix, gap_after.end - suffix);
             if prefix > 0 {
@@ -227,7 +255,23 @@ fn token_diff(before: &str, after: &str) -> Option<(TokenRanges, usize)> {
                     TextOperation::Identical,
                 );
             }
-            ranges.pair(b..b_end, a..a_end, TextOperation::Update);
+            // A word that only gained or lost letters (`total` -> `totalArea`) had them added or
+            // removed.
+            if b == b_end {
+                ranges.after.push(RangeMatch {
+                    source: one_row(a..a_end),
+                    destination: one_row(b..b),
+                    operation: TextOperation::Insert,
+                });
+            } else if a == a_end {
+                ranges.before.push(RangeMatch {
+                    source: one_row(b..b_end),
+                    destination: one_row(a..a),
+                    operation: TextOperation::Delete,
+                });
+            } else {
+                ranges.pair(b..b_end, a..a_end, TextOperation::Update);
+            }
             if suffix > 0 {
                 ranges.pair(
                     b_end..gap_before.end,
@@ -779,7 +823,66 @@ pub(crate) fn content_edit_segments(before: &str, after: &str) -> Option<Vec<Edi
         })
         .map(|segment| segment.before.len())
         .sum();
-    (edits >= 2 && kept * 2 >= before.len().max(after.len())).then(|| {
+    // A word that only gained or lost letters at one end keeps the rest (`total` -> `totalArea`
+    // in Kotlin's `$total square units`, whose grammar leaves `total square units` one text,
+    // `settings-example-kotlin`).
+    let grown: usize = segments
+        .iter()
+        .filter(|segment| !segment.kept)
+        .map(|segment| {
+            let (old, new) = (
+                &before[segment.before.clone()],
+                &after[segment.after.clone()],
+            );
+            let (short, long) = if old.len() <= new.len() {
+                (old, new)
+            } else {
+                (new, old)
+            };
+            if !short.is_empty()
+                && tokens(old).len() == 1
+                && tokens(new).len() == 1
+                && (long.starts_with(short) || long.ends_with(short))
+            {
+                short.len()
+            } else {
+                0
+            }
+        })
+        .sum();
+    let kept = kept + grown;
+    // Text only added, or only removed, keeps all the rest however little: `"%d\n"` ->
+    // `"first: %ld\n"` adds `first: ` and `l` (`settings-example-c`).
+    // (2026-12-16: 4 fixtures better, none worse, -232 bytes.)
+    // A word that grew at one end (`%d` -> `%ld` reads `d` -> `ld`, one token each) gained text
+    // the same way (2026-12-17: settings-example-c 31 -> 21 under Minimal, nothing else changed).
+    let gained = |segment: &RowSegment| {
+        let (old, new) = (
+            &before[segment.before.clone()],
+            &after[segment.after.clone()],
+        );
+        old.is_empty()
+            || (tokens(old).len() == 1
+                && tokens(new).len() == 1
+                && new.len() > old.len()
+                && (new.starts_with(old) || new.ends_with(old)))
+    };
+    let lost = |segment: &RowSegment| {
+        let (old, new) = (
+            &before[segment.before.clone()],
+            &after[segment.after.clone()],
+        );
+        new.is_empty()
+            || (tokens(old).len() == 1
+                && tokens(new).len() == 1
+                && old.len() > new.len()
+                && (old.starts_with(new) || old.ends_with(new)))
+    };
+    let one_sided = segments
+        .iter()
+        .all(|segment| segment.kept || gained(segment))
+        || segments.iter().all(|segment| segment.kept || lost(segment));
+    (edits >= 2 && (one_sided || kept * 2 >= before.len().max(after.len()))).then(|| {
         segments
             .into_iter()
             .map(|segment| (segment.before, segment.after, segment.kept))
@@ -962,9 +1065,14 @@ pub(crate) fn row_ranges(
             (0, 0)
         } else {
             let prefix = common_prefix_byte_len(old, new);
-            (
+            // A word replaced by one sharing only letters is replaced whole (`units` ->
+            // `metres`), as in a string the tree diff narrows.
+            super::whole_replaced_words(
+                old,
+                new,
                 prefix,
                 common_suffix_byte_len(&old[prefix..], &new[prefix..]),
+                false,
             )
         };
         let (b_middle, a_middle) = (

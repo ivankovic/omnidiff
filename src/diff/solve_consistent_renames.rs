@@ -78,7 +78,12 @@ fn is_definition(meta: &ASTMetadata, id: usize) -> bool {
         parent
             .children
             .iter()
-            .find(|&&c| meta.node_info.get(&c).is_some_and(|info| info.is_named))
+            // Swift's `let` is a named `value_binding_pattern` before the name.
+            .find(|&&c| {
+                meta.node_info
+                    .get(&c)
+                    .is_some_and(|info| info.is_named && info.kind != "value_binding_pattern")
+            })
             == Some(&child)
     };
     let mut current = id;
@@ -91,11 +96,27 @@ fn is_definition(meta: &ASTMetadata, id: usize) -> bool {
             return false;
         }
         // Go's `largest := ..` holds its names in an `expression_list`.
-        if parent.kind.ends_with("_list") {
+        // Swift's `let warmest = ..` holds its name in a `pattern`.
+        if parent.kind.ends_with("_list") || parent.kind == "pattern" {
             current = parent_id;
             continue;
         }
-        return ["declarator", "declaration", "assignment", "parameter"]
+        // R assigns with a `binary_operator`: `largest <- max(..)` (`settings-example-r`).
+        let r_assignment = parent.kind == "binary_operator"
+            && parent.children.iter().any(|c| {
+                meta.node_info
+                    .get(c)
+                    .is_some_and(|info| matches!(info.text.as_str(), "<-" | "<<-"))
+            });
+        return r_assignment
+            || [
+                "declarator",
+                "declaration",
+                "assignment",
+                "parameter",
+                "val_definition",
+                "var_definition",
+            ]
             .iter()
             .any(|kind| parent.kind.contains(kind));
     }

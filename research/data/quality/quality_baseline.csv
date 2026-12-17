@@ -1457,11 +1457,11 @@ scala-com-lihaoyi-mill-split-import-2,20,17
 scala-com-lihaoyi-mill-split-two-asserts-into-six-two-times,0,0
 scala-com-lihaoyi-mill-version-string-change,0,0
 scala-sirthias-parboiled-value-change,0,0
-scala-xerial-xerial-java-actual-code-change,4,3
+scala-xerial-xerial-java-actual-code-change,6,5
 scala-ymnk-jzlib-add-a-test-case,0,0
 scala-ymnk-jzlib-add-one-test-case,0,0
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,0,0
-settings-example-bash,2,0
+settings-example-bash,0,0
 settings-example-c,8,4
 settings-example-cpp,4,2
 settings-example-csharp,1,0
@@ -1477,7 +1477,7 @@ settings-example-perl,1,1
 settings-example-php,2,0
 settings-example-python,0,0
 settings-example-r,12,8
-settings-example-ruby,6,2
+settings-example-ruby,0,0
 settings-example-rust,0,0
 settings-example-scala,4,4
 settings-example-sql,0,0

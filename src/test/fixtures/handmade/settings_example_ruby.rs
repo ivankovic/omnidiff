@@ -23,16 +23,12 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 #[test]
 fn mapping() -> Result<()> {
     // Recorded as found, not examined (6 mismatches, 2 visible, before and after 8f07aff3).
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
-        "settings-example-ruby",
-        6,
-        2,
-    )
+    test::helper::human_mapping::assert_matches_human_mapping("settings-example-ruby")
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-ruby", 4.15)
+    assert_matches_human_painting_within_limit("settings-example-ruby", 0.07)
 }
 
 #[test]

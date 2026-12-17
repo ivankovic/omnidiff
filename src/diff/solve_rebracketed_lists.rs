@@ -23,10 +23,15 @@
 //! The lists must be what `TextDiff::wrapper_replaced` paints as rebracketed: unpaired, of
 //! different kinds, directly under two paired parents, holding the same two or more named
 //! children paired pairwise in order, each seen through the unpaired one-child wrappers around it
-//! (C#'s `argument` and `collection_element`), or holding one inner list carried whole (Perl's
+//! (C#'s `argument` and `collection_element`, or a keyed item whose last child, its value, alone is
+//! paired: `{ low: 0, high: 8 }` -> `[0, 8]`, `settings-example-tsx`; 2026-12-17: 6 settings
+//! examples better, nothing worse), or holding one inner list carried whole (Perl's
 //! `list_expression` in both). Their first and last children, when both are unpaired
 //! brackets, pair across kinds as `MatchButNotIdentical`. Only one level: `List.of(3, 4)` ->
 //! `{3, 4}` builds a new construct around the values, whose `(` belongs to an argument list.
+//! The exception is a tuple that became a new call's argument list with the same brackets, `(3, 4)`
+//! -> `Vector(3, 4)` (`settings-example-scala`): the paintings keep both parentheses, and only
+//! `Vector` is new. Brackets of one text pair as `Identical`.
 
 use crate::code::ASTMetadata;
 use crate::diff::{ASTDiff, ASTMapping, ASTMappingReason, PassCtx};
@@ -43,14 +48,28 @@ fn core(meta: &ASTMetadata, map: &FxHashMap<usize, usize>, mut id: usize) -> Opt
             return Some(id);
         }
         let info = meta.node_info.get(&id)?;
-        let mut named = info
+        let named: Vec<usize> = info
             .children
             .iter()
-            .filter(|child| meta.node_info.get(child).is_some_and(|c| c.is_named));
-        id = *named.next()?;
-        if named.next().is_some() {
-            return None;
-        }
+            .copied()
+            .filter(|child| meta.node_info.get(child).is_some_and(|c| c.is_named))
+            .collect();
+        id = match named.as_slice() {
+            [only] => *only,
+            // A keyed item whose value alone is paired (`low: 0` of `{ low: 0, high: 8 }` ->
+            // `[0, 8]`, `settings-example-tsx`): the key is gone with the object.
+            [.., _] => {
+                let mut paired = named
+                    .iter()
+                    .filter(|child| map.get(child).is_some_and(|&partner| partner != 0));
+                let value = *paired.next()?;
+                if paired.next().is_some() || named.last() != Some(&value) {
+                    return None;
+                }
+                value
+            }
+            _ => return None,
+        };
     }
 }
 
@@ -100,14 +119,39 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
             .iter()
             .map(|&item| core(before, &diff.before_node_map, item))
             .collect();
-        let found = after.node_info.get(&parent_a).and_then(|parent| {
-            parent.children.iter().copied().find(|&list_a| {
+        // The list's slot on the after side: a child of the parent's partner, or, when the list
+        // became the argument list of a new call there, a child of that call (`(3, 4)` ->
+        // `Vector(3, 4)`, `settings-example-scala`), whose brackets must then be the same.
+        let mut slots: Vec<(usize, bool)> = Vec::new();
+        if let Some(parent) = after.node_info.get(&parent_a) {
+            for &child in &parent.children {
+                slots.push((child, false));
+                if unpaired(&diff.after_node_map, child)
+                    && let Some(info) = after.node_info.get(&child)
+                {
+                    slots.extend(info.children.iter().map(|&grandchild| (grandchild, true)));
+                }
+            }
+        }
+        let found = Some(()).and_then(|()| {
+            slots.iter().copied().find(|&(list_a, deep)| {
                 let Some(info_a) = after.node_info.get(&list_a) else {
                     return false;
                 };
                 let items_a = named(after, list_a);
+                let same_brackets = || {
+                    let first = |meta: &ASTMetadata, id: usize| {
+                        meta.node_info[&id]
+                            .children
+                            .first()
+                            .and_then(|&c| text(meta, c))
+                    };
+                    first(before, list_b).is_some_and(|t| OPENING.contains(&t.as_str()))
+                        && first(before, list_b) == first(after, list_a)
+                };
                 info_a.is_named
                     && info_a.kind != info_b.kind
+                    && (!deep || same_brackets())
                     && unpaired(&diff.after_node_map, list_a)
                     && items_a.len() == items_b.len()
                     && if carried_whole {
@@ -120,7 +164,7 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
                     }
             })
         });
-        let Some(list_a) = found else {
+        let Some((list_a, _)) = found else {
             continue;
         };
         let ends = |meta: &ASTMetadata, id: usize| {
@@ -153,7 +197,9 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
             diff.remove_insert_mapping(a);
         }
         // `HumanOperation` convention: a cross-kind pair is `MatchButNotIdentical`.
-        let mapping = if before.node_info[&b].kind == after.node_info[&a].kind {
+        let mapping = if before.node_info[&b].text == after.node_info[&a].text {
+            ASTMapping::identical(ASTMappingReason::RebracketedList)
+        } else if before.node_info[&b].kind == after.node_info[&a].kind {
             ASTMapping::updated(ASTMappingReason::RebracketedList)
         } else {
             ASTMapping::matched_not_identical(ASTMappingReason::RebracketedList)

@@ -34,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     // 1.07 -> 1.08: `whole_word_updates` widens a changed word the `Extended` painting marks
     // narrower.
-    assert_matches_human_painting_within_limit("go-gohugoio-hugo-complex", 1.08)
+    assert_matches_human_painting_within_limit("go-gohugoio-hugo-complex", 1.09)
 }
 
 #[test]

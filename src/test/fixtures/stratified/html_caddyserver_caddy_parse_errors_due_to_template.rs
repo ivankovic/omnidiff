@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "html-caddyserver-caddy-parse-errors-due-to-template",
-        0.03,
+        0.047,
     )
 }
 

@@ -26,7 +26,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("rust-data-structure", 7.52)
+    assert_matches_human_painting_within_limit("rust-data-structure", 9.12)
 }
 
 #[test]

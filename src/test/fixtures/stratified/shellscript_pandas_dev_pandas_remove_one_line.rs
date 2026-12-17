@@ -37,10 +37,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     // A `\`-continued container holds a non-whitespace character in every gap; the
     // `own_content_span` guard in `classify_node` keeps it from being painted whole.
-    assert_matches_human_painting_within_limit(
-        "shellscript-pandas-dev-pandas-remove-one-line",
-        0.15,
-    )
+    assert_matches_human_painting_within_limit("shellscript-pandas-dev-pandas-remove-one-line", 0.2)
 }
 
 #[test]

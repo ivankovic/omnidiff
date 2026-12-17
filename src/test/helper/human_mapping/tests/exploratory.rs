@@ -120,6 +120,46 @@ fn painting_disagreement_detail() -> Result<()> {
     )
 }
 
+/// EXPLORATORY: [`painting_disagreement_detail`] for every fixture whose name starts with one of
+/// the comma-separated `PREFIXES` (default `settings-example-`), both presets, in one run:
+/// `PREFIXES=settings-example- MAPPING=human cargo test --release --lib --features test-fixtures
+/// painting_disagreement_sweep -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn painting_disagreement_sweep() -> Result<()> {
+    use crate::diff::text::RenderOptions;
+
+    let prefixes = std::env::var("PREFIXES").unwrap_or_else(|_| "settings-example-".to_string());
+    let prefixes: Vec<&str> = prefixes.split(',').filter(|p| !p.is_empty()).collect();
+    let human = std::env::var("MAPPING").is_ok_and(|m| m.eq_ignore_ascii_case("human"));
+    let mut names: Vec<String> = crate::test::helper::handmade_test_case_dirs()?
+        .into_iter()
+        .map(|(name, _)| name)
+        .filter(|name| prefixes.iter().any(|prefix| name.starts_with(prefix)))
+        .collect();
+    names.sort();
+    for name in &names {
+        let (before, after) = &*crate::test::helper::handmade_test_code_pair(name)?;
+        let Ok(mapping) = load(name) else { continue };
+        for (mode, options) in [
+            ("minimal", RenderOptions::MINIMAL),
+            ("extended", RenderOptions::EXTENDED),
+        ] {
+            let (ours, chooser) = if before.ast.is_none() || after.ast.is_none() {
+                let diff = omnidiff_diff_for_painting(before, after)?;
+                let labels = omnidiff_painting_labels(&diff, before, after, options).to_vec();
+                (labels.clone(), labels)
+            } else {
+                tree_painting_labels(&mapping, before, after, options, human, name)?
+            };
+            report_painting_disagreements(
+                &mapping, before, after, options, &ours, &chooser, name, mode, human,
+            )?;
+        }
+    }
+    Ok(())
+}
+
 /// `painting_disagreement_detail`'s rendering of a pair with trees: omnidiff's own, or under
 /// `human` the human tree mapping's, and the rendering a painting is chosen against.
 #[allow(clippy::type_complexity)]
@@ -156,11 +196,17 @@ fn tree_painting_labels(
             &node_cache,
             options,
         );
+        let shown = crate::diff::text::ranges_for_options_pair(
+            &text_diff.all(0),
+            &before.contents,
+            &text_diff.all(1),
+            &after.contents,
+            options,
+        );
         [(0usize, &before.contents), (1usize, &after.contents)]
             .into_iter()
             .map(|(side, contents)| {
-                let ranges =
-                    crate::diff::text::ranges_for_options(&text_diff.all(side), contents, options);
+                let ranges = shown[side].clone();
                 // `DUMP_RANGES=1` prints every painted range of the side, with its text.
                 if std::env::var("DUMP_RANGES").is_ok() {
                     for range in &ranges {
@@ -272,6 +318,34 @@ fn report_painting_disagreements(
                 theirs[start],
                 String::from_utf8_lossy(text)
             );
+        }
+    }
+    // `ROWS=1`: every row with a disagreement, its text over both labellings, a byte a letter.
+    if std::env::var("ROWS").is_ok() {
+        let letter = |label: &Option<TextLabel>| match label {
+            None => '.',
+            Some(TextLabel::Move) => 'M',
+            Some(TextLabel::Update) => 'U',
+            Some(TextLabel::Insert) => 'I',
+            Some(TextLabel::Delete) => 'D',
+        };
+        for (side, contents) in [(0usize, &before.contents), (1usize, &after.contents)] {
+            let mut start = 0usize;
+            for (row, line) in contents.split('\n').enumerate() {
+                let end = start + line.len();
+                if (start..end).any(|i| ours[side][i] != theirs[side][i]) {
+                    let ours: String = (start..end).map(|i| letter(&ours[side][i])).collect();
+                    let theirs: String = (start..end).map(|i| letter(&theirs[side][i])).collect();
+                    eprintln!(
+                        "  {}{:>3} {}",
+                        ["B", "A"][side],
+                        row + 1,
+                        line.replace('\t', " ")
+                    );
+                    eprintln!("    ours {ours}\n    them {theirs}");
+                }
+                start = end + 1;
+            }
         }
     }
     Ok(())
@@ -1176,13 +1250,13 @@ fn painting_failure_census() -> Result<()> {
                     &node_cache,
                     options,
                 );
-                let ranges = [0usize, 1usize].map(|side| {
-                    crate::diff::text::ranges_for_options(
-                        &text_diff.all(side),
-                        contents[side],
-                        options,
-                    )
-                });
+                let ranges = crate::diff::text::ranges_for_options_pair(
+                    &text_diff.all(0),
+                    contents[0],
+                    &text_diff.all(1),
+                    contents[1],
+                    options,
+                );
                 let labels = [0usize, 1usize]
                     .map(|side| label_bytes_from_ranges(contents[side], &ranges[side]));
                 (labels, ranges)

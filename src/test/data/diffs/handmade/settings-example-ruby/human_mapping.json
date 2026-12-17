@@ -3334,6 +3334,44 @@
               "end_column": 11
             }
           ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 25,
+              "start_column": 15,
+              "end_row": 25,
+              "end_column": 17
+            }
+          ],
+          "after": [
+            {
+              "start_row": 24,
+              "start_column": 15,
+              "end_row": 24,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 25,
+              "start_column": 22,
+              "end_row": 25,
+              "end_column": 42
+            }
+          ],
+          "after": [
+            {
+              "start_row": 24,
+              "start_column": 26,
+              "end_row": 24,
+              "end_column": 46
+            }
+          ]
         }
       ]
     }

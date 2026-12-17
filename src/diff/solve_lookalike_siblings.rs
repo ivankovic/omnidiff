@@ -35,6 +35,15 @@
 //! look-alike lacks, and keeps its pairing. Without these two conditions the pass measured 19
 //! better / 41 worse; with them 6 better / 1 worse.
 //!
+//! Two that lent only to each other are paired too: `return { ... }` becoming
+//! `return setmetatable({ ... }, Item)` in a function renamed from `record` to `item`
+//! (`settings-example-lua`) pins the table by its hash before the tree edit distance runs, one
+//! level deeper than it was, and the distance then deletes one function and inserts the other
+//! around it. Only when the content lent changed depth, as hash pinning leaves it; when neither
+//! holds an unpaired node of their kind, which would be the real counterpart inside a wrapper;
+//! and up to [`MAX_LEAVES_LENT_WITHIN`] leaves (2026-12-16: painting 4 fixtures better, none worse,
+//! -691 bytes; mapping 7866 -> 7773 mismatches).
+//!
 //! The pairs inside the two are undone, the two are resolved by a tree edit distance of their own,
 //! and whatever they had lent out is inserted or deleted.
 
@@ -49,6 +58,13 @@ const SOURCE: &str = "lookalike_sibling";
 /// pre-matching the pipeline runs first, pairs worse than the pipeline did
 /// (`html-berndporr-iir1-a-lot-of-new-functionality`, 2206 leaves).
 const MAX_LEAVES: usize = 1000;
+
+/// The most leaves the smaller of two look-alikes that lent only to each other may have. A
+/// function split in two (`impl ModuleType` giving `parse` and `into_effect` in a new impl,
+/// `rust-turbopack-module-rule`) lends its parts into one look-alike too, and is no rename; the
+/// renamed functions this is for are small (`settings-example-lua`: 10 leaves,
+/// `c-openssl-openssl-a-few-changes` under 200).
+const MAX_LEAVES_LENT_WITHIN: usize = 200;
 
 /// Every node of `root`'s subtree, `root` included.
 fn subtree(meta: &ASTMetadata, root: usize) -> Vec<usize> {
@@ -216,7 +232,33 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
             let lent_elsewhere = lent_elsewhere
                 && covered(&lent_by_b, &texts_a[j])
                 && covered(&lent_by_a, &texts_b[i]);
-            if local_b && local_a && lent_elsewhere {
+            // Or lent only to each other, below where the distance would have paired them: a
+            // subtree pinned by its hash before the distance ran keeps its new depth, and the
+            // distance then replaces the two around it (`settings-example-lua`).
+            let depth_in = |meta: &ASTMetadata, id: usize, root: usize| {
+                meta.node_to_depth.get(&id).copied().unwrap_or(0)
+                    - meta.node_to_depth.get(&root).copied().unwrap_or(0)
+            };
+            let deepened = partners_b.iter().any(|&(own, partner)| {
+                depth_in(before, own, open_b[i]) != depth_in(after, partner, open_a[j])
+            });
+            // Not when one of the two holds an unpaired node of their kind: that node is the
+            // look-alike's counterpart, and the other a wrapper added or removed around it (`<li>`
+            // around a `<button>`, `html-mozilla-firefox-firefox-remove-li-around-button`).
+            let wraps_its_kind =
+                |meta: &ASTMetadata, map: &FxHashMap<usize, usize>, root: usize| {
+                    subtree(meta, root)
+                        .into_iter()
+                        .any(|d| d != root && kind(meta, d) == Some(child_kind) && unpaired(map, d))
+                };
+            let lent_within = deepened
+                && smaller <= MAX_LEAVES_LENT_WITHIN
+                && !wraps_its_kind(before, &diff.before_node_map, open_b[i])
+                && !wraps_its_kind(after, &diff.after_node_map, open_a[j])
+                && (!partners_b.is_empty() || !partners_a.is_empty())
+                && partners_b.iter().all(|&(_, p)| inside_a.contains(&p))
+                && partners_a.iter().all(|&(_, p)| inside_b.contains(&p));
+            if local_b && local_a && (lent_elsewhere || lent_within) {
                 pairs.push((open_b[i], open_a[j]));
             }
         }

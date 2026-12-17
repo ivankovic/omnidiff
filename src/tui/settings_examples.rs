@@ -27,7 +27,7 @@
 //! says why the option cannot show in that language.
 
 use crate::code::Language;
-use crate::diff::text::{RangeMatch, RenderOptions, TextOperation, ranges_for_options};
+use crate::diff::text::{RangeMatch, RenderOptions, TextOperation, ranges_for_options_pair};
 use crate::diff::text_range::{SourceColumn, SourceRow, SourceText};
 
 /// One language's example pair.
@@ -70,8 +70,8 @@ macro_rules! example {
 /// Every example, one per language with a grammar, then plain text.
 pub const EXAMPLES: &[SettingsExample] = &[
     example!("rust", "rs", Language::Rust, &[]),
-    example!("lua", "lua", Language::LUA, &[]),
-    example!("r", "r", Language::R, &[]),
+    example!("lua", "lua", Language::LUA, WORDS_ALREADY_WHOLE),
+    example!("r", "r", Language::R, WORDS_ALREADY_WHOLE),
     example!("javascript", "js", Language::JavaScript, &[]),
     example!("typescript", "ts", Language::TypeScript, &[]),
     example!("tsx", "tsx", Language::TSX, &[]),
@@ -84,20 +84,29 @@ pub const EXAMPLES: &[SettingsExample] = &[
     example!("json", "json", Language::JSON, &[]),
     example!("yaml", "yaml", Language::YAML, &[]),
     example!("c", "c", Language::C, &[]),
-    example!("cpp", "cpp", Language::CPP, &[]),
-    example!("csharp", "cs", Language::CSharp, &[]),
-    example!("java", "java", Language::Java, &[]),
+    example!("cpp", "cpp", Language::CPP, WORDS_ALREADY_WHOLE),
+    example!("csharp", "cs", Language::CSharp, WORDS_ALREADY_WHOLE),
+    example!("java", "java", Language::Java, WORDS_ALREADY_WHOLE),
     example!("kotlin", "kt", Language::Kotlin, &[]),
-    example!("scala", "scala", Language::Scala, &[]),
+    example!("scala", "scala", Language::Scala, WORDS_ALREADY_WHOLE),
     example!("go", "go", Language::Go, &[]),
     example!("swift", "swift", Language::Swift, &[]),
     example!("python", "py", Language::Python, &[]),
-    example!("ruby", "rb", Language::Ruby, &[]),
-    example!("php", "php", Language::PHP, &[]),
+    example!("ruby", "rb", Language::Ruby, WORDS_ALREADY_WHOLE),
+    example!("php", "php", Language::PHP, WORDS_ALREADY_WHOLE),
     example!("perl", "pl", Language::Perl, &[]),
     example!("sql", "sql", Language::SQL, &[(5, SQL_NO_RESHAPED_MOVES)]),
     example!("text", "txt", Language::Unknown, PLAIN_TEXT_NO_EFFECT),
 ];
+
+/// What an example whose every changed word shares no part with its replacement cannot show:
+/// such a word is painted whole with [`RenderOptions::whole_word_updates`] off too (`units` ->
+/// `metres`), so the setting has nothing left to widen.
+const WORDS_ALREADY_WHOLE: &[(usize, &str)] = &[(
+    9,
+    "Every word changed here shares none of its parts with its replacement, so it is \
+    painted whole with this setting off as well.",
+)];
 
 /// What plain text cannot show. Without a grammar a file is compared line by line and a rewritten
 /// line word by word (`diff::text::plain_text_line_diff_with_options`): words, blanks and the
@@ -156,8 +165,13 @@ pub fn painted(
     let (data, _) =
         crate::tui::app::compute_diff_of_texts(path, example.before, path, example.after, options)
             .ok()?;
-    let before = ranges_for_options(&data.before_ranges, &data.before_contents, options);
-    let after = ranges_for_options(&data.after_ranges, &data.after_contents, options);
+    let [before, after] = ranges_for_options_pair(
+        &data.before_ranges,
+        &data.before_contents,
+        &data.after_ranges,
+        &data.after_contents,
+        options,
+    );
     Some((
         [
             labels(&data.before_contents, &before),

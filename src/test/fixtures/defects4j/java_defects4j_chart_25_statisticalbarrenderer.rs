@@ -34,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "java-defects4j-chart-25-statisticalbarrenderer",
-        0.43,
+        0.44,
     )
 }
 

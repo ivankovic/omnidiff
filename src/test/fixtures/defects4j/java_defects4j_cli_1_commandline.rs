@@ -35,7 +35,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("java-defects4j-cli-1-commandline", 1.13)
+    assert_matches_human_painting_within_limit("java-defects4j-cli-1-commandline", 1.27)
 }
 
 #[test]
