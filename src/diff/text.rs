@@ -44,7 +44,7 @@ pub use plain_text_diff::{
 };
 pub use render_options::{
     OPTION_INFO, OptionInfo, RangeMatch, RenderOptions, TextOperation, is_structural_only,
-    ranges_for_options,
+    ranges_for_options, ranges_for_options_pair,
 };
 pub use summary::{
     ChangeCounts, DiffSummary, change_counts, is_comment_only_diff, line_operations,

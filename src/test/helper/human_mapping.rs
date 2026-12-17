@@ -1051,14 +1051,20 @@ pub fn omnidiff_painting_labels(
         } => [before_ranges.clone(), after_ranges.clone()],
     };
 
+    let shown = crate::diff::text::ranges_for_options_pair(
+        &sides[0],
+        &before.contents,
+        &sides[1],
+        &after.contents,
+        options,
+    );
     [0usize, 1usize].map(|side| {
         let contents = if side == 0 {
             &before.contents
         } else {
             &after.contents
         };
-        let ranges = crate::diff::text::ranges_for_options(&sides[side], contents, options);
-        label_bytes_from_ranges(contents, &ranges)
+        label_bytes_from_ranges(contents, &shown[side])
     })
 }
 

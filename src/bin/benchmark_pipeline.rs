@@ -35,7 +35,7 @@ use std::hash::Hasher as _;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use omnidiff::code::{ASTMetadata, Code};
-use omnidiff::diff::text::{RangeMatch, RenderOptions, TextDiff, ranges_for_options};
+use omnidiff::diff::text::{RangeMatch, RenderOptions, TextDiff, ranges_for_options_pair};
 use omnidiff::diff::{ASTDiff, NodeCache};
 use omnidiff::test::helper;
 
@@ -244,8 +244,13 @@ fn painted(before: &Code, after: &Code, diff: Option<&ASTDiff>, options: RenderO
             options,
         ),
     };
-    let before_shown = ranges_for_options(&before_ranges, &before.contents, options);
-    let after_shown = ranges_for_options(&after_ranges, &after.contents, options);
+    let [before_shown, after_shown] = ranges_for_options_pair(
+        &before_ranges,
+        &before.contents,
+        &after_ranges,
+        &after.contents,
+        options,
+    );
     format!(
         "before\n{}after\n{}before shown\n{}after shown\n{}",
         ranges_text(&before_ranges),
@@ -419,8 +424,14 @@ impl Stopwatch {
 fn render(before: &Code, after: &Code, diff: &ASTDiff, options: RenderOptions) -> usize {
     let node_cache = NodeCache::build(before, after);
     let text_diff = TextDiff::from_with_options(before, after, diff, &node_cache, options);
-    ranges_for_options(&text_diff.all(0), &before.contents, options).len()
-        + ranges_for_options(&text_diff.all(1), &after.contents, options).len()
+    let [before_shown, after_shown] = ranges_for_options_pair(
+        &text_diff.all(0),
+        &before.contents,
+        &text_diff.all(1),
+        &after.contents,
+        options,
+    );
+    before_shown.len() + after_shown.len()
 }
 
 /// One run of one fixture through every stage up to `until`. `None` when the directory holds no

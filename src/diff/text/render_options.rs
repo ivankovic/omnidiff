@@ -153,7 +153,8 @@ pub struct RenderOptions {
     pub paint_displaced_moves: bool,
     /// Whether a relocation the two walks describe over different extents paints on both sides.
     /// On, `reconcile_moves` reads such a pair as agreement and keeps both claims; off, it keeps
-    /// only the more economical account.
+    /// only the more economical account. On, too, kept text one side's display filters paint
+    /// moved is painted moved on the other side ([`ranges_for_options_pair`]).
     ///
     /// The presets disagree: mirroring a relocation onto the second panel doubles the bytes
     /// `MINIMAL` paints, while `EXTENDED` wants a `Move` that leads to a highlighted node.
@@ -1357,4 +1358,148 @@ pub(crate) fn range_is_structural_only(lines: &[&str], range: &TextRange) -> Opt
     }
     // A zero-width placeholder is not structural (see `is_structural_only`).
     Some(saw_any)
+}
+
+/// Both sides' [`ranges_for_options`], read as one diff: under
+/// [`RenderOptions::paint_resized_moves`] ("Moves through rewritten code": a moved piece painted
+/// on both sides) kept text one side's display filter paints `Move` is painted `Move` on the other
+/// side too, where nothing else paints it. A pair shares its fate, and
+/// the filters that paint kept text read one side's rows only: `largest <- max(sapply(boxes,
+/// area))` -> `biggest <- max(sapply(boxes, area), na.rm = TRUE)` paints ` <- max(sapply(boxes,
+/// area)` moved between the after row's two edits, and the before row, whose only edit is its
+/// first word, takes it along (`settings-example-r`). 2026-12-17: 26 fixtures better, 12 worse
+/// (-963/+284 bytes), 3 settings examples better and none worse.
+///
+/// Only text the walk called `Identical` is carried across: its partner is the same text at the
+/// range's `destination`, so a byte maps to a byte. The walk's own moves are painted on both sides
+/// already.
+pub fn ranges_for_options_pair(
+    before_ranges: &[RangeMatch],
+    before: &str,
+    after_ranges: &[RangeMatch],
+    after: &str,
+    options: RenderOptions,
+) -> [Vec<RangeMatch>; 2] {
+    let mut shown = [
+        ranges_for_options(before_ranges, before, options),
+        ranges_for_options(after_ranges, after, options),
+    ];
+    if !options.paint_resized_moves {
+        return shown;
+    }
+    let texts = [SourceText::new(before), SourceText::new(after)];
+    let to_before = moves_carried_across(after_ranges, &shown[1], &texts[1], &shown[0], &texts[0]);
+    let to_after = moves_carried_across(before_ranges, &shown[0], &texts[0], &shown[1], &texts[1]);
+    shown[0].extend(to_before);
+    shown[1].extend(to_after);
+    shown
+}
+
+/// The `Move` ranges [`ranges_for_options_pair`] adds to the other side: the partners of the kept
+/// text in `ranges` (one side's walk output) that `shown` (its filtered ranges) paints `Move`,
+/// less what `other_shown` paints already, trimmed of whitespace, row by row.
+fn moves_carried_across(
+    ranges: &[RangeMatch],
+    shown: &[RangeMatch],
+    text: &SourceText,
+    other_shown: &[RangeMatch],
+    other_text: &SourceText,
+) -> Vec<RangeMatch> {
+    let offset = |source: &SourceText, row: usize, column: usize| {
+        source
+            .byte_index(
+                crate::diff::text_range::SourceRow::from_raw(row),
+                crate::diff::text_range::SourceColumn::from_raw(column),
+            )
+            .map(|offset| offset.get())
+    };
+    // Sorted `(start, end)` byte spans.
+    let spans = |ranges: &[RangeMatch], source: &SourceText, keep: fn(&TextOperation) -> bool| {
+        let mut spans: Vec<(usize, usize)> = ranges
+            .iter()
+            .filter(|range| keep(&range.operation))
+            .filter_map(|range| {
+                let r = &range.source;
+                Some((
+                    offset(source, r.start_row, r.start_column)?,
+                    offset(source, r.end_row, r.end_column)?,
+                ))
+            })
+            .filter(|(start, end)| start < end)
+            .collect();
+        spans.sort_unstable();
+        spans
+    };
+    // Those of `spans` overlapping `[start, end)`. Painted ranges hardly overlap one another, so
+    // the ends run in order with the starts.
+    let overlapping = |spans: &[(usize, usize)], start: usize, end: usize| {
+        let first = spans.partition_point(|&(_, span_end)| span_end <= start);
+        spans[first..]
+            .iter()
+            .take_while(move |&&(span_start, _)| span_start < end)
+            .copied()
+            .collect::<Vec<_>>()
+    };
+    let moves = spans(shown, text, |operation| *operation == TextOperation::Move);
+    let other_painted = spans(other_shown, other_text, |operation| {
+        *operation != TextOperation::Identical
+    });
+    let (source, other_source) = (text.text(), other_text.text());
+    let mut added = Vec::new();
+    for kept in ranges
+        .iter()
+        .filter(|range| range.operation == TextOperation::Identical)
+    {
+        let (k, d) = (&kept.source, &kept.destination);
+        let (Some(start), Some(end), Some(other_start)) = (
+            offset(text, k.start_row, k.start_column),
+            offset(text, k.end_row, k.end_column),
+            offset(other_text, d.start_row, d.start_column),
+        ) else {
+            continue;
+        };
+        if start >= end
+            || other_source.get(other_start..other_start + (end - start)) != source.get(start..end)
+        {
+            continue;
+        }
+        for (move_start, move_end) in overlapping(&moves, start, end) {
+            let (from, to) = (
+                other_start + move_start.max(start) - start,
+                other_start + move_end.min(end) - start,
+            );
+            // The stretches of `[from, to)` nothing paints yet.
+            let mut cursor = from;
+            let mut gaps = Vec::new();
+            for (painted_start, painted_end) in overlapping(&other_painted, from, to) {
+                if painted_start > cursor {
+                    gaps.push((cursor, painted_start));
+                }
+                cursor = cursor.max(painted_end);
+            }
+            if cursor < to {
+                gaps.push((cursor, to));
+            }
+            for (gap_start, gap_end) in gaps {
+                // Row by row, each trimmed of its blanks.
+                let mut row_start = gap_start;
+                for piece in other_source[gap_start..gap_end].split('\n') {
+                    let piece_start = row_start;
+                    row_start += piece.len() + 1;
+                    let trimmed = piece.trim();
+                    if trimmed.is_empty() {
+                        continue;
+                    }
+                    let first = piece_start + (piece.len() - piece.trim_start().len());
+                    let (row, column) = other_text.position(first);
+                    added.push(RangeMatch {
+                        source: TextRange::new(row, column, row, column + trimmed.len()),
+                        destination: kept.source.clone(),
+                        operation: TextOperation::Move,
+                    });
+                }
+            }
+        }
+    }
+    added
 }

@@ -27,7 +27,7 @@
 //! says why the option cannot show in that language.
 
 use crate::code::Language;
-use crate::diff::text::{RangeMatch, RenderOptions, TextOperation, ranges_for_options};
+use crate::diff::text::{RangeMatch, RenderOptions, TextOperation, ranges_for_options_pair};
 use crate::diff::text_range::{SourceColumn, SourceRow, SourceText};
 
 /// One language's example pair.
@@ -165,8 +165,13 @@ pub fn painted(
     let (data, _) =
         crate::tui::app::compute_diff_of_texts(path, example.before, path, example.after, options)
             .ok()?;
-    let before = ranges_for_options(&data.before_ranges, &data.before_contents, options);
-    let after = ranges_for_options(&data.after_ranges, &data.after_contents, options);
+    let [before, after] = ranges_for_options_pair(
+        &data.before_ranges,
+        &data.before_contents,
+        &data.after_ranges,
+        &data.after_contents,
+        options,
+    );
     Some((
         [
             labels(&data.before_contents, &before),

@@ -196,11 +196,17 @@ fn tree_painting_labels(
             &node_cache,
             options,
         );
+        let shown = crate::diff::text::ranges_for_options_pair(
+            &text_diff.all(0),
+            &before.contents,
+            &text_diff.all(1),
+            &after.contents,
+            options,
+        );
         [(0usize, &before.contents), (1usize, &after.contents)]
             .into_iter()
             .map(|(side, contents)| {
-                let ranges =
-                    crate::diff::text::ranges_for_options(&text_diff.all(side), contents, options);
+                let ranges = shown[side].clone();
                 // `DUMP_RANGES=1` prints every painted range of the side, with its text.
                 if std::env::var("DUMP_RANGES").is_ok() {
                     for range in &ranges {
@@ -1244,13 +1250,13 @@ fn painting_failure_census() -> Result<()> {
                     &node_cache,
                     options,
                 );
-                let ranges = [0usize, 1usize].map(|side| {
-                    crate::diff::text::ranges_for_options(
-                        &text_diff.all(side),
-                        contents[side],
-                        options,
-                    )
-                });
+                let ranges = crate::diff::text::ranges_for_options_pair(
+                    &text_diff.all(0),
+                    contents[0],
+                    &text_diff.all(1),
+                    contents[1],
+                    options,
+                );
                 let labels = [0usize, 1usize]
                     .map(|side| label_bytes_from_ranges(contents[side], &ranges[side]));
                 (labels, ranges)
