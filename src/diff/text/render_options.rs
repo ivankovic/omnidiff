@@ -419,6 +419,9 @@ pub fn ranges_for_options(
     let result = ranges_for_options_impl(ranges, source, options);
     // 2026-12-17: 7 fixtures better, none worse; 4 settings examples better.
     let result = fold_indentation_deleted(source, options, result);
+    // 2026-12-17: 4 fixtures better, none worse (-78 bytes); without the edited-row test a block
+    // only re-indented paints its first row's indentation too, 6 fixtures worse (+546).
+    let result = indentation_of_a_moved_block(source, options, result);
     let result = moves_between_painted(source, options, result, usize::MAX);
     // A partner a move took along can open a new gap (`<` of `<p v-if="parched">`, whose `>` the
     // walk moved), filled by a second pass over rows of ordinary length: on a longer one the
@@ -568,6 +571,67 @@ fn fold_indentation_deleted(
         });
     }
     out
+}
+
+/// Under [`RenderOptions::leading_whitespace`], the first row of a block moved whole paints its
+/// indentation with it, as the walk's merged `Move` paints the indentation of every later row: a
+/// row opening with a `Move` at its indentation, holding an edit besides, whose last piece is a
+/// `Move` running on into the next rows. `<h2>Next meeting</h2>` -> `<h3>Next meeting</h3>` moved
+/// into a new `<section>` with the rows after it (`settings-example-html`). A block only
+/// re-indented is left alone: the paintings mark its indentation change, not its rows
+/// (`html-mozilla-firefox-firefox-remove-li-around-button`).
+fn indentation_of_a_moved_block(
+    source: &str,
+    options: RenderOptions,
+    mut result: Vec<RangeMatch>,
+) -> Vec<RangeMatch> {
+    if !options.leading_whitespace {
+        return result;
+    }
+    let lines: Vec<&str> = source.split('\n').collect();
+    // Per row: the index of the range starting at its indentation, and whether a `Move` starting
+    // on it runs on past it.
+    let mut opening: std::collections::HashMap<usize, usize> = Default::default();
+    let mut runs_on: std::collections::HashSet<usize> = Default::default();
+    let mut painted_before: std::collections::HashSet<usize> = Default::default();
+    // Rows holding an edit besides the move: a block moved and changed, not only re-indented.
+    let mut edited: std::collections::HashSet<usize> = Default::default();
+    for (index, range) in result.iter().enumerate() {
+        let r = &range.source;
+        let Some(line) = lines.get(r.start_row) else {
+            continue;
+        };
+        let indentation = line.len() - line.trim_start().len();
+        if range.operation != TextOperation::Identical
+            && r.start_column < indentation
+            && r.end_row == r.start_row
+            && r.end_column > r.start_column
+        {
+            painted_before.insert(r.start_row);
+        }
+        if matches!(
+            range.operation,
+            TextOperation::Update | TextOperation::Insert | TextOperation::Delete
+        ) && r.end_column > r.start_column
+        {
+            edited.insert(r.start_row);
+        }
+        if range.operation != TextOperation::Move {
+            continue;
+        }
+        if indentation > 0 && r.start_column == indentation {
+            opening.insert(r.start_row, index);
+        }
+        if r.end_row > r.start_row + usize::from(r.end_column == 0) {
+            runs_on.insert(r.start_row);
+        }
+    }
+    for (row, index) in opening {
+        if runs_on.contains(&row) && !painted_before.contains(&row) && edited.contains(&row) {
+            result[index].source.start_column = 0;
+        }
+    }
+    result
 }
 
 /// The widest row whose kept text between painted pieces [`moves_between_painted`] paints moved.
