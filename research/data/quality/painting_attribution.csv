@@ -2383,7 +2383,7 @@ scala-ymnk-jzlib-add-one-test-case,extended,9208,0,0,0,2,0
 scala-ymnk-jzlib-add-one-test-case,minimal,9208,0,0,0,2,0
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,extended,2036,26,26,0,2,0
 scala-ymnk-jzlib-interesting-probably-has-no-optimal-solution,minimal,2036,1,1,0,2,0
-settings-example-bash,extended,1144,26,24,2,2,0
+settings-example-bash,extended,1144,14,12,2,2,0
 settings-example-bash,minimal,1144,4,4,0,2,0
 settings-example-c,extended,1627,27,10,17,2,0
 settings-example-c,minimal,1627,31,17,19,2,0
@@ -2429,7 +2429,7 @@ settings-example-tsx,extended,2030,9,6,5,2,0
 settings-example-tsx,minimal,2030,5,0,5,2,0
 settings-example-typescript,extended,2031,16,5,13,2,0
 settings-example-typescript,minimal,2031,7,0,7,2,0
-settings-example-vim,extended,1657,25,25,0,2,0
+settings-example-vim,extended,1657,5,5,0,2,0
 settings-example-vim,minimal,1657,5,5,0,2,0
 settings-example-vue,extended,1023,18,18,0,2,0
 settings-example-vue,minimal,1023,11,11,0,2,0
@@ -2500,7 +2500,7 @@ shellscript-openhands-openhands-update-string-value,single,179,0,0,0,1,0
 shellscript-openlightingproject-ola-real-small-change,extended,29168,1,1,0,2,0
 shellscript-openlightingproject-ola-real-small-change,minimal,29168,0,0,0,2,0
 shellscript-paddlepaddle-paddleocr-insert-inside-a-string,single,598,0,0,0,1,0
-shellscript-pandas-dev-pandas-remove-one-line,extended,10550,15,2,13,2,0
+shellscript-pandas-dev-pandas-remove-one-line,extended,10550,21,2,23,2,0
 shellscript-pandas-dev-pandas-remove-one-line,minimal,10550,7,2,5,2,0
 shellscript-pi-hole-pi-hole-add-comment,single,620,0,0,0,1,0
 shellscript-pi-hole-pi-hole-sql-code-in-string-constant,extended,107298,134,628,518,2,0
@@ -2739,7 +2739,7 @@ vimscript-neovim-neovim-changes-in-string,minimal,1910,9,9,0,1,0
 vimscript-neovim-neovim-comment-only-insert,single,1030,0,0,0,1,0
 vimscript-neovim-neovim-date-update-plus-bugfix,single,1280,0,0,0,1,0
 vimscript-neovim-neovim-expand-author-comment,single,636,0,0,0,1,0
-vimscript-neovim-neovim-i-have-no-idea-what-this-diff-does,extended,48527,9,9,0,2,0
+vimscript-neovim-neovim-i-have-no-idea-what-this-diff-does,extended,48527,0,0,0,2,0
 vimscript-neovim-neovim-i-have-no-idea-what-this-diff-does,minimal,48527,3,3,0,2,0
 vimscript-neovim-neovim-improved-asserts,extended,21079,0,0,0,2,0
 vimscript-neovim-neovim-improved-asserts,minimal,21079,0,0,0,2,0

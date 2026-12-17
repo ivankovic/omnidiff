@@ -426,7 +426,89 @@ pub fn ranges_for_options(
     // (`shellscript-pi-hole-pi-hole-sql-code-in-string-constant`). 2026-12-16: 22 fixtures better,
     // 8 worse (-442/+171 bytes), 6 settings examples better.
     let result = moves_between_painted(source, options, result, MAX_ROW_FOR_MOVES_BETWEEN);
-    fill_whitespace_between_painted(source, options, result)
+    let result = fill_whitespace_between_painted(source, options, result);
+    // 2026-12-17: settings-example-bash 26 -> 14; one fixture 6 bytes worse on omnidiff's mapping
+    // only.
+    joined_continuations(source, options, result)
+}
+
+/// Under [`RenderOptions::leading_whitespace`], a line continuation whose rows were joined into
+/// one is an edit like any other character: the `\` (before the line break, as in shell, or
+/// opening the next row, as in Vim script) and the blanks around it are painted `Delete` (or
+/// `Insert` on the after side) when the painted ranges on both sides of it have their partners on
+/// one row. `record \` / `name "$1" \` / `count "$2"` -> `item "$1" "$2"`
+/// (`settings-example-bash`), `s:Pairs(` / `\ 'title', a:title,` -> `s:Header(a:title, ..`
+/// (`settings-example-vim`).
+fn joined_continuations(
+    source: &str,
+    options: RenderOptions,
+    mut result: Vec<RangeMatch>,
+) -> Vec<RangeMatch> {
+    if !options.leading_whitespace || !source.contains('\\') {
+        return result;
+    }
+    let text = SourceText::new(source);
+    let offset = |row: usize, column: usize| {
+        text.byte_index(
+            crate::diff::text_range::SourceRow::from_raw(row),
+            crate::diff::text_range::SourceColumn::from_raw(column),
+        )
+        .map(|offset| offset.get())
+    };
+    let mut painted: Vec<(usize, usize, usize)> = result
+        .iter()
+        .enumerate()
+        .filter(|(_, range)| range.operation != TextOperation::Identical)
+        .filter_map(|(index, range)| {
+            let r = &range.source;
+            Some((
+                offset(r.start_row, r.start_column)?,
+                offset(r.end_row, r.end_column)?,
+                index,
+            ))
+        })
+        .filter(|(start, end, _)| start < end)
+        .collect();
+    painted.sort_unstable();
+    let mut added = Vec::new();
+    for pair in painted.windows(2) {
+        let ((_, left_end, left), (right_start, _, right)) = (pair[0], pair[1]);
+        if right_start <= left_end {
+            continue;
+        }
+        let gap = &source[left_end..right_start];
+        if gap.matches('\\').count() != 1
+            || gap.matches('\n').count() > 1
+            || !gap
+                .bytes()
+                .all(|byte| matches!(byte, b' ' | b'\t' | b'\\' | b'\n'))
+            || result[left].destination.start_row != result[right].destination.start_row
+        {
+            continue;
+        }
+        let operation = if result[left].operation == TextOperation::Insert
+            || result[right].operation == TextOperation::Insert
+        {
+            TextOperation::Insert
+        } else {
+            TextOperation::Delete
+        };
+        // Each row's piece of the gap; the line break itself is no character to paint.
+        let mut piece_start = left_end;
+        for piece in gap.split('\n') {
+            if !piece.is_empty() {
+                let (row, column) = text.position(piece_start);
+                added.push(RangeMatch {
+                    source: TextRange::new(row, column, row, column + piece.len()),
+                    destination: result[left].destination.clone(),
+                    operation: operation.clone(),
+                });
+            }
+            piece_start += piece.len() + 1;
+        }
+    }
+    result.extend(added);
+    result
 }
 
 /// Under [`RenderOptions::leading_whitespace`], a `Move` that spans rows on this side and lands on
