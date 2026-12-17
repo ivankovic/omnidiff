@@ -820,12 +820,85 @@ pub(crate) fn moves_between_painted(
         columns.dedup();
     }
 
+    // Moved columns no range covers: kept text a narrowed update left out of its pieces
+    // (`book["pages"]` -> `book.pages` deletes `["` and `"]` and keeps `pages`,
+    // `settings-example-python`). 2026-12-17: 13 fixtures better, 2 worse (-125/+20 bytes), 3
+    // settings examples better.
+    let mut uncovered = Vec::new();
+    {
+        let mut covered: std::collections::HashMap<usize, Vec<(usize, usize, usize)>> =
+            Default::default();
+        for (index, range) in result.iter().enumerate() {
+            let r = &range.source;
+            for row in r.start_row..=r.end_row {
+                if !moved.contains_key(&row) {
+                    continue;
+                }
+                let Some(line) = lines.get(row) else { continue };
+                let from = if row == r.start_row {
+                    r.start_column
+                } else {
+                    0
+                };
+                let to = if row == r.end_row {
+                    r.end_column
+                } else {
+                    line.len() + 1
+                };
+                covered.entry(row).or_default().push((from, to, index));
+            }
+        }
+        for (row, columns) in &moved {
+            let line = lines[*row];
+            let spans = covered.get(row).map(Vec::as_slice).unwrap_or_default();
+            for &(from, to) in columns {
+                let mut column = from;
+                while column < to {
+                    if spans.iter().any(|&(f, t, _)| f <= column && column < t) {
+                        column += 1;
+                        continue;
+                    }
+                    let start = column;
+                    while column < to && !spans.iter().any(|&(f, t, _)| f <= column && column < t) {
+                        column += 1;
+                    }
+                    let piece = &line[start..column];
+                    let lead = piece.len() - piece.trim_start().len();
+                    let trimmed = piece.trim();
+                    if trimmed.is_empty() {
+                        continue;
+                    }
+                    // The destination of the range just before it on the row.
+                    let destination = spans
+                        .iter()
+                        .filter(|&&(_, t, _)| t <= start)
+                        .max_by_key(|&&(_, t, _)| t)
+                        .map_or_else(
+                            || TextRange::new(*row, start, *row, start),
+                            |&(_, _, index)| result[index].destination.clone(),
+                        );
+                    uncovered.push(RangeMatch {
+                        source: TextRange::new(
+                            *row,
+                            start + lead,
+                            *row,
+                            start + lead + trimmed.len(),
+                        ),
+                        destination,
+                        operation: TextOperation::Move,
+                    });
+                }
+            }
+        }
+    }
+
     result
         .into_iter()
         .flat_map(|range| match range.operation {
             TextOperation::Identical => split(&range, &moved),
             _ => vec![range],
         })
+        .chain(uncovered)
         .collect()
 }
 

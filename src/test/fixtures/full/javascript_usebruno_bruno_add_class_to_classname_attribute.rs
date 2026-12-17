@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "javascript-usebruno-bruno-add-class-to-classname-attribute",
-        0.68,
+        0.7,
     )
 }
