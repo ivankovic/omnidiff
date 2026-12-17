@@ -1247,12 +1247,33 @@ pub(crate) fn fill_whitespace_between_painted(
                         && !before_left.ends_with('\n')
                         && !before_left.is_empty()
                 };
+            // `"age", age` of a removed map: the deleted head opens its row and the moved last
+            // value runs to the row's end, so the blank between them goes with the value. A value
+            // moved with its own `,` (`name,` on the row above) leaves it to the comma before.
+            // 2026-12-17: 10 settings examples better, nothing worse.
+            let row_head_then_moved_tail = right.operation == TextOperation::Move
+                && matches!(
+                    left.operation,
+                    TextOperation::Insert | TextOperation::Delete
+                )
+                && byte_range(&left.source).is_some_and(|(left_start, _)| {
+                    let row_start = source[..left_start].rfind('\n').map_or(0, |n| n + 1);
+                    source[row_start..left_start].trim().is_empty()
+                })
+                && byte_range(&right.source).is_some_and(|(_, right_end)| {
+                    source[right_end..]
+                        .split('\n')
+                        .next()
+                        .is_some_and(|rest| rest.trim().is_empty())
+                        && !source[..right_end].ends_with(',')
+                });
             let keeps_left = if owned_by_the_update {
                 false
             } else if beside_an_update {
                 right.operation == TextOperation::Update
             } else {
-                source[..left_end].ends_with(',') || rank(&left.operation) == rank(&right.operation)
+                (source[..left_end].ends_with(',') && !row_head_then_moved_tail)
+                    || rank(&left.operation) == rank(&right.operation)
             };
             // The added word owns the blank before it, when kept text precedes that blank.
             if owned_by_the_update && let Some((left_start, _)) = byte_range(&left.source) {
