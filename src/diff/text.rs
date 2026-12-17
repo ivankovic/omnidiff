@@ -1229,6 +1229,10 @@ struct RangeWalk<'a> {
     /// Every node [`RangeWalk::identical_or_move`] painted `Move`, so a closing bracket can follow
     /// its opening one.
     moved: rustc_hash::FxHashSet<usize>,
+    /// Whether the `Move` [`RangeWalk::identical_or_move`] built last is of a node whose parents
+    /// are unpaired on both sides, and whether the range [`RangeWalk::push`] holds ends in one.
+    next_move_dissolved: bool,
+    current_move_dissolved: bool,
     /// Changed single-row constructs that swapped places with a neighbour
     /// ([`RangeWalk::crossed_as_a_row`]): their kept pieces paint `Move` with them. 2026-12-16:
     /// 10 fixtures better, 2 worse (-340/+214 bytes), `settings-example-css` 66 -> 33 under
@@ -1289,6 +1293,8 @@ fn walk_ranges(
         current_range: RangeMatch::zero(),
         embedded,
         moved: rustc_hash::FxHashSet::default(),
+        next_move_dissolved: false,
+        current_move_dissolved: false,
         rows_crossed: rustc_hash::FxHashSet::default(),
         crossed_extents: Vec::new(),
         row_pair: None,
@@ -1674,7 +1680,20 @@ impl<'a> RangeWalk<'a> {
                     };
                     new_range.source.start_row != last_row
                 });
+            let dissolved = std::mem::take(&mut self.next_move_dissolved)
+                && new_range.operation == TextOperation::Move;
+            // Two moved pieces of a construct gone on both sides (a dictionary entry become an
+            // argument) a blank apart are two moves under `Minimal`, the blank left alone
+            // (`settings-example-swift`). 2026-12-17: 4 fixtures better, none worse.
+            let moves_apart = !self.options.interior_whitespace
+                && dissolved
+                && self.current_move_dissolved
+                && new_range.operation == TextOperation::Move
+                && self.current_range.operation == TextOperation::Move
+                && !new_range.source.extends(&self.current_range.source)
+                && new_range.source.start_row == self.current_range.source.end_row;
             if !words_apart
+                && !moves_apart
                 && new_range.extends(
                     &self.current_range,
                     &self.source_text,
@@ -1682,7 +1701,9 @@ impl<'a> RangeWalk<'a> {
                 )
             {
                 self.current_range.extend_into(&new_range);
+                self.current_move_dissolved = dissolved;
             } else {
+                self.current_move_dissolved = dissolved;
                 if !self.current_range.is_zero() {
                     let finished = std::mem::replace(&mut self.current_range, RangeMatch::zero());
                     self.ranges.push(finished);
@@ -1906,6 +1927,8 @@ impl<'a> RangeWalk<'a> {
             TextOperation::Identical
         } else {
             self.moved.insert(node.id());
+            self.next_move_dissolved = self.parent_unpaired(WalkSide::Source, node)
+                && self.parent_unpaired(WalkSide::Destination, destination_node);
             TextOperation::Move
         };
         RangeMatch {
@@ -1913,6 +1936,15 @@ impl<'a> RangeWalk<'a> {
             destination: d,
             operation,
         }
+    }
+
+    /// Whether `node`'s parent on `side` has no partner.
+    fn parent_unpaired(&self, side: WalkSide, node: Node<'a>) -> bool {
+        self.parent(side, node).is_some_and(|parent| {
+            self.diff
+                .mapping_for_node(&parent.id())
+                .is_none_or(|(mapped_id, _)| mapped_id == 0)
+        })
     }
 
     /// Whether `node`'s parent is mapped to `destination_node`'s parent: the node stayed in the

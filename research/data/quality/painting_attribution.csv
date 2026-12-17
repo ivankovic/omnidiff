@@ -191,7 +191,7 @@ cpp-ladybirdbrowser-ladybird-very-interesting-big-change,minimal,708355,327,203,
 cpp-lancos-ponyprog-remove-a-few-lines,extended,32580,0,0,0,2,0
 cpp-lancos-ponyprog-remove-a-few-lines,minimal,32580,0,0,0,2,0
 cpp-laydbird-change-function-signature,extended,36197,202,2,200,2,0
-cpp-laydbird-change-function-signature,minimal,36197,230,77,204,2,0
+cpp-laydbird-change-function-signature,minimal,36197,230,78,205,2,0
 cpp-libreoffice-add-const,extended,51068,1,1,0,2,0
 cpp-libreoffice-add-const,minimal,51068,0,0,0,2,0
 cpp-libreoffice-add-const-2,single,1242,0,0,0,1,0
@@ -649,7 +649,7 @@ go-user-slices-library,minimal,56518,36,36,0,2,0
 html-abs-lang-abs-version-update-in-string,extended,30639,7265,7265,0,2,0
 html-abs-lang-abs-version-update-in-string,minimal,30639,4,4,0,2,0
 html-apache-echarts-actual-structure-change,extended,41773,761,570,193,2,0
-html-apache-echarts-actual-structure-change,minimal,41773,260,44,216,2,0
+html-apache-echarts-actual-structure-change,minimal,41773,258,44,214,2,0
 html-apache-echarts-delete-one-script-tag,extended,35023,0,0,0,2,0
 html-apache-echarts-delete-one-script-tag,minimal,35023,0,0,0,2,0
 html-apache-echarts-raw-text-contains-code,extended,8165,1970,1970,0,2,0
@@ -1956,7 +1956,7 @@ php-nextcloud-server-add-readonly,single,1227,1,1,0,1,0
 php-nextcloud-server-change-time-format-string,extended,150003,0,0,0,2,0
 php-nextcloud-server-change-time-format-string,minimal,150003,4,4,0,2,0
 php-nextcloud-server-real-small-change,extended,1223,10,10,0,2,0
-php-nextcloud-server-real-small-change,minimal,1223,58,58,0,2,0
+php-nextcloud-server-real-small-change,minimal,1223,56,56,0,2,0
 php-nextcloud-server-variable-to-null,single,12373,11,0,11,1,0
 php-nextcloud-server-whitespace-and-added-declaration,single,1663,0,0,0,1,0
 php-php-fig-log-deleted-a-class,extended,9392,0,0,0,2,0
@@ -2424,7 +2424,7 @@ settings-example-scala,minimal,1428,0,0,0,2,0
 settings-example-sql,extended,1528,49,49,0,2,0
 settings-example-sql,minimal,1528,0,0,0,2,0
 settings-example-swift,extended,1871,10,4,12,2,0
-settings-example-swift,minimal,1871,14,26,32,2,0
+settings-example-swift,minimal,1871,10,22,32,2,0
 settings-example-tsx,extended,2030,8,5,5,2,0
 settings-example-tsx,minimal,2030,5,0,5,2,0
 settings-example-typescript,extended,2031,9,4,7,2,0
@@ -2594,7 +2594,7 @@ tsx-apache-superset-error-handling-change,minimal,24796,7,4,5,2,0
 tsx-excalidraw-excalidraw-add-type-to-import,single,395,1,1,0,1,0
 tsx-excalidraw-excalidraw-import-path-change,single,3252,0,0,0,1,0
 tsx-excalidraw-excalidraw-move-from-one-struct-to-other,extended,22176,4,4,0,2,0
-tsx-excalidraw-excalidraw-move-from-one-struct-to-other,minimal,22176,24,24,0,2,0
+tsx-excalidraw-excalidraw-move-from-one-struct-to-other,minimal,22176,20,20,0,2,0
 tsx-greenbone-gsa-add-import-and-use-it,extended,18410,137,99,38,2,0
 tsx-greenbone-gsa-add-import-and-use-it,minimal,18410,39,1,38,2,0
 tsx-keybase-client-change-from-one-import-and-call-to-another,extended,12402,20,0,20,2,0

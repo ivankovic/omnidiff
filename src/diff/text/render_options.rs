@@ -1380,6 +1380,11 @@ pub(crate) fn ranges_for_options_impl(
             matched_rows.extend(first_touched_row..=last_touched_row);
         }
     }
+    let move_starts: std::collections::HashSet<(usize, usize)> = ranges
+        .iter()
+        .filter(|range| range.operation == TextOperation::Move)
+        .map(|range| (range.source.start_row, range.source.start_column))
+        .collect();
 
     ranges
         .iter()
@@ -1451,6 +1456,28 @@ pub(crate) fn ranges_for_options_impl(
                     .collect();
             }
 
+            // A separator the walk parted from the moved value after it, a blank between them
+            // (`:` of `"city": city` -> `city: city`, `settings-example-swift`), stays painted
+            // with it, as it would have inside one range.
+            let parted_separator = range_match.operation == TextOperation::Move
+                && range_match.source.start_row == range_match.source.end_row
+                && lines.get(range_match.source.end_row).is_some_and(|line| {
+                    let rest = line.get(range_match.source.end_column..).unwrap_or("");
+                    let blanks = rest.len() - rest.trim_start_matches([' ', '\t']).len();
+                    blanks > 0
+                        && move_starts.contains(&(
+                            range_match.source.end_row,
+                            range_match.source.end_column + blanks,
+                        ))
+                });
+            let options = if parted_separator {
+                RenderOptions {
+                    structural_punctuation: true,
+                    ..options
+                }
+            } else {
+                options
+            };
             narrow_one_range(&lines, &matched_rows, options, range_match)
                 .into_iter()
                 .collect()
