@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
     // sibling-order-consistency check.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "c-nginx-add-typedef",
-        48,
+        46,
         28,
     )
 }
@@ -44,5 +44,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("c-nginx-add-typedef", 0.5)
+    assert_matches_human_painting_within_limit("c-nginx-add-typedef", 0.49)
 }

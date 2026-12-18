@@ -18,15 +18,12 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
-    // Recorded as found, not examined.
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
+    test::helper::human_mapping::assert_matches_human_mapping(
         "cpp-microsoft-terminal-preproc-add-because-same-name-was-replaced-on-both-sides",
-        2,
-        2,
     )
 }
 
@@ -34,13 +31,15 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "cpp-microsoft-terminal-preproc-add-because-same-name-was-replaced-on-both-sides",
-        0.06,
+        0.02,
     )
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants(
+    // Recorded as found, not examined: invariant(s) 16 (human_solver's V lists them).
+    assert_ground_truth_invariants_with_known_violations(
         "cpp-microsoft-terminal-preproc-add-because-same-name-was-replaced-on-both-sides",
+        1,
     )
 }

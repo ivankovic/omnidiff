@@ -27,14 +27,14 @@ fn mapping() -> Result<()> {
     // so the old clamp was exceeded by the new human mapping, not by an engine change.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "c-sqlite-sqlite-small-but-complex-case",
-        23,
-        18,
+        21,
+        16,
     )
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("c-sqlite-sqlite-small-but-complex-case", 0.1)
+    assert_matches_human_painting_within_limit("c-sqlite-sqlite-small-but-complex-case", 0.08)
 }
 
 #[test]

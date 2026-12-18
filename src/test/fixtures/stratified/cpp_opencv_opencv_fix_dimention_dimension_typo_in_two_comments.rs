@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "cpp-opencv-opencv-fix-dimention-dimension-typo-in-two-comments",
-        0.05,
+        0.04,
     )
 }
 

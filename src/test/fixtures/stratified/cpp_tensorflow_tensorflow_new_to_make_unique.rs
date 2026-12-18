@@ -25,16 +25,14 @@ fn mapping() -> Result<()> {
     // `new Foo(a, b)` became `absl::make_unique<Foo>(a, b)`. The human maps the old
     // `argument_list` to nothing; APTED pairs it with the new one on qualified_name, since the
     // arguments inside are identical. Mostly the two paren pairs: the delimiter-pairing family.
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
+    test::helper::human_mapping::assert_matches_human_mapping(
         "cpp-tensorflow-tensorflow-new-to-make-unique",
-        8,
-        6,
     )
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("cpp-tensorflow-tensorflow-new-to-make-unique", 0.71)
+    assert_matches_human_painting_within_limit("cpp-tensorflow-tensorflow-new-to-make-unique", 0.44)
 }
 
 #[test]

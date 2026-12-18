@@ -34,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "csharp-lidarr-lidarr-small-but-complex-mapping",
-        1.41,
+        1.31,
     )
 }
 

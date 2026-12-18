@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "cpp-bolero-murakami-sprout-copyright-comment-update",
-        0.08,
+        0.0,
     )
 }

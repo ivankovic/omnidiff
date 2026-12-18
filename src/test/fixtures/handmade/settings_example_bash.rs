@@ -28,7 +28,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-bash", 0.88)
+    assert_matches_human_painting_within_limit("settings-example-bash", 0.79)
 }
 
 #[test]

@@ -1652,7 +1652,7 @@
   ],
   "text_mappings": [
     {
-      "name": "Only one solution",
+      "name": "Minimal",
       "entries": [
         {
           "operation": "Delete",
@@ -1673,6 +1673,112 @@
               "start_column": 8,
               "end_row": 169,
               "end_column": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 169,
+              "start_column": 8,
+              "end_row": 169,
+              "end_column": 54
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 169,
+              "start_column": 8,
+              "end_row": 169,
+              "end_column": 12
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 170,
+              "start_column": 11,
+              "end_row": 170,
+              "end_column": 67
+            }
+          ],
+          "after": [
+            {
+              "start_row": 169,
+              "start_column": 25,
+              "end_row": 169,
+              "end_column": 81
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 170,
+              "start_column": 0,
+              "end_row": 170,
+              "end_column": 11
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 170,
+              "start_column": 67,
+              "end_row": 170,
+              "end_column": 85
+            }
+          ],
+          "after": [
+            {
+              "start_row": 170,
+              "start_column": 63,
+              "end_row": 170,
+              "end_column": 81
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 170,
+              "start_column": 0,
+              "end_row": 170,
+              "end_column": 63
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 169,
+              "start_column": 54,
+              "end_row": 169,
+              "end_column": 67
+            }
+          ],
+          "after": [
+            {
+              "start_row": 169,
+              "start_column": 12,
+              "end_row": 169,
+              "end_column": 25
             }
           ]
         }

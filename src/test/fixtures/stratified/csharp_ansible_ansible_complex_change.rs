@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("csharp-ansible-ansible-complex-change", 0.22)
+    assert_matches_human_painting_within_limit("csharp-ansible-ansible-complex-change", 0.18)
 }
 
 #[test]

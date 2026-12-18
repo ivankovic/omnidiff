@@ -24,16 +24,12 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 fn mapping() -> Result<()> {
     // `var` -> `int[]`: the human groups `implicit_type` with both `array_type` and `int` (1
     // invisible).
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
-        "settings-example-csharp",
-        1,
-        0,
-    )
+    test::helper::human_mapping::assert_matches_human_mapping("settings-example-csharp")
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-csharp", 0.11)
+    assert_matches_human_painting_within_limit("settings-example-csharp", 0.0)
 }
 
 #[test]

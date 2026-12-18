@@ -37,6 +37,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "cpp-mikepopoloski-slang-remove-if-condition-and-brackets",
-        0.27,
+        0.1,
     )
 }

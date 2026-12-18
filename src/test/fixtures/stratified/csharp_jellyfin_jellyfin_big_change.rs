@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("csharp-jellyfin-jellyfin-big-change", 1.21)
+    assert_matches_human_painting_within_limit("csharp-jellyfin-jellyfin-big-change", 1.0)
 }
 
 #[test]
