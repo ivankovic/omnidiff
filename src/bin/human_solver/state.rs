@@ -314,6 +314,49 @@ impl TextOverlay {
     }
 }
 
+/// How omnidiff's own diff is painted in the text view's `omnidiff` overlay: `MINIMAL` paints as
+/// few bytes as it can, `EXTENDED` keeps delimiters, whitespace and moved-code context. The same
+/// two presets the ground-truth paintings are named after, selectable from the status bar (`3`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum OmnidiffMode {
+    Minimal,
+    #[default]
+    Extended,
+}
+
+impl OmnidiffMode {
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            OmnidiffMode::Minimal => "minimal",
+            OmnidiffMode::Extended => "extended",
+        }
+    }
+
+    pub(crate) fn render_options(self) -> omnidiff::diff::text::RenderOptions {
+        match self {
+            OmnidiffMode::Minimal => omnidiff::diff::text::RenderOptions::MINIMAL,
+            OmnidiffMode::Extended => omnidiff::diff::text::RenderOptions::EXTENDED,
+        }
+    }
+}
+
+/// The main view the status bar's first item names: the mapping (tree panels) or the text view.
+/// Derived from the modal rather than stored, so the two can never disagree.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MainView {
+    Mapping,
+    Text,
+}
+
+impl MainView {
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            MainView::Mapping => "mapping",
+            MainView::Text => "text",
+        }
+    }
+}
+
 /// Whether the pair has no tree on some side (no grammar, or unrecognised language). One
 /// predicate so the whole tool agrees on text-only mode: the panels, `handle_key`, the generated
 /// stub and [`omnidiff_text_spans`] all key on it.
@@ -329,19 +372,36 @@ pub(crate) fn omnidiff_text_spans(
     after: &Code,
     known: Option<&ASTDiff>,
 ) -> [Vec<(HumanTextSpan, HumanTextVerdict)>; 2] {
+    omnidiff_text_spans_with_mode(before, after, known, OmnidiffMode::Extended)
+}
+
+/// [`omnidiff_text_spans`] under the status bar's chosen `mode`: the text-only fallback and the
+/// AST projection both take the same `RenderOptions` preset.
+pub(crate) fn omnidiff_text_spans_with_mode(
+    before: &Code,
+    after: &Code,
+    known: Option<&ASTDiff>,
+    mode: OmnidiffMode,
+) -> [Vec<(HumanTextSpan, HumanTextVerdict)>; 2] {
     // Keyed on the code, as the product is: `diff_code` returns `Some(ASTDiff)` even with no
     // trees, which would show an empty projection instead of the fallback.
     let sides = if is_text_only(before, after) {
         let (before_ranges, after_ranges) = omnidiff::diff::text::plain_text_line_diff_with_options(
             &before.contents,
             &after.contents,
-            omnidiff::diff::text::RenderOptions::EXTENDED,
+            mode.render_options(),
         );
         [before_ranges, after_ranges]
     } else {
         let project = |ast_diff: &ASTDiff| {
             let node_cache = NodeCache::build(before, after);
-            let text_diff = TextDiff::from(before, after, ast_diff, &node_cache);
+            let text_diff = TextDiff::from_with_options(
+                before,
+                after,
+                ast_diff,
+                &node_cache,
+                mode.render_options(),
+            );
             [text_diff.all(0), text_diff.all(1)]
         };
         // `known` is the background run's diff of these same trees (`App::algo_diff`), so the
@@ -2226,8 +2286,8 @@ pub(crate) enum Modal {
     /// Raised by `/`, pre-filled with `App::last_search`. Enter closes it whether or not anything
     /// matched; a miss is reported on the status line, not re-prompted.
     PromptSearch { input: String },
-    /// Raised by `t`: both sides' source, for reading and for painting the text-range ground truth
-    /// (`HumanTextMapping`). `T` switches to `UnixDiffView`.
+    /// Raised by `t` (or the status bar's `2`): both sides' source, for reading and for painting
+    /// the text-range ground truth (`HumanTextMapping`). `T` switches to `UnixDiffView`.
     TextView { state: TextPaintState },
     /// Raised by `V`: every self-contradiction in this case's ground truth; Enter moves both trees
     /// and text panels onto one. A snapshot of the in-memory mapping, taken on open.
@@ -2378,8 +2438,6 @@ pub(crate) struct App {
     pub(crate) undo_stack: Vec<HumanMapping>,
     /// What `U` undid, for Ctrl-r; cleared by the next edit.
     pub(crate) redo_stack: Vec<HumanMapping>,
-    /// The keystroke log (`keylog`), `None` when it could not be opened.
-    pub(crate) key_log: Option<KeyLog>,
     pub(crate) status: Option<String>,
     pub(crate) modal: Option<Modal>,
     pub(crate) should_quit: bool,
@@ -2421,8 +2479,13 @@ pub(crate) struct App {
     /// each `o`: the picker lists them beside the code cases, and a row is content exactly when
     /// its name is here.
     pub(crate) content_rows: std::collections::HashMap<String, crate::ContentRow>,
-    /// What the `t` view paints (see `TextOverlay`), cycled by `o`.
+    /// What the `t` view paints (see `TextOverlay`), cycled by `o`, selectable from the status
+    /// bar's `2` dropdown.
     pub(crate) text_overlay: TextOverlay,
+    /// How omnidiff's own diff is painted in the `omnidiff` overlay (see `OmnidiffMode`),
+    /// selectable from the status bar's `3` dropdown. Persists across cases, like the overlay
+    /// used to.
+    pub(crate) omnidiff_mode: OmnidiffMode,
     /// omnidiff's text ranges per side, computed on first use and dropped on case change.
     pub(crate) algo_text_spans: Option<[Vec<(HumanTextSpan, HumanTextVerdict)>; 2]>,
     /// The painting the `t` view edits; see `starting_solution`. Changed by `s`/`L`.
@@ -2472,7 +2535,6 @@ impl App {
             edits: 0,
             undo_stack: Vec::new(),
             redo_stack: Vec::new(),
-            key_log: None,
             status: Some(
                 "Loaded. m match, d/D delete, i/I insert, u unmark, s save, q quit, o open."
                     .to_string(),
@@ -2495,6 +2557,7 @@ impl App {
             content_rows: std::collections::HashMap::new(),
             text_solution,
             text_overlay: TextOverlay::default(),
+            omnidiff_mode: OmnidiffMode::default(),
             algo_text_spans: None,
             diff_unmarked: None,
             last_search: None,
@@ -2518,6 +2581,15 @@ impl App {
             inner = outer;
         }
         inner
+    }
+
+    /// Which main view is showing, for the status bar's `view` item: the text view while its
+    /// modal is open, the mapping panels otherwise.
+    pub(crate) fn main_view(&self) -> MainView {
+        match self.modal {
+            Some(Modal::TextView { .. }) => MainView::Text,
+            _ => MainView::Mapping,
+        }
     }
 
     /// The case's name, with the open layers after it, for the title line.

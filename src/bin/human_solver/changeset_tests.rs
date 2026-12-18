@@ -995,10 +995,6 @@ fn the_board_opens_the_pickers_and_steps_to_the_next_case() {
     );
     // The code case underneath was never the one being asked about.
     assert!(!driver.app.dirty);
-    assert_eq!(
-        crate::keylog::mode_name(Some(&Modal::Help { scroll: 0 })),
-        "help"
-    );
 }
 
 // ─── The pair view ──────────────────────────────────────────────────────────────────────────
@@ -1591,19 +1587,6 @@ fn the_pair_view_goes_back_to_the_board_and_saves_the_whole_changeset() {
         board_key(&mut driver.app, KeyCode::Char('q')),
         BoardEnd::Quit
     ));
-}
-
-#[test]
-fn the_key_log_names_the_changeset_views() {
-    let mut driver = Driver::scratch("rust-function-copied", true, false);
-    assert_eq!(board_mode(driver.session()), "board");
-    driver.keys("L");
-    assert_eq!(board_mode(driver.session()), "pool");
-    driver.keys("\x1b\n-");
-    assert_eq!(
-        crate::keylog::mode_name(driver.app.modal.as_ref()),
-        "partners"
-    );
 }
 
 // ─── The sessions that solved four handmade changesets ──────────────────────────────────────

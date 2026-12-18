@@ -146,7 +146,6 @@ use crate::events::{
     FrameState, SessionEnd, handle_choose_filter_value, handle_open_diff_picker,
     handle_open_sample_picker, open_diff_picker, open_sample_picker, run_case_session,
 };
-use crate::keylog::key_name;
 use crate::layers::LayerPaint;
 use crate::navigate::reveal_node;
 use crate::render::{
@@ -4017,18 +4016,6 @@ fn draw_pickers(frame: &mut ratatui::Frame, area: Rect, app: &App) {
     }
 }
 
-/// Which view a board key went to, as the key log names it.
-fn board_mode(session: &Session) -> &'static str {
-    match session.overlay {
-        None if session.filter_typing || session.reject_input.is_some() => "board-typing",
-        None => "board",
-        Some(Overlay::Pool { .. }) => "pool",
-        Some(Overlay::Violations { .. }) => "violations",
-        Some(Overlay::Verdict { .. }) => "verdict",
-        Some(Overlay::Help { .. }) => "help",
-    }
-}
-
 /// The changeset `end` opens, if it opens one: its directory, and whether it is a sample. A
 /// name the `o` picker gave is a corpus changeset unless a single-file case has it; one `O` gave
 /// is a changeset sample when `samples/changesets/` holds it.
@@ -4135,23 +4122,10 @@ fn run_board(
         if key.kind != KeyEventKind::Press {
             continue;
         }
-        let Some(session) = app.changeset.as_ref() else {
+        if app.changeset.is_none() {
             return Ok(SessionEnd::Quit);
-        };
-        // A picker over the board is logged as the picker it is.
-        let mode = match &app.modal {
-            Some(modal) => crate::keylog::mode_name(Some(modal)),
-            None => board_mode(session),
-        };
-        let (revision, was_dirty) = (session.truth.clone(), session.dirty);
-        let end = board_key(app, key.code);
-        let edited = app
-            .changeset
-            .as_ref()
-            .is_some_and(|session| session.dirty && (!was_dirty || session.truth != revision));
-        if let Some(log) = app.key_log.as_mut() {
-            log.record(&app.name, mode, &key_name(key, mode), edited);
         }
+        let end = board_key(app, key.code);
         let mut request = match end {
             BoardEnd::Stay => continue,
             BoardEnd::Quit => return Ok(SessionEnd::Quit),

@@ -9192,6 +9192,212 @@ fn the_paint_view_opens_without_a_tree() {
     );
 }
 
+/// One key through `handle_modal_key` on a small parsed case, as the session loop does.
+fn modal_key(app: &mut App, code: KeyCode) {
+    let source = "fn main() {}\n";
+    let tree = parse_rust(source);
+    let root = tree.root_node();
+    let flat = FlatIndex::new(flatten_visible(root, &app.before.collapsed, None));
+    let caches = rebuild_caches(&app.mapping.entries, root, root);
+    handle_modal_key(
+        app,
+        code,
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
+    );
+}
+
+/// One key through `handle_key` on a small parsed case (no modal open), as the session loop does.
+fn tree_key(app: &mut App, code: KeyCode) {
+    let source = "fn main() {}\n";
+    let tree = parse_rust(source);
+    let root = tree.root_node();
+    let flat = FlatIndex::new(flatten_visible(root, &app.before.collapsed, None));
+    let caches = rebuild_caches(&app.mapping.entries, root, root);
+    let hashes = rustc_hash::FxHashMap::default();
+    handle_key(
+        app,
+        code,
+        &same_tree(
+            &flat,
+            root,
+            &caches,
+            source,
+            &Code::from_string(source, &Language::Rust),
+        ),
+        &hashes,
+        &hashes,
+    );
+}
+
+/// Renders `draw_ui` for a small two-function case and returns the screen text.
+fn draw_case(app: &mut App, width: u16) -> String {
+    let before_source = "fn old_name() {}\n";
+    let after_source = "fn new_name() {}\n";
+    let before_tree = parse_rust(before_source);
+    let after_tree = parse_rust(after_source);
+    let before_root = before_tree.root_node();
+    let after_root = after_tree.root_node();
+    let before_flat = FlatIndex::new(flatten_visible(before_root, &app.before.collapsed, None));
+    let after_flat = FlatIndex::new(flatten_visible(after_root, &app.after.collapsed, None));
+    let caches = rebuild_caches(&app.mapping.entries, before_root, after_root);
+    let backend = ratatui::backend::TestBackend::new(width, 24);
+    let mut terminal = Terminal::new(backend).unwrap();
+    terminal
+        .draw(|f| {
+            draw_ui(
+                f,
+                app,
+                &before_flat,
+                &after_flat,
+                &caches,
+                before_source.as_bytes(),
+                after_source.as_bytes(),
+                0,
+                0,
+                None,
+                None,
+                "test",
+                false,
+            )
+        })
+        .unwrap();
+    rendered_text(&terminal)
+}
+
+/// The status bar names the current main view, overlay and omnidiff mode, each with its keys.
+#[test]
+fn draw_ui_status_bar_shows_view_overlay_and_omnidiff_mode() {
+    let mut app = test_app();
+    let text = draw_case(&mut app, 200);
+    let top_row: String = text.chars().take(200).collect();
+    assert!(
+        top_row.contains("view: mapping (1/2)"),
+        "the status bar should name the mapping view: {top_row}"
+    );
+    assert!(
+        top_row.contains("overlay: human (3/4/5)"),
+        "the status bar should name the human overlay: {top_row}"
+    );
+    assert!(
+        top_row.contains("omnidiff: extended (6/7)"),
+        "the status bar should name the extended omnidiff mode: {top_row}"
+    );
+}
+
+/// With the text view open, the status bar reads "text" and stays on the top row while the view
+/// fills the main area - the two views are peers under one bar.
+#[test]
+fn draw_ui_status_bar_reads_text_and_stays_up_while_the_text_view_is_open() {
+    let mut app = test_app();
+    app.modal = Some(Modal::TextView {
+        state: TextPaintState::default(),
+    });
+    let text = draw_case(&mut app, 200);
+    let top_row: String = text.chars().take(200).collect();
+    assert!(
+        top_row.contains("view: text (1/2)"),
+        "the status bar should name the text view on the top row: {top_row}"
+    );
+    assert!(
+        text.contains("old_name") && text.contains("new_name"),
+        "the text view should render in the main area under the bar: {text}"
+    );
+}
+
+/// `2` switches to the text view; `1` switches back to the mapping view.
+#[test]
+fn status_bar_keys_1_and_2_switch_the_main_view() {
+    let mut app = press_on_case(CaseOrigin::Diffs, "test", KeyCode::Char('2'));
+    assert!(
+        matches!(app.modal, Some(Modal::TextView { .. })),
+        "2 should open the text view, got {:?}",
+        app.modal
+    );
+
+    modal_key(&mut app, KeyCode::Char('1'));
+    assert!(
+        app.modal.is_none(),
+        "1 in the text view should close it, got {:?}",
+        app.modal
+    );
+
+    tree_key(&mut app, KeyCode::Char('2'));
+    assert!(
+        matches!(app.modal, Some(Modal::TextView { .. })),
+        "2 again should reopen it, got {:?}",
+        app.modal
+    );
+}
+
+/// `3`/`4`/`5` choose the overlay, from the mapping panels and from the text view alike.
+#[test]
+fn status_bar_keys_3_4_5_choose_the_overlay() {
+    let app = press_on_case(CaseOrigin::Diffs, "test", KeyCode::Char('4'));
+    assert_eq!(app.text_overlay, TextOverlay::OmniDiff);
+    assert!(
+        app.modal.is_none(),
+        "the overlay keys work from the mapping view too"
+    );
+    assert!(app.algo_text_spans.is_some(), "omnidiff's spans computed");
+
+    // From the text view, and back to human.
+    let mut app = press_on_case(CaseOrigin::Diffs, "test", KeyCode::Char('t'));
+    modal_key(&mut app, KeyCode::Char('5'));
+    assert_eq!(app.text_overlay, TextOverlay::Disagreements);
+    assert!(matches!(app.modal, Some(Modal::TextView { .. })));
+    modal_key(&mut app, KeyCode::Char('3'));
+    assert_eq!(app.text_overlay, TextOverlay::Human);
+    assert!(matches!(app.modal, Some(Modal::TextView { .. })));
+}
+
+/// `6` picks minimal, `7` extended; with a non-human overlay showing, the omnidiff spans are
+/// recomputed under the new mode.
+#[test]
+fn status_bar_keys_6_and_7_choose_the_omnidiff_mode() {
+    let mut app = press_on_case(CaseOrigin::Diffs, "test", KeyCode::Char('t'));
+    modal_key(&mut app, KeyCode::Char('4'));
+    assert_eq!(app.text_overlay, TextOverlay::OmniDiff);
+    assert!(app.algo_text_spans.is_some());
+
+    modal_key(&mut app, KeyCode::Char('6'));
+    assert_eq!(app.omnidiff_mode, OmnidiffMode::Minimal);
+    assert!(
+        app.algo_text_spans.is_some(),
+        "the spans are recomputed under the new mode while the overlay shows them"
+    );
+
+    let mut app = press_on_case(CaseOrigin::Diffs, "test", KeyCode::Char('6'));
+    assert_eq!(app.omnidiff_mode, OmnidiffMode::Minimal);
+    assert!(app.algo_text_spans.is_none(), "no overlay showing yet");
+    tree_key(&mut app, KeyCode::Char('7'));
+    assert_eq!(app.omnidiff_mode, OmnidiffMode::Extended);
+}
+
+/// The mode actually reaches the projection: minimal and extended presets are the library's,
+/// and the default `omnidiff_text_spans` is the extended one.
+#[test]
+fn omnidiff_text_spans_with_mode_uses_the_chosen_preset() {
+    let (before, after) = unparseable_pair();
+    let extended = omnidiff_text_spans(&before, &after, None);
+    let extended_explicit =
+        omnidiff_text_spans_with_mode(&before, &after, None, OmnidiffMode::Extended);
+    assert_eq!(extended, extended_explicit);
+    assert_eq!(
+        OmnidiffMode::Minimal.render_options(),
+        omnidiff::diff::text::RenderOptions::MINIMAL
+    );
+    assert_eq!(
+        OmnidiffMode::Extended.render_options(),
+        omnidiff::diff::text::RenderOptions::EXTENDED
+    );
+}
+
 /// A tree key is answered, not swallowed: a dead keypress reads as a hang.
 #[test]
 fn a_tree_key_explains_itself_in_text_only_mode() {
@@ -11476,126 +11682,6 @@ fn timing_of_the_per_key_work_on_the_largest_fixture() -> Result<()> {
         );
     }
     Ok(())
-}
-
-// ---------------------------------------------------------------------------------------------
-// The keystroke log
-// ---------------------------------------------------------------------------------------------
-
-#[test]
-fn key_name_hides_typed_characters_and_spells_out_modifiers_and_special_keys() {
-    use crossterm::event::{KeyEvent, KeyModifiers};
-    let plain = |code| KeyEvent::new(code, KeyModifiers::NONE);
-    assert_eq!(key_name(plain(KeyCode::Char('m')), "tree"), "m");
-    assert_eq!(
-        key_name(plain(KeyCode::Char('m')), "prompt-typing"),
-        "typed"
-    );
-    assert_eq!(key_name(plain(KeyCode::Char(' ')), "tree"), "Space");
-    assert_eq!(key_name(plain(KeyCode::Enter), "prompt-typing"), "Enter");
-    assert_eq!(key_name(plain(KeyCode::Up), "tree"), "Up");
-    assert_eq!(
-        key_name(
-            KeyEvent::new(KeyCode::Char('r'), KeyModifiers::CONTROL),
-            "text"
-        ),
-        "Ctrl-r"
-    );
-}
-
-#[test]
-fn mode_name_tells_a_typing_state_from_its_view() {
-    assert_eq!(mode_name(None), "tree");
-    let mut state = TextPaintState::default();
-    assert_eq!(
-        mode_name(Some(&Modal::TextView {
-            state: state.clone()
-        })),
-        "text"
-    );
-    state.line_prompt = Some(String::new());
-    assert_eq!(mode_name(Some(&Modal::TextView { state })), "text-typing");
-    assert_eq!(
-        mode_name(Some(&Modal::PromptSearch {
-            input: String::new()
-        })),
-        "prompt-typing"
-    );
-    assert_eq!(
-        mode_name(Some(&Modal::OpenDiffPicker {
-            options: vec![],
-            selected: 0,
-            view: DiffPickerView::default(),
-            name_input: Some("ru".to_string()),
-        })),
-        "picker-typing"
-    );
-}
-
-#[test]
-fn the_key_log_appends_one_line_per_key_that_parses_back() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("deeper").join("keys.tsv");
-    let mut log = KeyLog::open(&path).unwrap();
-    log.record("rust-add-if", "tree", "m", true);
-    log.record("rust-add-if", "prompt-typing", "typed", false);
-    drop(log);
-    let mut again = KeyLog::open(&path).unwrap();
-    again.record("other", "text", "d", true);
-
-    let records = parse_key_log(&std::fs::read_to_string(&path).unwrap());
-    assert_eq!(records.len(), 3, "appended across opens");
-    assert_eq!(records[0].case, "rust-add-if");
-    assert_eq!(records[0].key, "m");
-    assert!(records[0].edited);
-    assert_eq!(records[1].mode, "prompt-typing");
-    assert!(!records[1].edited);
-    assert!(records[0].at_ms <= records[2].at_ms);
-}
-
-#[test]
-fn parse_key_log_skips_a_torn_line() {
-    let records = parse_key_log("1000\ta\ttree\tm\t1\n2000\ta\ttree\n3000\ta\ttext\td\t0");
-    assert_eq!(records.len(), 2);
-    assert_eq!(records[1].key, "d");
-}
-
-#[test]
-fn summarize_key_log_charges_the_pause_before_a_key_to_it_and_drops_breaks() {
-    let log = "\
-1000\tcase-a\ttree\tj\t0
-3000\tcase-a\ttree\tm\t1
-4000\tcase-a\tkind-mismatch\ti\t1
-104000\tcase-b\ttext\td\t1
-105500\tcase-b\ttext\td\t1
-";
-    let summary = summarize_key_log(&parse_key_log(log));
-    // 2s before m, 1s before i, the 100s gap is a break, 1.5s before the last d: 4.5s active.
-    assert!(
-        summary.starts_with("5 keys, 4 of them edits, 4.5s active"),
-        "{summary}"
-    );
-    assert!(
-        summary.contains("tree                           2 keys       2.0s"),
-        "{summary}"
-    );
-    assert!(
-        summary.contains("kind-mismatch                  1 keys       1.0s"),
-        "{summary}"
-    );
-    assert!(
-        summary.contains("text                           2 keys       1.5s"),
-        "{summary}"
-    );
-    assert!(
-        summary.contains("tree m                         1 keys       2.0s"),
-        "{summary}"
-    );
-    assert!(
-        summary.contains("3.0s       3 keys       2 edits  case-a"),
-        "{summary}"
-    );
-    assert_eq!(summarize_key_log(&[]), "No keys logged yet.\n");
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -334,16 +334,31 @@ pub(crate) fn draw_ui(
         CaseOrigin::Sample(_) => "sample".to_string(),
         CaseOrigin::GitCommitFile { .. } => "git".to_string(),
     };
-    frame.render_widget(
-        Paragraph::new(format!(" human_solver — {} [{}] ", name, dataset_tag))
-            .style(Style::default().add_modifier(Modifier::BOLD)),
-        chunks[0],
-    );
+    // The status bar: the case on the left, then the current values with their keys. The
+    // mapping view and the text view are peers - `view` says which is showing, `1`/`2` (or
+    // `t`) switch.
+    use ratatui::style::Stylize;
+    let status_bar = Line::from(vec![
+        format!(" human_solver — {} [{}] ", name, dataset_tag).bold(),
+        " │ ".dim(),
+        format!(" view: {} (1/2) ", app.main_view().label()).into(),
+        " │ ".dim(),
+        format!(" overlay: {} (3/4/5) ", app.text_overlay.label()).into(),
+        " │ ".dim(),
+        format!(" omnidiff: {} (6/7)", app.omnidiff_mode.label()).into(),
+    ]);
+    frame.render_widget(Paragraph::new(status_bar), chunks[0]);
+
+    // The text view fills the main area under the status bar rather than floating over the
+    // panels, so the bar (and the footer) stays up in both views.
+    let text_view_open = app.main_view() == MainView::Text;
 
     // `Tab` is how to see the other side in single-panel mode.
     let single_panel = size.width < SINGLE_PANEL_WIDTH_THRESHOLD;
 
-    if text_only {
+    if text_view_open {
+        // Rendered as the modal below, into chunks[1].
+    } else if text_only {
         render_unsupported_language_panels(frame, chunks[1], single_panel, app.focus);
     } else if single_panel {
         let panel_area = chunks[1];
@@ -430,7 +445,7 @@ pub(crate) fn draw_ui(
     }
 
     let footer = format!(
-        "{}{}{}\n{}m/M match[+children]  x select for multi-map  X flip all-to-all  c clear selection  f match to EOF  d/D delete[+children]  i/I insert[+children]  a/A align (human/omnidiff)  p run omnidiff  r toggle reason  n/N next/prev mismatch  t text view  T unix diff  H hide solved  u unmark  h/l ←/→ collapse/expand  j/k ↑/↓ move  g/G top/bottom  Tab switch  s save  ? help  q quit",
+        "{}{}{}\n{}1-7 status bar choices  m/M match[+children]  x select for multi-map  X flip all-to-all  c clear selection  f match to EOF  d/D delete[+children]  i/I insert[+children]  a/A align (human/omnidiff)  p run omnidiff  r toggle reason  n/N next/prev mismatch  t text view  T unix diff  H hide solved  u unmark  h/l ←/→ collapse/expand  j/k ↑/↓ move  g/G top/bottom  Tab switch  s save  ? help  q quit",
         app.status.clone().unwrap_or_default(),
         if app.dirty { "  [UNSAVED]" } else { "" },
         if caches.unresolved > 0 {
@@ -450,9 +465,16 @@ pub(crate) fn draw_ui(
     frame.render_widget(Paragraph::new(footer).wrap(Wrap { trim: true }), chunks[2]);
 
     if let Some(modal) = &app.modal {
+        // The text view is a main view, not a popup: it gets the main area, under the status
+        // bar, so `view` in the bar reads "text" while it is on screen.
+        let modal_area = if matches!(modal, Modal::TextView { .. }) {
+            chunks[1]
+        } else {
+            size
+        };
         render_modal(
             frame,
-            size,
+            modal_area,
             modal,
             name,
             promote_target_dataset(&app.origin),
@@ -1113,7 +1135,9 @@ pub(crate) fn render_text_view_modal(
     algo_spans: Option<&[Vec<(HumanTextSpan, HumanTextVerdict)>; 2]>,
     state: &TextPaintState,
 ) {
-    let popup_area = centered_rect(96, 92, area);
+    // The whole area: as a main view (under the status bar) the text view fills what it is
+    // given rather than floating as a popup.
+    let popup_area = area;
     frame.render_widget(Clear, popup_area);
 
     // As `draw_ui`: on a narrow terminal (a phone, say) two half-width columns wrap almost every
@@ -1174,7 +1198,7 @@ pub(crate) fn render_text_view_modal(
                 (Some(typed), _, 0) => format!("Before — search: {typed}_"),
                 (_, Some(typed), 0) => format!("Before — jump to line: {typed}_"),
                 _ => format!(
-                    "Before [{solution}] {painted} painted{banked} — showing {} (o cycles)",
+                    "Before [{solution}] {painted} painted{banked} — showing {} (o cycles, 3/4/5 pick)",
                     overlay.label()
                 ),
             }

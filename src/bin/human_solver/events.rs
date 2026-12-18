@@ -415,6 +415,8 @@ pub(crate) fn is_navigation_or_display_key(code: KeyCode) -> bool {
             | KeyCode::Char('t')
             | KeyCode::Char('T')
             | KeyCode::Char('r')
+            // The status bar's direct choices (1-7).
+            | KeyCode::Char('1'..='7')
     )
 }
 
@@ -705,9 +707,6 @@ pub(crate) fn session_key(
     before: &Code,
     after: &Code,
 ) -> Result<(Option<OpenTarget>, bool)> {
-    // For the log: which view takes the key, read before the key can change it.
-    let mode = mode_name(app.modal.as_ref());
-    let key_text = key_name(key, mode);
     let edits_before = app.edits;
 
     // Undo and redo live here rather than in a handler: the same two keys serve the tree
@@ -719,9 +718,6 @@ pub(crate) fn session_key(
         };
         app.status = Some(result.unwrap_or_else(|err| format!("{err:#}")));
         crate::changeset::after_key(app, edits_before, before, after);
-        if let Some(log) = app.key_log.as_mut() {
-            log.record(&app.name, mode, &key_text, app.edits != edits_before);
-        }
         return Ok((None, false));
     }
 
@@ -774,9 +770,6 @@ pub(crate) fn session_key(
     // In a changeset the pair's mapping is a projection: an edit goes back into the changeset.
     if crate::changeset::after_key(app, edits_before, before, after) {
         state_preserving = false;
-    }
-    if let Some(log) = app.key_log.as_mut() {
-        log.record(&app.name, mode, &key_text, app.edits != edits_before);
     }
     Ok((open_request, state_preserving))
 }
@@ -1261,6 +1254,21 @@ pub(crate) fn handle_key(
             });
             None
         }
+        // The status bar's keys, with the real flats so `2` opens the text view on the panels'
+        // cursor nodes.
+        code if is_status_bar_key(code) => {
+            apply_status_bar_key(
+                app,
+                code,
+                before_flat,
+                after_flat,
+                before,
+                after,
+                before_src,
+                after_src,
+            );
+            None
+        }
         _ => {
             return handle_tree_independent_key(
                 app, code, before_src, after_src, before, after, true,
@@ -1270,6 +1278,103 @@ pub(crate) fn handle_key(
 
     apply_key_result(app, result);
     None
+}
+
+/// Whether `code` is one of the status bar's keys (`1`-`7`).
+pub(crate) fn is_status_bar_key(code: KeyCode) -> bool {
+    matches!(code, KeyCode::Char('1'..='7'))
+}
+
+/// `1`-`7`: the status bar's keys, each choosing its value directly - `1` the mapping view, `2`
+/// the text view, `3`/`4`/`5` what the text view paints (human / omnidiff / disagreements),
+/// `6`/`7` how omnidiff's own diff is painted (minimal / extended). `flats` position the text
+/// view's cursors when `2` opens it; empty flats (text-only mode, or a key from the text view
+/// itself) give the default rows.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn apply_status_bar_key(
+    app: &mut App,
+    code: KeyCode,
+    before_flat: &FlatIndex<'_>,
+    after_flat: &FlatIndex<'_>,
+    before: &Code,
+    after: &Code,
+    before_src: &[u8],
+    after_src: &[u8],
+) {
+    match code {
+        KeyCode::Char('1') => {
+            if matches!(app.modal, Some(Modal::TextView { .. })) {
+                app.modal = None;
+                app.status = Some("Mapping view".to_string());
+            } else {
+                app.status = Some("Already in the mapping view".to_string());
+            }
+        }
+        KeyCode::Char('2') => {
+            if matches!(app.modal, Some(Modal::TextView { .. })) {
+                app.status = Some("Already in the text view".to_string());
+            } else {
+                app.modal = Some(Modal::TextView {
+                    state: text_view_at_cursors(app, before_flat, after_flat),
+                });
+                app.status = Some("Text view".to_string());
+            }
+        }
+        KeyCode::Char('3' | '4' | '5') => {
+            let overlay = match code {
+                KeyCode::Char('3') => TextOverlay::Human,
+                KeyCode::Char('4') => TextOverlay::OmniDiff,
+                _ => TextOverlay::Disagreements,
+            };
+            let before_text = std::str::from_utf8(before_src).unwrap_or_default();
+            let after_text = std::str::from_utf8(after_src).unwrap_or_default();
+            app.status = Some(set_text_overlay(
+                app,
+                overlay,
+                before,
+                after,
+                before_text,
+                after_text,
+            ));
+        }
+        KeyCode::Char('6' | '7') => {
+            let mode = if code == KeyCode::Char('6') {
+                OmnidiffMode::Minimal
+            } else {
+                OmnidiffMode::Extended
+            };
+            set_omnidiff_mode(app, mode, before, after, before_src, after_src);
+        }
+        _ => {}
+    }
+}
+
+/// `6`/`7`: omnidiff's painting mode. The cached spans were projected under the old mode, so
+/// they are dropped and, while a non-human overlay is showing, recomputed under the new one.
+fn set_omnidiff_mode(
+    app: &mut App,
+    mode: OmnidiffMode,
+    before: &Code,
+    after: &Code,
+    before_src: &[u8],
+    after_src: &[u8],
+) {
+    app.omnidiff_mode = mode;
+    app.algo_text_spans = None;
+    let before_text = std::str::from_utf8(before_src).unwrap_or_default();
+    let after_text = std::str::from_utf8(after_src).unwrap_or_default();
+    if app.text_overlay != TextOverlay::Human {
+        app.status = Some(set_text_overlay(
+            app,
+            app.text_overlay,
+            before,
+            after,
+            before_text,
+            after_text,
+        ));
+    } else {
+        app.status = Some(format!("omnidiff's overlay now paints as {}", mode.label()));
+    }
 }
 
 /// The rows the text view opens on: `TextPaintState::at_nodes` over the panels' cursor nodes.
@@ -1492,6 +1597,15 @@ pub(crate) fn handle_tree_independent_key(
                 Ok(None) => None,
                 Err(err) => Some(Err(err)),
             }
+        }
+        // The status bar's keys, in text-only mode too. The flats are empty here, so `2` opens
+        // the text view on its default rows.
+        code if is_status_bar_key(code) => {
+            let empty = FlatIndex::new(Vec::new());
+            apply_status_bar_key(
+                app, code, &empty, &empty, before, after, before_src, after_src,
+            );
+            None
         }
         _ if !tree_available => Some(Ok(
             "No tree-sitter grammar for this file: the tree keys do nothing here, but t (paint) \
@@ -2824,44 +2938,14 @@ fn handle_text_view(
         KeyCode::Char('P') => action_paint_seed_from_omnidiff(app, before, after),
         KeyCode::Char('o') => {
             let next = app.text_overlay.next();
-            // Lazy, and kept for the case: running omnidiff is slow on a large fixture.
-            if next != TextOverlay::Human && app.algo_text_spans.is_none() {
-                app.algo_text_spans =
-                    Some(omnidiff_text_spans(before, after, app.algo_diff.as_ref()));
-            }
-            app.text_overlay = next;
-            let human_spans_for_status = || {
-                [
-                    painted_spans(&app.mapping, &app.text_solution, 0, before_text, after_text),
-                    painted_spans(&app.mapping, &app.text_solution, 1, before_text, after_text),
-                ]
-            };
-            app.status = Some(match next {
-                TextOverlay::Human => "Showing your painting".to_string(),
-                TextOverlay::OmniDiff => "Showing omnidiff's own diff".to_string(),
-                TextOverlay::Disagreements => {
-                    let differing: usize = app
-                        .algo_text_spans
-                        .as_ref()
-                        .map(|algo| {
-                            overlay_disagreement_spans(
-                                &human_spans_for_status(),
-                                algo,
-                                before_text,
-                                after_text,
-                            )
-                            .iter()
-                            .map(Vec::len)
-                            .sum()
-                        })
-                        .unwrap_or(0);
-                    if differing == 0 {
-                        "You and omnidiff agree everywhere".to_string()
-                    } else {
-                        format!("Showing {differing} disagreeing range(s)")
-                    }
-                }
-            });
+            app.status = Some(set_text_overlay(
+                app,
+                next,
+                before,
+                after,
+                before_text,
+                after_text,
+            ));
         }
         KeyCode::Char('s') | KeyCode::Char('L') => {
             let saving = matches!(code, KeyCode::Char('s'));
@@ -2919,6 +3003,21 @@ fn handle_text_view(
                 close = true;
             }
         }
+        // The status bar's keys. `1` closes this view back to the panels; the rest apply
+        // their choice and keep the text view open.
+        code if is_status_bar_key(code) => {
+            if code == KeyCode::Char('1') {
+                app.modal = None;
+                app.status = Some("Mapping view".to_string());
+            } else {
+                let empty = FlatIndex::new(Vec::new());
+                apply_status_bar_key(
+                    app, code, &empty, &empty, before, after, before_src, after_src,
+                );
+                app.modal = Some(Modal::TextView { state });
+            }
+            return None;
+        }
         _ => {}
     }
 
@@ -2939,6 +3038,56 @@ fn handle_text_view(
     }
 
     None
+}
+
+/// Sets the text view's overlay (`o` cycles, the status bar's `2` dropdown picks) and returns
+/// the status line for it. The omnidiff spans are computed lazily, in the status bar's chosen
+/// mode, and kept for the case: running omnidiff is slow on a large fixture.
+fn set_text_overlay(
+    app: &mut App,
+    next: TextOverlay,
+    before: &Code,
+    after: &Code,
+    before_text: &str,
+    after_text: &str,
+) -> String {
+    if next != TextOverlay::Human && app.algo_text_spans.is_none() {
+        app.algo_text_spans = Some(omnidiff_text_spans_with_mode(
+            before,
+            after,
+            app.algo_diff.as_ref(),
+            app.omnidiff_mode,
+        ));
+    }
+    app.text_overlay = next;
+    match next {
+        TextOverlay::Human => "Showing your painting".to_string(),
+        TextOverlay::OmniDiff => format!(
+            "Showing omnidiff's own diff ({})",
+            app.omnidiff_mode.label()
+        ),
+        TextOverlay::Disagreements => {
+            let human_spans = [
+                painted_spans(&app.mapping, &app.text_solution, 0, before_text, after_text),
+                painted_spans(&app.mapping, &app.text_solution, 1, before_text, after_text),
+            ];
+            let differing: usize = app
+                .algo_text_spans
+                .as_ref()
+                .map(|algo| {
+                    overlay_disagreement_spans(&human_spans, algo, before_text, after_text)
+                        .iter()
+                        .map(Vec::len)
+                        .sum()
+                })
+                .unwrap_or(0);
+            if differing == 0 {
+                "You and omnidiff agree everywhere".to_string()
+            } else {
+                format!("Showing {differing} disagreeing range(s)")
+            }
+        }
+    }
 }
 
 /// Opens the `o` picker over every case and picture fixture, on `current`'s row if it is listed.

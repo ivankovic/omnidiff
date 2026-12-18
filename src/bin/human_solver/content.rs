@@ -303,16 +303,6 @@ pub(crate) fn run_content_session(
         if key.kind != KeyEventKind::Press {
             continue;
         }
-        if let Some(log) = app.key_log.as_mut() {
-            let typing = session.reject_input.is_some() || session.note_input.is_some();
-            let mode = if typing { "content-typing" } else { "content" };
-            let text = if typing {
-                "typed".to_string()
-            } else {
-                format!("{:?}", key.code)
-            };
-            log.record(&session.name, mode, &text, false);
-        }
 
         if let Some(end) = handle_key(&mut session, app, key.code) {
             return Ok(end);
