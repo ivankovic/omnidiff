@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -32,5 +32,7 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("html-mozilla-pdf-add-closing-tags")
+    // Invariant 3 (painting half), 4 time(s): a painted delimiter's partner is not
+    // painted (one-sided bracket; awaiting a repaint).
+    assert_ground_truth_invariants_with_known_violations("html-mozilla-pdf-add-closing-tags", 4)
 }

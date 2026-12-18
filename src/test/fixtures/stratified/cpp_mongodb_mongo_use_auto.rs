@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -32,6 +32,8 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Recorded as found, not examined: invariant(s) 30 (human_solver's V lists them).
-    assert_ground_truth_invariants_with_known_violations("cpp-mongodb-mongo-use-auto", 2)
+    // Invariant 30 no longer fires here: at a row whose first edit is a move, the indentation
+    // painted with the side's own addition/removal label is the move's shadow (row 171's 12 -> 64
+    // spaces: 11 `Delete` before, 63 `Insert` after, one space riding the `Move`).
+    assert_ground_truth_invariants("cpp-mongodb-mongo-use-auto")
 }

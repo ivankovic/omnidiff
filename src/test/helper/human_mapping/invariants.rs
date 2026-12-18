@@ -22,15 +22,18 @@
 //! elsewhere ("invariant 16"):
 //!
 //! 1. [`minimal_never_paints_trailing_whitespace`] - a painting `Minimal` answers to paints no byte
-//!    of a row's trailing whitespace; a painting only `Extended` answers to
+//!    of a row's trailing whitespace (whitespace inside a string literal is content, not trailing
+//!    whitespace, and is exempt, as in 6); a painting only `Extended` answers to
 //!    ([`extended_paints_changed_trailing_whitespace`]) paints every byte of a trailing run that
 //!    changed, and ([`rows_end_on_visible_characters`]) ends no other painted run on it.
 //! 2. [`extended_painting_covers_minimal`] - every byte painted under `Minimal` is painted under
 //!    `Extended`.
-//! 3. [`delimiter_pairs_agree`] - a bracket and its partner carry one verdict in the tree mapping.
+//! 3. [`delimiter_pairs_agree`] - a bracket and its partner carry one verdict in the tree mapping,
+//!    and in every painting a painted bracket's partner is painted too.
 //! 4. [`extended_paints_a_wholly_changed_line_whole`] - an `Extended` line whose every visible
 //!    character is inserted, or every one deleted, has no unpainted byte before its last visible
-//!    character.
+//!    character, except leading whitespace kept from a row of the other side (the kept tabs of a
+//!    tab-indented line).
 //! 5. [`no_unpainted_whitespace_between_painted_regions`] - an `Extended` painting never breaks one
 //!    highlight in two over whitespace.
 //! 6. [`minimal_never_paints_leading_whitespace`] - a `Minimal` painting never claims a line's
@@ -60,7 +63,8 @@
 //!     do not read byte-identically with every descendant paired inside.
 //! 16. [`identifier_updates_are_painted_by_preset`] - a renamed identifier is painted at its own
 //!     preset's granularity: `Minimal` marks the differing words or characters, `Extended` marks it
-//!     entire.
+//!     entire; a member of a multi-map group (N nodes becoming M) is not a 1:1 rename and is left
+//!     to invariant 12.
 //! 17. [`boolean_flips_are_one_edit`] - a boolean the mapping pairs is not painted `Delete` on one
 //!     side and `Insert` on the other.
 //! 18. [`single_valued_fields_hold_a_pair`] - a matched pair's single-valued named field holds a
@@ -101,8 +105,10 @@
 //!     (`Insert` after, `Delete` before); at a line's start, a change of indentation is painted
 //!     from column 0. A space that follows a token the other side of the pair moved is painted
 //!     with that side's label too; a move or an update at a line's start may carry the
-//!     indentation along painted `Move`/`Update`. Where a word added or removed beside an edit
-//!     changed the stretch's spacing, the space before the edit may go with it.
+//!     indentation along painted `Move`/`Update`, and the indentation painted as the side's own
+//!     addition/removal is the move's shadow (or, on a tab-indented line, the kept tabs going
+//!     with the first edit). Where a word added or removed beside an edit changed the stretch's
+//!     spacing, the space before the edit may go with it.
 //! 31. [`changed_parts_are_painted_whole`] - in an `Extended` painting, a number, version part or
 //!     word of a comment or string that changed is painted whole and no further: a separator beside
 //!     it stays unpainted, except between two changed parts, where it goes with the right-hand one,
@@ -368,7 +374,9 @@ pub fn ground_truth_invariant_violations_for(
     violations.extend(mapping_and_painting_agree_on_what_survives(
         mapping, &paintings, caches, before, after,
     )?);
-    violations.extend(delimiter_pairs_agree(mapping, caches, before, after));
+    violations.extend(delimiter_pairs_agree(
+        mapping, &paintings, caches, before, after,
+    ));
     if let Some(context) = &context {
         for (name, labels) in &paintings {
             violations.extend(paired_leaves_are_not_deleted_and_inserted(
@@ -645,11 +653,16 @@ pub(crate) fn minimal_never_paints_trailing_whitespace(
 ) -> Vec<GroundTruthViolation> {
     let mut violations = Vec::new();
     for (side, contents) in [(0usize, &before.contents), (1usize, &after.contents)] {
+        // Whitespace inside a string literal is the string's content, not the line's trailing
+        // whitespace: a `Minimal` painting may end a highlight on it with the string (the mirror
+        // of invariant 6's leading-whitespace exemption).
+        let strings = string_ranges(if side == 0 { before } else { after });
         for (row, start, line) in rows_of(contents) {
             let line = line.strip_suffix('\r').unwrap_or(line);
             let content_end = line.trim_end().len();
             let painted: Vec<usize> = (content_end..line.len())
                 .filter(|&i| labels[side][start + i].is_some())
+                .filter(|&i| !in_ranges(&strings, start + i))
                 .collect();
             if let (Some(&low), Some(&high)) = (painted.first(), painted.last()) {
                 violations.push(GroundTruthViolation::new(
@@ -906,6 +919,13 @@ fn rows_of(contents: &str) -> impl Iterator<Item = (usize, usize, &str)> {
 /// genuinely be unchanged. Any verdict on the whitespace passes, only **unpainted** bytes are
 /// reported: pairing shared indentation in a `Match` is a stronger claim, not a weaker one
 /// (`go-lazygit-switch-to-strings` row 22). A line with nothing visible is skipped.
+///
+/// The one exception is *kept* indentation: a wholly changed line may leave unpainted the leading
+/// whitespace it shares with a row of the other side in the same line-diff stretch - the tabs a
+/// tab-indented line keeps from the row it displaced (c-linux-small-bugfix: `\t\tif (omr.omr_hitm)`
+/// inserted whole, its `\t\t` identical to the deleted `\t\tif (snoop == 0x0)`'s). The painting
+/// differentiates added spaces from kept tabs; the rule only asks that the kept run be accounted
+/// for, and it is - on the other side.
 pub(crate) fn extended_paints_a_wholly_changed_line_whole(
     painting: &str,
     labels: &PaintedLabels,
@@ -913,6 +933,7 @@ pub(crate) fn extended_paints_a_wholly_changed_line_whole(
     after: &Code,
 ) -> Vec<GroundTruthViolation> {
     let mut violations = Vec::new();
+    let stretches = line_diff_stretches(before, after);
     for (side, contents) in [(0usize, &before.contents), (1usize, &after.contents)] {
         for (row, start, line) in rows_of(contents) {
             let visible: Vec<usize> = line
@@ -944,6 +965,24 @@ pub(crate) fn extended_paints_a_wholly_changed_line_whole(
                     .map_or(1, char::len_utf8);
             let unpainted: Vec<usize> = (0..end)
                 .filter(|&i| labels[side][start + i].is_none())
+                // Kept indentation is accounted for on the other side: the leading run's
+                // unpainted prefix, when it reads as a row the other side kept with the same
+                // indentation, is not a gap in this line's edit.
+                .filter(|&i| {
+                    let first_visible = visible[0];
+                    if i >= first_visible {
+                        return true;
+                    }
+                    let kept_prefix = (0..first_visible)
+                        .take_while(|&k| labels[side][start + k].is_none())
+                        .count();
+                    let Some((per_stretch, stretch_of)) = &stretches else {
+                        return true;
+                    };
+                    !(i < kept_prefix
+                        && per_stretch[1 - side][stretch_of[side][row]]
+                            .contains(&line.as_bytes()[..kept_prefix]))
+                })
                 .collect();
             // The exact columns: a human repairing the painting needs *which* bytes.
             if let (Some(&low), Some(&high)) = (unpainted.first(), unpainted.last()) {
@@ -965,6 +1004,54 @@ pub(crate) fn extended_paints_a_wholly_changed_line_whole(
         }
     }
     violations
+}
+
+/// The line diff's unmatched stretches: per side, each stretch's leading-whitespace runs, and each
+/// row's stretch index.
+type LineDiffStretches<'a> = (
+    [Vec<std::collections::HashSet<&'a [u8]>>; 2],
+    [Vec<usize>; 2],
+);
+
+/// The line diff's unmatched stretches, each with the leading-whitespace runs of its rows, per
+/// side; and each row's stretch index. Invariant 4 reads from a wholly changed row's stretch the
+/// other side's runs: the indentation it may share with the rows it was inserted among (or
+/// deleted from), and so leave unpainted. One set per stretch, not per pair of rows, so a large
+/// rewrite stays linear.
+fn line_diff_stretches<'a>(before: &'a Code, after: &'a Code) -> Option<LineDiffStretches<'a>> {
+    let core =
+        crate::diff::text::line_diff_core(&before.contents, &after.contents, ROW_LINE_UP_MAX_EDIT)?;
+    let rows = [
+        rows_without_cr(&before.contents),
+        rows_without_cr(&after.contents),
+    ];
+    let leading_run = |row: Row<'a>| {
+        let len = row.text.iter().take_while(|&&b| is_spacing(b)).count();
+        &row.text[..len]
+    };
+    let mut per_stretch: [Vec<std::collections::HashSet<&'a [u8]>>; 2] = [Vec::new(), Vec::new()];
+    let mut stretch_of: [Vec<usize>; 2] = [vec![0; rows[0].len()], vec![0; rows[1].len()]];
+    let mut previous = (0usize, 0usize);
+    let ends = core
+        .pairs
+        .iter()
+        .copied()
+        .chain(std::iter::once((rows[0].len(), rows[1].len())));
+    for (stretch, (before_end, after_end)) in ends.enumerate() {
+        let mut leads: [std::collections::HashSet<&'a [u8]>; 2] = Default::default();
+        for row in &rows[0][previous.0..before_end] {
+            leads[0].insert(leading_run(*row));
+            stretch_of[0][row.index] = stretch;
+        }
+        for row in &rows[1][previous.1..after_end] {
+            leads[1].insert(leading_run(*row));
+            stretch_of[1][row.index] = stretch;
+        }
+        per_stretch[0].push(std::mem::take(&mut leads[0]));
+        per_stretch[1].push(std::mem::take(&mut leads[1]));
+        previous = (before_end + 1, after_end + 1);
+    }
+    Some((per_stretch, stretch_of))
 }
 
 /// **Invariant 5.** An `Extended` painting never leaves an all-whitespace run unpainted between two
@@ -1644,11 +1731,15 @@ fn is_closer(kind: &str) -> bool {
 }
 
 /// **Invariant 3.** A delimiter and its partner carry one status in the tree mapping: nobody
-/// deletes a `(` and keeps its `)`.
+/// deletes a `(` and keeps its `)`. And in every painting, a painted delimiter's partner is
+/// painted too: if a `(` is highlighted, its `)` is highlighted with it - a one-sided bracket is
+/// not a convention any preset follows.
 ///
-/// **The mapping only.** A painting may legitimately replace one delimiter with another (`<tag>`
-/// becoming `<tag/>`) or move a `}` without its `{`; a tree node is matched or not, so there the
-/// two halves really are two claims about one construct.
+/// **The mapping** compares status (deleted, inserted, matched), not the derived move flag, which
+/// is a numbering consequence. An `Unmarked` half makes no claim, so the pair is not counted.
+///
+/// **The paintings** compare painted-ness only, whatever the label: a `Move`d `(` with an
+/// `Insert`ed `)` still says the pair changed, and only one side of it is marked.
 ///
 /// Pairing is structural, within one parent's direct children: a stack pairs each closer with the
 /// nearest unclosed opener that admits it, so nothing crosses a parent. A pair with a parse error
@@ -1659,12 +1750,10 @@ fn is_closer(kind: &str) -> bool {
 /// Checked per pair, so two pairs jointly infeasible through one group's count go unreported -
 /// a false negative, never a false positive.
 ///
-/// Compares **status only** (deleted, inserted, matched), not the derived move flag, which is a
-/// numbering consequence. An `Unmarked` half makes no claim, so the pair is not counted.
-///
 /// `caches` is the mapping's [`rebuild_caches_for_mapping`], `None` without both trees.
 fn delimiter_pairs_agree(
     mapping: &super::HumanMapping,
+    paintings: &[(&str, PaintedLabels)],
     caches: Option<&Caches>,
     before: &Code,
     after: &Code,
@@ -1717,6 +1806,39 @@ fn delimiter_pairs_agree(
                         },
                     ],
                 ));
+            }
+
+            // The painting half: one painted half of a pair, the other bare.
+            for (painting, labels) in paintings {
+                let painted = |node: Node| {
+                    node.byte_range()
+                        .any(|byte| labels[side].get(byte).is_some_and(Option::is_some))
+                };
+                if painted(open) != painted(close) {
+                    violations.push(GroundTruthViolation::new(
+                        3,
+                        Some(painting),
+                        format!(
+                            "painting '{painting}' {} paints {:?} on row {} but not its matching \
+                             {:?} on row {} - a painted delimiter's partner is painted too",
+                            side_name(side),
+                            open.kind(),
+                            open.start_position().row + 1,
+                            close.kind(),
+                            close.start_position().row + 1,
+                        ),
+                        vec![
+                            ViolationSite {
+                                side,
+                                span: span_of_node(open),
+                            },
+                            ViolationSite {
+                                side,
+                                span: span_of_node(close),
+                            },
+                        ],
+                    ));
+                }
             }
         }
     }
@@ -3473,6 +3595,18 @@ pub(crate) fn identifier_updates_are_painted_by_preset(
         let LeafStatus::Paired(partner) = context.status(*leaf, 0) else {
             continue;
         };
+        // A multi-map group is one edit of the sequences its members form, not a 1:1 rename:
+        // which word of a member differs is not defined when N nodes become M
+        // (csharp-lidarr-lidarr-small-but-complex-mapping: `FindByProviderId` and `Delete`
+        // both becoming `DeleteByProviderId`). Invariant 12 judges the group as a whole.
+        if let Some(index) = context.group_of(*leaf, 0)
+            && context
+                .groups
+                .get(index)
+                .is_some_and(|group| group.before_paths.len() != 1 || group.after_paths.len() != 1)
+        {
+            continue;
+        }
         if !is_identifier_leaf(*leaf, &before.contents)
             || !is_identifier_leaf(partner, &after.contents)
             || is_prose_leaf(*leaf)
@@ -4644,7 +4778,12 @@ fn rows_lined_up_by<'a>(
 /// spacing here painted with this side's own label - the move's `Delete` shadow on the before side,
 /// its `Insert` shadow on the after side - is right however the two counts compare, because the
 /// move paints the space over there (`if !is_conn_not_default` deleted on the before row where
-/// `self.handler` moved in on the after row).
+/// `self.handler` moved in on the after row). At the start of a row whose first edit is a move, the
+/// indentation painted with the side's own addition/removal label is the move's shadow too: the
+/// moved token took one space of the indentation inside its span, the rest of the change is the
+/// addition/removal itself (cpp-mongodb-mongo-use-auto row 171). On a tab-indented row the kept
+/// tabs may also go with the first edit painted with its label: the painting differentiates the
+/// added spaces from the kept tabs, the byte count does not (c-linux-small-bugfix).
 ///
 /// Spacing on the other side that a `Match` ties to another place on this row is not counted
 /// there: it is that place's spacing, not this point's. `{ |d| f(d) }` -> `{ f(it) }`, with ` f(`
@@ -4885,6 +5024,23 @@ pub(crate) fn spaces_before_edits_follow_their_count_in(
                                 // largest` -> `let mut biggest` paints ` mut` added and
                                 // ` largest`/` biggest` updated, each with its space).
                                 if word_added_beside && painted == Some(label) {
+                                    return false;
+                                }
+                                // At the start of a row, the indentation painted with this side's
+                                // own addition/removal label is the shadow of a move whose span
+                                // took one space of it along: the rest of the changed indentation
+                                // is the addition/removal itself (cpp-mongodb-mongo-use-auto row
+                                // 171: 12 -> 64 spaces, 11 painted `Delete` before, 63 `Insert`
+                                // after, the twelfth space riding the `Move`). On a tab-indented
+                                // row the kept tabs may also go with the first edit painted with
+                                // its label: the painting differentiates the added spaces from
+                                // the kept tabs, the byte count does not (c-linux-small-bugfix:
+                                // `\t\telse ` painted `Insert` beside an unchanged 2-tab indent).
+                                if at_row_start
+                                    && painted == Some(own_added)
+                                    && (label == TextLabel::Move
+                                        || row.text[start..edit].contains(&b'\t'))
+                                {
                                     return false;
                                 }
                                 if wanted.contains(&c) {
@@ -7138,6 +7294,26 @@ mod tests {
         assert!(found[0].contains("columns 0..4"), "{found:?}");
     }
 
+    /// Whitespace inside a string literal is the string's content, not the row's trailing
+    /// whitespace: a `Minimal` painting may end a highlight on it with the string (the mirror of
+    /// invariant 6's leading-whitespace exemption).
+    #[test]
+    fn a_minimal_painting_of_whitespace_inside_a_string_is_not_trailing_whitespace() {
+        // Row 1 is `let s = "a  ` - its two trailing spaces sit inside the string literal.
+        let before = rust("let s = \"a  \nb\";\n");
+        let after = rust("let s = \"ab\";\n");
+        let mapping = painted(vec![
+            ("Minimal", vec![deleted(10, 2)]),
+            ("Extended", vec![]),
+        ]);
+
+        assert!(
+            violations_of(1, &mapping, &before, &after).is_empty(),
+            "the spaces are string content: {:#?}",
+            violations_of(1, &mapping, &before, &after)
+        );
+    }
+
     /// A `\r` ending the row is its line break, which the strict form does not count.
     #[test]
     fn a_minimal_painting_of_a_crlf_break_is_not_trailing_whitespace() {
@@ -7341,13 +7517,24 @@ mod tests {
     // ── Invariant 3, the painted half ───────────────────────────────────────────────────────
 
     #[test]
-    fn a_painting_that_marks_one_half_of_a_pair_is_not_a_violation() {
-        // Asked of the tree mapping alone: a painting may say the `{` went and the `}` stayed.
+    fn a_painting_that_marks_one_half_of_a_pair_is_a_violation() {
+        // If a `(` is painted, its `)` is painted too: a one-sided bracket is not a convention
+        // any preset follows.
         let before = rust("fn f() { g(); }\n");
         let after = rust("\n");
-        let mapping = painted(vec![("Only one solution", vec![deleted(7, 1)])]);
-
-        assert!(violations(&mapping, &before, &after).is_empty());
+        let one_sided = painted(vec![("Only one solution", vec![deleted(7, 1)])]);
+        let found = violations_of(3, &one_sided, &before, &after);
+        assert_eq!(found.len(), 1, "got {found:?}");
+        assert!(
+            found[0].contains("paints \"{\" on row 1 but not its matching \"}\""),
+            "got {found:?}"
+        );
+        // Both halves painted passes (`}` is column 14).
+        let both = painted(vec![(
+            "Only one solution",
+            vec![deleted(7, 1), deleted(14, 1)],
+        )]);
+        assert!(violations_of(3, &both, &before, &after).is_empty());
     }
 
     #[test]
@@ -8083,6 +8270,64 @@ mod tests {
 
         let found = violations_of(12, &mapping, &before, &after);
         assert!(found.is_empty(), "not a sequence, so no claim: {found:?}");
+    }
+
+    /// Invariant 16 skips a multi-map group's members: 2 nodes becoming 1 is not a 1:1 rename,
+    /// so which word differs is not defined (csharp-lidarr-lidarr-small-but-complex-mapping:
+    /// `FindByProviderId` and `Delete` both becoming `DeleteByProviderId`).
+    #[test]
+    fn a_multi_map_groups_identifier_is_not_judged_as_a_rename() {
+        let before = rust("let a = FindByProviderId;\nlet b = Delete;\n");
+        let after = rust("let a = DeleteByProviderId;\n");
+        fn ident<'a>(code: &'a Code, text: &str) -> Node<'a> {
+            nodes_of_kind(code, "identifier")
+                .into_iter()
+                .find(|node| &code.contents[node.byte_range()] == text)
+                .unwrap()
+        }
+        // The 1:1 entry the caches pair `FindByProviderId` with, plus the 2-to-1 group.
+        let pair = super::super::HumanMappingEntry {
+            operation: HumanOperation::MatchButNotIdentical,
+            before_path: Some(path_for_node(ident(&before, "FindByProviderId"))),
+            after_path: Some(path_for_node(ident(&after, "DeleteByProviderId"))),
+        };
+        let grouped = with_painting(
+            HumanMapping {
+                entries: vec![pair.clone()],
+                groups: vec![super::super::MultiMapGroup {
+                    before_paths: vec![
+                        path_for_node(ident(&before, "FindByProviderId")),
+                        path_for_node(ident(&before, "Delete")),
+                    ],
+                    after_paths: vec![path_for_node(ident(&after, "DeleteByProviderId"))],
+                    operation: HumanOperation::MatchButNotIdentical,
+                    with_children: false,
+                    pairing: super::super::GroupPairing::AllToAll,
+                }],
+                ..Default::default()
+            },
+            "Minimal",
+            Vec::new(),
+        );
+        let found = violations_of(16, &grouped, &before, &after);
+        assert!(
+            found.is_empty(),
+            "a multi-map member is not a 1:1 rename: {found:?}"
+        );
+        // Control: the same pair without the group is a rename and is judged.
+        let plain = with_painting(
+            HumanMapping {
+                entries: vec![pair],
+                ..Default::default()
+            },
+            "Minimal",
+            Vec::new(),
+        );
+        assert_eq!(
+            violations_of(16, &plain, &before, &after).len(),
+            2,
+            "without the group the pair is a rename, one violation per side"
+        );
     }
 
     // ── Invariant 33 ────────────────────────────────────────────────────────────────────────
@@ -9403,6 +9648,39 @@ mod tests {
         assert!(violations_of(29, &mapping, &before, &after).is_empty());
     }
 
+    // ── Invariant 4: kept indentation of a wholly changed line ──────────────────────────────
+
+    #[test]
+    fn a_wholly_inserted_line_may_keep_the_indentation_it_shares_with_a_neighbour() {
+        // Tab-indented: the inserted `\tint b;` keeps its `\t` from the deleted `\tint c;` beside
+        // it (c-linux-small-bugfix: `\t\tif (omr.omr_hitm)` inserted whole, its `\t\t` identical
+        // to the displaced row's).
+        let before = rust("\tint a;\n\tint c;\n");
+        let after = rust("\tint a;\n\tint b;\n");
+        // `int b;` of after row 2 inserted, its `\t` left unpainted.
+        let kept = extended_only(vec![HumanTextEntry {
+            operation: HumanTextOperation::Insert,
+            before: Vec::new(),
+            after: vec![span(1, 1, 1, 7)],
+        }]);
+        assert!(
+            violations_of(4, &kept, &before, &after).is_empty(),
+            "the kept tab is accounted for on the other side: {:?}",
+            violations_of(4, &kept, &before, &after)
+        );
+        // Control: indentation the other side does not have in the same stretch is still flagged.
+        let before = rust("int a;\nint c;\n");
+        let after = rust("int a;\n  int b;\n");
+        let unshared = extended_only(vec![HumanTextEntry {
+            operation: HumanTextOperation::Insert,
+            before: Vec::new(),
+            after: vec![span(1, 2, 1, 8)],
+        }]);
+        let found = violations_of(4, &unshared, &before, &after);
+        assert_eq!(found.len(), 1, "got {found:?}");
+        assert!(found[0].contains("columns 0..2"), "got {found:?}");
+    }
+
     // ── Invariant 30 ────────────────────────────────────────────────────────────────────────
 
     /// An `Extended` painting beside an empty `Minimal`: rule 30 judges only paintings named
@@ -9610,6 +9888,52 @@ mod tests {
                 "painting 'Extended' after row 1 starts with the insert `await`, and the \
                  indentation went from 4 to 4, so its spacing stays unpainted - 4 byte(s) of it are not"
             ]
+        );
+    }
+
+    /// On a tab-indented row the kept tabs may go with an inserted first token painted with its
+    /// label: the painting differentiates the added spaces from the kept tabs, the byte count does
+    /// not (c-linux-small-bugfix: `\t\telse ` painted `Insert` beside an unchanged 2-tab indent).
+    #[test]
+    fn a_tab_indented_rows_kept_tabs_may_go_with_an_inserted_first_token() {
+        let (before, after) = (rust("\t\tf();\n"), rust("\t\tawait f();\n"));
+        let with_tabs = extended_only(vec![inserted(0, 7)]);
+        assert!(
+            violations_of(30, &with_tabs, &before, &after).is_empty(),
+            "{:?}",
+            violations_of(30, &with_tabs, &before, &after)
+        );
+    }
+
+    /// At the start of a row whose first edit is a move, the indentation painted with the side's
+    /// own addition/removal label is the move's shadow: the moved token took one space of the
+    /// indentation inside its span, the rest of the change is the addition/removal itself
+    /// (cpp-mongodb-mongo-use-auto row 171: 12 -> 64 spaces, 2 `Delete` before, 4 `Insert` after).
+    #[test]
+    fn a_row_start_move_leaves_its_shadow_indentation_to_the_sides_own_labels() {
+        let (before, after) = (rust("  f(a); // x\n"), rust("      f(a); // x\n"));
+        let mapping = extended_only(vec![
+            deleted(0, 2),
+            inserted(0, 4),
+            matched((2, 7), (6, 11)), // `f(a);` moved; `// x` survives unpainted
+        ]);
+        assert!(
+            violations_of(30, &mapping, &before, &after).is_empty(),
+            "{:?}",
+            violations_of(30, &mapping, &before, &after)
+        );
+        // Control: the same shape with the first edit an update, not a move, is still flagged.
+        let (before, after) = (rust("  f(a); // x\n"), rust("      g(a); // x\n"));
+        let updated = extended_only(vec![
+            deleted(0, 2),
+            inserted(0, 4),
+            matched((2, 3), (6, 7)), // `f` -> `g`, an update
+            matched((3, 7), (7, 11)),
+        ]);
+        let found = violations_of(30, &updated, &before, &after);
+        assert!(
+            !found.is_empty(),
+            "an update's row-start indentation is not a move shadow"
         );
     }
 

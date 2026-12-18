@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -40,11 +40,9 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 16, four times: `FindByProviderId` <-> `DeleteByProviderId` (row 154) and `Delete`
-    // -> `DeleteByProviderId` (before row 158, after row 154) are not painted as their differing
-    // words (`Find`/`Delete`, `ByProviderId`) under Minimal.
-    assert_ground_truth_invariants_with_known_violations(
-        "csharp-lidarr-lidarr-small-but-complex-mapping",
-        4,
-    )
+    // Invariant 16 no longer fires here: `FindByProviderId` <-> `DeleteByProviderId` (row 154) and
+    // `Delete` -> `DeleteByProviderId` (before row 158, after row 154) are members of a multi-map
+    // group (2 nodes becoming 1), not 1:1 renames, so the preset-granularity rule leaves them to
+    // invariant 12.
+    assert_ground_truth_invariants("csharp-lidarr-lidarr-small-but-complex-mapping")
 }
