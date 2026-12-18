@@ -383,6 +383,49 @@ impl HashDescent<'_> {
         }
     }
 
+    /// The operation of a *descendant* of a hash-matched pair, where equal hashes can still hide a
+    /// whitespace-only leaf text difference (the hashes skip all-whitespace gaps - XML
+    /// `CharData`): such a leaf is an `Update`, and an internal node whose subtree contains one is
+    /// `MatchButNotIdentical` (settings-example-xml). Anything else stays `Identical`.
+    fn classify_descendant(
+        &self,
+        before_id: usize,
+        after_id: usize,
+        memo: &mut rustc_hash::FxHashMap<usize, bool>,
+    ) -> (ASTMappingOperation, u64) {
+        // The downgrade below applies only to kind-and-value-identical pairs (the first hash
+        // run, where equal hashes can still hide a whitespace-only leaf text difference). A
+        // kind-only pair (the second run) keeps the plain classification: there the value differs
+        // visibly and the old labels are the corpus convention.
+        if !self.is_identical(before_id, after_id) {
+            return self.classify(before_id, after_id);
+        }
+        let (Some(b), Some(a)) = (
+            self.before_metadata.node_info.get(&before_id),
+            self.after_metadata.node_info.get(&after_id),
+        ) else {
+            return self.classify(before_id, after_id);
+        };
+        if b.children.is_empty() && a.children.is_empty() {
+            return if b.text == a.text {
+                (ASTMappingOperation::Identical, 0)
+            } else {
+                (ASTMappingOperation::Update, crate::diff::COST_UPDATE)
+            };
+        }
+        if crate::diff::nodes::subtree_leaf_text_differs(
+            before_id,
+            after_id,
+            self.before_metadata,
+            self.after_metadata,
+            memo,
+        ) {
+            (ASTMappingOperation::MatchButNotIdentical, 0)
+        } else {
+            (ASTMappingOperation::Identical, 0)
+        }
+    }
+
     /// Maps `before_node` to `after_node` and their subtrees in lockstep. Every pair it maps, root
     /// and descendants, goes into `mapped` for `FreeBuckets::remove`.
     fn map_pair(
@@ -406,6 +449,7 @@ impl HashDescent<'_> {
 
         // Nodes whose own children were reordered; their ancestors are downgraded afterwards.
         let mut reordered_ids: Vec<usize> = Vec::new();
+        let mut memo = rustc_hash::FxHashMap::default();
         let mut stack = vec![(before_node, after_node)];
         while let Some((before_parent, after_parent)) = stack.pop() {
             let (pairs, reordered) = pair_children_for_descent(
@@ -438,7 +482,8 @@ impl HashDescent<'_> {
                 {
                     continue;
                 }
-                let (operation, cost) = self.classify(before_child.id(), after_child.id());
+                let (operation, cost) =
+                    self.classify_descendant(before_child.id(), after_child.id(), &mut memo);
                 mapped.push((before_child.id(), after_child.id()));
                 diff.add_mapping(
                     before_child.id(),

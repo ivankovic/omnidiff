@@ -271,6 +271,7 @@ pub fn is_comment_only_diff(
                     node,
                     mapped_id,
                     &mapping.operation,
+                    mapping.reason,
                     node_cache,
                     own_bytes,
                     other_bytes,

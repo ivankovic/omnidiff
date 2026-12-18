@@ -158,7 +158,12 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
             if diff.after_node_map.get(&new_a) == Some(&0) {
                 diff.remove_insert_mapping(new_a);
             }
-            let same = before.node_info[&new_b].text == after.node_info[&new_a].text;
+            // Same text under different kinds (a string's `line_str_text` against a call
+            // argument's `simple_identifier`) is not `Identical`: the human standard pairs them
+            // as a match that is not identical (settings-example-swift's `"city": city` ->
+            // `city: city`).
+            let same = before.node_info[&new_b].text == after.node_info[&new_a].text
+                && before.node_info[&new_b].kind == after.node_info[&new_a].kind;
             diff.add_mapping(
                 new_b,
                 new_a,

@@ -230,6 +230,217 @@ pub(crate) fn prematch_unique_named_locals(
         );
     }
 }
+
+/// Pre-matches a replaced type: when a matched pair has a `dictionary_type` (`[K: V]`) on the
+/// before side where the after side has a plain `user_type` (`T`), the value type `V` is what
+/// survives - `[String: Any]` -> `Reading` pairs `Any` with `Reading` and deletes the key type
+/// `String` (settings-example-swift). Without this the general APTED call slot-pairs the *first*
+/// `user_type` (`String`) with `T` and deletes `V`.
+pub(crate) fn prematch_type_replacement(
+    before_id: usize,
+    after_id: usize,
+    before_meta: &ASTMetadata,
+    after_meta: &ASTMetadata,
+    source: &'static str,
+    diff: &mut ASTDiff,
+) {
+    let unmapped_child_of_kind =
+        |meta: &ASTMetadata,
+         root: usize,
+         kind: &str,
+         mapped: &rustc_hash::FxHashMap<usize, usize>| {
+            let info = meta.node_info.get(&root)?;
+            info.children.iter().copied().find(|&child| {
+                meta.node_info
+                    .get(&child)
+                    .is_some_and(|child_info| child_info.kind == kind)
+                    && !mapped.contains_key(&child)
+            })
+        };
+    // Both types must sit directly under the matched pair (a function's return type), and be
+    // unmapped themselves.
+    let (Some(before_dict), Some(after_type)) = (
+        unmapped_child_of_kind(
+            before_meta,
+            before_id,
+            "dictionary_type",
+            &diff.before_node_map,
+        ),
+        unmapped_child_of_kind(after_meta, after_id, "user_type", &diff.after_node_map),
+    ) else {
+        return;
+    };
+    if diff.before_node_map.contains_key(&before_dict)
+        || diff.after_node_map.contains_key(&after_type)
+    {
+        return;
+    }
+    // The value type is the last `user_type` child of `[K: V]`.
+    let Some(info) = before_meta.node_info.get(&before_dict) else {
+        return;
+    };
+    let Some(value_type) = info.children.iter().rev().copied().find(|&child| {
+        before_meta
+            .node_info
+            .get(&child)
+            .is_some_and(|child_info| child_info.kind == "user_type")
+    }) else {
+        return;
+    };
+    if diff.before_node_map.contains_key(&value_type) {
+        return;
+    }
+    for_nodes(
+        before_meta,
+        after_meta,
+        vec![value_type],
+        vec![after_type],
+        Algorithm::Apted,
+        source,
+        diff,
+    );
+}
+
+/// A generic type replaced by an array of a built-in type pairs the type argument's identifier
+/// with the array's element keyword: `List<Integer>` -> `int[]` matches `Integer` with `int`
+/// (`MatchButNotIdentical`), while the `generic_type`/`array_type` wrappers themselves stay
+/// deleted/inserted (settings-example-java). Runs after the pair's APTED call, only when that call
+/// left the `generic_type` deleted and the `array_type` inserted. `SurvivingValue` is the
+/// reason because the pair is cross-kind, which [`crate::diff::ASTDiff::is_valid`] accepts for it.
+pub(crate) fn postmatch_generic_to_array_type(
+    before_id: usize,
+    after_id: usize,
+    before_meta: &ASTMetadata,
+    after_meta: &ASTMetadata,
+    diff: &mut ASTDiff,
+) {
+    // Find a deleted `generic_type` under the before side and an inserted `array_type` under the
+    // after side, at any depth.
+    fn find_of_kind(
+        meta: &ASTMetadata,
+        root: usize,
+        kind: &str,
+        map: &rustc_hash::FxHashMap<usize, usize>,
+    ) -> Option<usize> {
+        let mut stack = vec![root];
+        while let Some(id) = stack.pop() {
+            let Some(info) = meta.node_info.get(&id) else {
+                continue;
+            };
+            if info.kind == kind && map.get(&id) == Some(&0) {
+                return Some(id);
+            }
+            stack.extend(info.children.iter().copied());
+        }
+        None
+    }
+    let (Some(before_generic), Some(after_array)) = (
+        find_of_kind(
+            before_meta,
+            before_id,
+            "generic_type",
+            &diff.before_node_map,
+        ),
+        find_of_kind(after_meta, after_id, "array_type", &diff.after_node_map),
+    ) else {
+        return;
+    };
+    // Only when the declaration keeps its name: `List<Integer> size` -> `int[] size` pairs the
+    // type leaves, while a declaration replaced by another reads as removed and added, types
+    // and all (java-genymobile-scrcpy-refactor-for-loop-in-a-function).
+    let declarator_identifier = |meta: &ASTMetadata, type_id: usize| -> Option<usize> {
+        let mut current = type_id;
+        for _ in 0..4 {
+            let parent = *meta.node_to_parent.get(&current)?;
+            let info = meta.node_info.get(&parent)?;
+            if let Some(declarator) = info.children.iter().copied().find(|&c| {
+                meta.node_info
+                    .get(&c)
+                    .is_some_and(|ci| ci.kind.contains("declarator"))
+            }) {
+                return meta
+                    .node_info
+                    .get(&declarator)?
+                    .children
+                    .iter()
+                    .copied()
+                    .find(|&c| {
+                        crate::diff::nodes::is_identifier_kind(
+                            &meta
+                                .node_info
+                                .get(&c)
+                                .map(|ci| ci.kind.clone())
+                                .unwrap_or_default(),
+                        )
+                    });
+            }
+            current = parent;
+        }
+        None
+    };
+    let (Some(before_name), Some(after_name)) = (
+        declarator_identifier(before_meta, before_generic),
+        declarator_identifier(after_meta, after_array),
+    ) else {
+        return;
+    };
+    if diff.before_node_map.get(&before_name) != Some(&after_name) {
+        return;
+    }
+    // The last type argument's identifier on the before side.
+    let Some(generic_info) = before_meta.node_info.get(&before_generic) else {
+        return;
+    };
+    let Some(args) = generic_info.children.iter().copied().find(|&c| {
+        before_meta
+            .node_info
+            .get(&c)
+            .is_some_and(|ci| ci.kind == "type_arguments")
+    }) else {
+        return;
+    };
+    let Some(args_info) = before_meta.node_info.get(&args) else {
+        return;
+    };
+    let Some(before_leaf) = args_info.children.iter().rev().copied().find(|&c| {
+        before_meta.node_info.get(&c).is_some_and(|ci| {
+            ci.kind == "type_identifier" || crate::diff::nodes::is_identifier_kind(&ci.kind)
+        })
+    }) else {
+        return;
+    };
+    // The element type's first leaf on the after side: a primitive keyword (`int`) or a
+    // `type_identifier`. The element type is the array's first child.
+    let Some(array_info) = after_meta.node_info.get(&after_array) else {
+        return;
+    };
+    let Some(element) = array_info.children.first().copied() else {
+        return;
+    };
+    let mut current = element;
+    let after_leaf = loop {
+        let Some(info) = after_meta.node_info.get(&current) else {
+            return;
+        };
+        if info.children.is_empty() {
+            break current;
+        }
+        current = info.children[0];
+    };
+    // Both leaves must be decided as deleted/inserted (mapped to 0) for the re-pair to apply.
+    if diff.before_node_map.get(&before_leaf) != Some(&0)
+        || diff.after_node_map.get(&after_leaf) != Some(&0)
+    {
+        return;
+    }
+    diff.remove_delete_mapping(before_leaf);
+    diff.remove_insert_mapping(after_leaf);
+    diff.add_mapping(
+        before_leaf,
+        after_leaf,
+        ASTMapping::matched_not_identical(crate::diff::ASTMappingReason::SurvivingValue),
+    );
+}
 /// Kinds that open one clause of an if-chain: the `if` itself and the wrapped later clauses
 /// (Lua `elseif_statement`, Python `elif_clause`, Ruby `elsif`, PHP `else_if_clause`).
 fn is_if_clause_frame(kind: &str) -> bool {

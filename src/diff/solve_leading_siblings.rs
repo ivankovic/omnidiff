@@ -99,7 +99,13 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
 
             // Required: `PostorderIndexer` prunes below a mapped node, so unmapped marker tokens
             // (`//`, `#[`) would be left with no mapping at all.
-            map_identical_descendants(before_prev, after_prev, diff);
+            map_identical_descendants(
+                before_prev,
+                after_prev,
+                ctx.before_metadata(),
+                ctx.after_metadata(),
+                diff,
+            );
 
             before_anchor = before_prev;
             after_anchor = after_prev;

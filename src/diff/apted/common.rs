@@ -1114,17 +1114,72 @@ pub(crate) fn emit_identical_subtree(
     {
         diff.remove_match_mapping(partner, after_id);
     }
-    diff.add_mapping(
+    // The root pair keeps `Identical` (equal full hashes), except a leaf whose text differs under
+    // equal hashes - whitespace-only leaf text, which the hashes skip (XML `CharData`) - which is
+    // an `Update` (settings-example-xml).
+    let root_mapping = match (
+        before_meta.node_info.get(&before_id),
+        after_meta.node_info.get(&after_id),
+    ) {
+        (Some(b), Some(a))
+            if b.children.is_empty() && a.children.is_empty() && b.text != a.text =>
+        {
+            ASTMapping::updated(ASTMappingReason::APTED(source))
+        }
+        _ => ASTMapping::identical(ASTMappingReason::APTED(source)),
+    };
+    diff.add_mapping(before_id, after_id, root_mapping);
+    if let (Some(before_info), Some(after_info)) = (
+        before_meta.node_info.get(&before_id),
+        after_meta.node_info.get(&after_id),
+    ) {
+        let mut memo = rustc_hash::FxHashMap::default();
+        for (&bc, &ac) in before_info.children.iter().zip(after_info.children.iter()) {
+            emit_identical_descendant(bc, ac, before_meta, after_meta, source, diff, &mut memo);
+        }
+    }
+}
+
+/// Stamps one descendant of an `Identical` pair, recursing: a leaf whose text differs is an
+/// `Update`, an internal node whose subtree contains such a leaf is `MatchButNotIdentical`,
+/// anything else `Identical` (settings-example-xml's re-indented `CharData` leaves).
+fn emit_identical_descendant(
+    before_id: usize,
+    after_id: usize,
+    before_meta: &ASTMetadata,
+    after_meta: &ASTMetadata,
+    source: &'static str,
+    diff: &mut ASTDiff,
+    memo: &mut rustc_hash::FxHashMap<usize, bool>,
+) {
+    if diff.mapping.contains_key(&(before_id, after_id)) {
+        return;
+    }
+    if let Some(&partner) = diff.before_node_map.get(&before_id)
+        && partner != 0
+    {
+        diff.remove_match_mapping(before_id, partner);
+    }
+    if let Some(&partner) = diff.after_node_map.get(&after_id)
+        && partner != 0
+    {
+        diff.remove_match_mapping(partner, after_id);
+    }
+    let mapping = crate::diff::nodes::descendant_mapping(
         before_id,
         after_id,
-        ASTMapping::identical(ASTMappingReason::APTED(source)),
+        before_meta,
+        after_meta,
+        memo,
+        ASTMappingReason::APTED(source),
     );
+    diff.add_mapping(before_id, after_id, mapping);
     if let (Some(before_info), Some(after_info)) = (
         before_meta.node_info.get(&before_id),
         after_meta.node_info.get(&after_id),
     ) {
         for (&bc, &ac) in before_info.children.iter().zip(after_info.children.iter()) {
-            emit_identical_subtree(bc, ac, before_meta, after_meta, source, diff);
+            emit_identical_descendant(bc, ac, before_meta, after_meta, source, diff, memo);
         }
     }
 }

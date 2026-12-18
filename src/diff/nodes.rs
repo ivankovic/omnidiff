@@ -25,15 +25,96 @@ use crate::code::{ASTMetadata, Code, Language};
 use crate::diff::apted::{self, Algorithm};
 use crate::diff::{ASTDiff, ASTMapping, ASTMappingReason};
 
+/// Whether the aligned subtrees `before_id`/`after_id` (equal hashes, so kinds and child counts
+/// line up position by position) contain a leaf whose text differs. Only whitespace-only leaf
+/// text can differ under equal hashes - the hashes skip all-whitespace gaps - which happens in
+/// grammars that name whitespace as a leaf (XML `CharData`, HTML `text`); in C-like grammars
+/// re-indentation lives in interior gaps and every leaf text is equal. `memo` caches by
+/// before id, since the after partner is fixed by the caller.
+pub(crate) fn subtree_leaf_text_differs(
+    before_id: usize,
+    after_id: usize,
+    before_meta: &ASTMetadata,
+    after_meta: &ASTMetadata,
+    memo: &mut rustc_hash::FxHashMap<usize, bool>,
+) -> bool {
+    if let Some(&cached) = memo.get(&before_id) {
+        return cached;
+    }
+    let result = match (
+        before_meta.node_info.get(&before_id),
+        after_meta.node_info.get(&after_id),
+    ) {
+        (Some(b), Some(a)) if b.children.is_empty() && a.children.is_empty() => {
+            b.text != a.text && b.text.trim().is_empty() && a.text.trim().is_empty()
+        }
+        (Some(b), Some(a)) => b
+            .children
+            .iter()
+            .zip(a.children.iter())
+            .any(|(&bc, &ac)| subtree_leaf_text_differs(bc, ac, before_meta, after_meta, memo)),
+        _ => false,
+    };
+    memo.insert(before_id, result);
+    result
+}
+
+/// The operation a descendant of an identical pair gets when stamped: `Identical` when its
+/// subtree's leaf texts are all equal, else `MatchButNotIdentical` for an internal node and
+/// `Update` for a leaf - a whitespace-changed leaf is an update, not an identical match
+/// (settings-example-xml's re-indented `CharData`). The root of the hash match itself keeps
+/// `Identical`; only its descendants are re-judged.
+pub(crate) fn descendant_mapping(
+    before_id: usize,
+    after_id: usize,
+    before_meta: &ASTMetadata,
+    after_meta: &ASTMetadata,
+    memo: &mut rustc_hash::FxHashMap<usize, bool>,
+    reason: ASTMappingReason,
+) -> ASTMapping {
+    // Only a kind-and-value-identical pair can hide a whitespace-only leaf text difference
+    // (the hashes skip all-whitespace gaps); anything else keeps the plain stamping, so callers
+    // whose precondition is looser than a hash match are unaffected.
+    let kv_identical = before_meta
+        .node_to_kind_and_value_hash
+        .get(&before_id)
+        .is_some_and(|hash| after_meta.node_to_kind_and_value_hash.get(&after_id) == Some(hash));
+    if !kv_identical {
+        return ASTMapping::identical(reason);
+    }
+    let (Some(b), Some(a)) = (
+        before_meta.node_info.get(&before_id),
+        after_meta.node_info.get(&after_id),
+    ) else {
+        return ASTMapping::identical(reason);
+    };
+    if b.children.is_empty() && a.children.is_empty() {
+        return if b.text == a.text {
+            ASTMapping::identical(reason)
+        } else {
+            ASTMapping::updated(reason)
+        };
+    }
+    if subtree_leaf_text_differs(before_id, after_id, before_meta, after_meta, memo) {
+        ASTMapping::matched_not_identical(reason)
+    } else {
+        ASTMapping::identical(reason)
+    }
+}
+
 /// Maps every descendant of a matched pair of identical subtrees, position by position, as
-/// `Identical`/`IdenticalHashOfAncestor`. Precondition: the subtrees are identical. It skips
-/// (and does not descend into) a child pair whose kinds differ or either of whose nodes is
+/// `Identical`/`IdenticalHashOfAncestor` - or `Update`/`MatchButNotIdentical` where a descendant
+/// leaf's text differs, see [`descendant_mapping`]. Precondition: the subtrees are identical. It
+/// skips (and does not descend into) a child pair whose kinds differ or either of whose nodes is
 /// already mapped.
 pub fn map_identical_descendants<'a>(
     before_node: Node<'a>,
     after_node: Node<'a>,
+    before_meta: &ASTMetadata,
+    after_meta: &ASTMetadata,
     diff: &mut ASTDiff,
 ) {
+    let mut memo = rustc_hash::FxHashMap::default();
     let mut stack = vec![(before_node, after_node)];
     while let Some((before_parent, after_parent)) = stack.pop() {
         let mut before_cursor = before_parent.walk();
@@ -50,11 +131,15 @@ pub fn map_identical_descendants<'a>(
             {
                 continue;
             }
-            diff.add_mapping(
+            let mapping = descendant_mapping(
                 before_child.id(),
                 after_child.id(),
-                ASTMapping::identical(ASTMappingReason::IdenticalHashOfAncestor),
+                before_meta,
+                after_meta,
+                &mut memo,
+                ASTMappingReason::IdenticalHashOfAncestor,
             );
+            diff.add_mapping(before_child.id(), after_child.id(), mapping);
             stack.push((before_child, after_child));
         }
     }

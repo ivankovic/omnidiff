@@ -78,6 +78,7 @@ pub(crate) mod solve_large_flat_subtrees;
 pub(crate) mod solve_leading_siblings;
 pub(crate) mod solve_leaf_neighbour_agreement;
 pub(crate) mod solve_lookalike_siblings;
+pub(crate) mod solve_merged_declarators;
 pub(crate) mod solve_moved_subtrees;
 pub(crate) mod solve_multi_maps;
 pub(crate) mod solve_mutual_ancestors;
@@ -101,6 +102,7 @@ pub(crate) mod solve_unrelated_imports;
 pub(crate) mod solve_unresolved_nodes;
 pub(crate) mod solve_wrap_growth;
 pub(crate) mod solve_wrapped_blocks;
+pub(crate) mod solve_wrapped_leaf_groups;
 pub mod text;
 pub mod text_range;
 
@@ -529,6 +531,12 @@ impl<'code> PendingDiff<'code> {
         // Phase 9c: after every matching pass, so "unpaired" means gone and a twin's parent that
         // a late pass pairs (an `if` that grew an `else`) is not mistaken for a displaced one.
         solve_multi_maps::solve(&ctx, &mut ast_diff);
+        // After multi-maps, which claims the large copies; this claims the small merged
+        // declarators.
+        solve_merged_declarators::solve(&ctx, &mut ast_diff);
+        // After multi-maps and merged declarators, which claim their own group shapes; this claims
+        // a leaf re-spelled as a small wrapper (or the reverse).
+        solve_wrapped_leaf_groups::solve(&ctx, &mut ast_diff);
 
         // Phase 10 must be last: it records a delete/insert for every undecided node, so a pass
         // after it would find every node claimed.
@@ -667,6 +675,9 @@ impl ASTDiff {
                     | ASTMappingReason::ConsistentRename
                     | ASTMappingReason::FactoryConstructor
                     | ASTMappingReason::RebracketedList
+                    // A map entry's string key paired with the call argument's label
+                    // (`"city": city` -> `city: city`, settings-example-swift).
+                    | ASTMappingReason::EntryAsArgument
             );
             if before_node.kind() != after_node.kind()
                 && !replaced_atom

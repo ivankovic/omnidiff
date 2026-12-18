@@ -1116,6 +1116,7 @@ pub(crate) fn classify_node<'c>(
     node: Node,
     mapped_id: usize,
     operation: &ASTMappingOperation,
+    reason: ASTMappingReason,
     node_cache: &'c NodeCache,
     own_bytes: &[u8],
     other_bytes: &[u8],
@@ -1131,13 +1132,43 @@ pub(crate) fn classify_node<'c>(
         ASTMappingOperation::Insert if node.child_count() == 0 => {
             NodeChange::Leaf(TextOperation::Insert)
         }
-        ASTMappingOperation::Update => NodeChange::Update(counterpart()),
+        ASTMappingOperation::Update => match counterpart() {
+            // A whitespace-only leaf updated (its indentation changed; the node mapping says
+            // `Update`, settings-example-xml's `CharData`): paint it like the `Identical` pair it
+            // used to be, so an ancestor's range and this leaf do not both claim the bytes.
+            Some(other)
+                if node.child_count() == 0
+                    && other.child_count() == 0
+                    && own_bytes
+                        .get(node.start_byte()..node.end_byte())
+                        .is_some_and(|text| text.iter().all(|b| b.is_ascii_whitespace()))
+                    && other_bytes
+                        .get(other.start_byte()..other.end_byte())
+                        .is_some_and(|text| text.iter().all(|b| b.is_ascii_whitespace())) =>
+            {
+                NodeChange::Identical(Some(other))
+            }
+            other => NodeChange::Update(other),
+        },
         ASTMappingOperation::MatchButNotIdentical => match counterpart() {
             // A leaf paired with a whole construct, the one old token of a replaced-value group
             // (`c` becoming `"&#xa0;"`, `solve_replaced_atoms`): it has no gaps to narrow against
             // the construct's, so it changed as a whole.
             Some(other) if node.child_count() == 0 && other.child_count() > 0 => {
                 NodeChange::Update(Some(other))
+            }
+            // Two leaves with byte-identical text paired across kinds - a map entry's string
+            // content with the call argument's label (`"city": city` -> `city: city`,
+            // settings-example-swift): the text relocated, so let the walk judge it as a `Move`
+            // like any identical pair.
+            Some(other)
+                if reason == ASTMappingReason::EntryAsArgument
+                    && node.child_count() == 0
+                    && other.child_count() == 0
+                    && own_bytes.get(node.start_byte()..node.end_byte())
+                        == other_bytes.get(other.start_byte()..other.end_byte()) =>
+            {
+                NodeChange::Identical(Some(other))
             }
             Some(other)
                 if !whitespace_stripped_equal(
@@ -1485,6 +1516,7 @@ impl<'a> RangeWalk<'a> {
             node,
             mapped_id,
             &mapping.operation,
+            mapping.reason,
             self.node_cache,
             self.source.contents.as_bytes(),
             self.destination.contents.as_bytes(),
@@ -1498,8 +1530,30 @@ impl<'a> RangeWalk<'a> {
             self.crossed_extents.push(extents);
         }
         let (new_ranges, descend) = match change {
-            NodeChange::Identical(Some(destination_node)) if self.in_group(node) => {
+            NodeChange::Identical(Some(destination_node))
+                if self.in_group(node) && !self.group_is_a_merge(node) =>
+            {
                 (vec![self.group_member_move(node, destination_node)], false)
+            }
+            // A kept leaf inside a merged group's member subtree relocated with it:
+            // `3`/`4` of `int width = 3, height = 4;` -> `int size[] = {3, 4};` paint as Move
+            // in the ground truth (settings-example-c), though a bare row shift alone is not
+            // a move.
+            NodeChange::Identical(Some(destination_node))
+                if !self.in_group(node)
+                    && self.is_value_leaf(node)
+                    && self.inside_merge_group_member(node) =>
+            {
+                (vec![self.group_member_move(node, destination_node)], false)
+            }
+            // The counterpart sits inside a merged group's member subtree (`3, 4` landing in
+            // `{3, 4}` of `int size[] = {3, 4};`, settings-example-c): the punctuation between
+            // the moved values stays bare in the ground truth.
+            NodeChange::Identical(Some(destination_node))
+                if !self.is_value_leaf(node)
+                    && self.destination_inside_merge_group_member(destination_node) =>
+            {
+                (Vec::new(), false)
             }
             NodeChange::Identical(Some(destination_node)) => (
                 vec![self.identical_or_move(node, destination_node, mapping.reason)],
@@ -1647,6 +1701,65 @@ impl<'a> RangeWalk<'a> {
         } else {
             self.diff.after_group(node.id()).is_some()
         }
+    }
+
+    /// Whether `node`'s group is a merge - more before members than after ones. A merged
+    /// group's kept member is not a move (`int width = 3, height = 4;` -> `int size[] = {3, 4};`
+    /// leaves the `=` bare in the ground truth, settings-example-c); only copies paint their
+    /// members as moves.
+    fn group_is_a_merge(&self, node: Node) -> bool {
+        let group = if self.source_is_before {
+            self.diff.before_group(node.id())
+        } else {
+            self.diff.after_group(node.id())
+        };
+        group.is_some_and(|g| g.before.len() > g.after.len())
+    }
+
+    /// Whether `node` is a value leaf - a literal or an identifier - not punctuation or a
+    /// keyword, which a merge group's subtree also contains.
+    fn is_value_leaf(&self, node: Node) -> bool {
+        let kind = node.kind();
+        node.child_count() == 0
+            && (kind.contains("literal")
+                || kind.contains("scalar")
+                || crate::diff::nodes::is_identifier_kind(kind))
+    }
+
+    /// Whether some ancestor of `destination_node` (a node of the *other* tree) is a member
+    /// of a merge group on that side.
+    fn destination_inside_merge_group_member(&self, destination_node: Node) -> bool {
+        let mut current = destination_node.parent();
+        while let Some(ancestor) = current {
+            let group = if self.source_is_before {
+                self.diff.after_group(ancestor.id())
+            } else {
+                self.diff.before_group(ancestor.id())
+            };
+            if group.is_some_and(|g| g.before.len() > g.after.len()) {
+                return true;
+            }
+            current = ancestor.parent();
+        }
+        false
+    }
+
+    /// Whether some ancestor of `node` is a member of a merge group (more before than after
+    /// members), i.e. `node` sits inside a merged-away declarator or copy.
+    fn inside_merge_group_member(&self, node: Node) -> bool {
+        let mut current = node.parent();
+        while let Some(ancestor) = current {
+            let group = if self.source_is_before {
+                self.diff.before_group(ancestor.id())
+            } else {
+                self.diff.after_group(ancestor.id())
+            };
+            if group.is_some_and(|g| g.before.len() > g.after.len()) {
+                return true;
+            }
+            current = ancestor.parent();
+        }
+        false
     }
 
     /// An identical group member is a `Move` wherever it sits: the group records that verbatim

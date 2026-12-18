@@ -384,7 +384,13 @@ fn solve_reordered_sequences(ctx: &PassCtx, diff: &mut ASTDiff) {
                 y.id(),
                 ASTMapping::identical(ASTMappingReason::ReorderedSequence),
             );
-            crate::diff::nodes::map_identical_descendants(x, y, diff);
+            crate::diff::nodes::map_identical_descendants(
+                x,
+                y,
+                ctx.before_metadata(),
+                ctx.after_metadata(),
+                diff,
+            );
         }
     }
 }

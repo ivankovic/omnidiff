@@ -204,6 +204,14 @@ fn match_qualified_name_groups(
                 "unique_named_local",
                 diff,
             );
+            apted::prematch_type_replacement(
+                before_id,
+                after_id,
+                before_metadata,
+                after_metadata,
+                "qualified_name",
+                diff,
+            );
             apted::for_nodes(
                 before_metadata,
                 after_metadata,
@@ -211,6 +219,13 @@ fn match_qualified_name_groups(
                 vec![after_id],
                 Algorithm::Apted,
                 "qualified_name",
+                diff,
+            );
+            apted::postmatch_generic_to_array_type(
+                before_id,
+                after_id,
+                before_metadata,
+                after_metadata,
                 diff,
             );
         },

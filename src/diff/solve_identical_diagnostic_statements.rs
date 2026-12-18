@@ -104,7 +104,13 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
             ASTMapping::identical(ASTMappingReason::IdenticalHash),
         );
 
-        map_identical_descendants(before_node, after_node, diff);
+        map_identical_descendants(
+            before_node,
+            after_node,
+            before_metadata,
+            after_metadata,
+            diff,
+        );
     }
 }
 

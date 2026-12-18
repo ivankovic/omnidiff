@@ -69,6 +69,13 @@ fn unpaired(map: &FxHashMap<usize, usize>, id: usize) -> bool {
     map.get(&id).is_none_or(|&partner| partner == 0)
 }
 
+/// Whether `parent`'s only child is `child` - a keyword wrapper whose payload is one leaf.
+fn is_only_child(meta: &ASTMetadata, parent: usize, child: usize) -> bool {
+    meta.node_info
+        .get(&parent)
+        .is_some_and(|info| info.children.as_slice() == [child])
+}
+
 /// A leaf, or a literal whose children are all leaves (`"&#xa0;"`: two quotes and a fragment);
 /// never a comment.
 fn is_atom(meta: &ASTMetadata, id: usize) -> bool {
@@ -382,6 +389,19 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
             };
             if before_members.len() == 1 && after_members.len() == 1 {
                 diff.add_mapping(before_child, after_child, mapping);
+            } else if before_members.len() == 2
+                && after_members.len() == 1
+                && is_only_child(before, before_members[0], before_members[1])
+                && !before.node_info[&before_members[0]]
+                    .kind
+                    .contains("implicit")
+            {
+                // A keyword wrapper re-spelled as a single builtin (`auto` against `int`,
+                // settings-example-cpp): the ground truth pairs the keyword leaf with the builtin
+                // one-to-one and deletes the wrapper, so the group is not all-to-all. An
+                // `implicit_type` (`var`) is different: the keyword is the whole payload, and the
+                // ground truth groups it with the wrapper (settings-example-csharp).
+                diff.add_mapping(before_members[1], after_child, mapping);
             } else {
                 diff.add_group(&before_members, &after_members, mapping);
             }

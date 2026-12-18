@@ -1228,7 +1228,13 @@ fn map_identical_descendants_leaves_an_already_mapped_child_and_its_subtree_alon
         0,
         crate::diff::ASTMapping::deleted(crate::diff::ASTMappingReason::OptimalIDU),
     );
-    map_identical_descendants(before_root, after_root, &mut diff);
+    map_identical_descendants(
+        before_root,
+        after_root,
+        &crate::code::metadata::metadata_of(&before),
+        &crate::code::metadata::metadata_of(&after),
+        &mut diff,
+    );
 
     assert_eq!(diff.before_node_map.get(&before_block.id()), Some(&0));
     assert!(!diff.before_node_map.contains_key(&before_call.id()));

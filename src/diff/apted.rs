@@ -31,8 +31,8 @@ pub use common::{Algorithm, for_nodes, for_roots};
 pub(crate) use common::{
     SEGMENT_MUTUAL_SIMILARITY_MIN, SEGMENT_SIMILARITY_MAX_CELLS, add_delete_mappings,
     add_insert_mappings, entry_similarity, myers_distance, myers_lcs,
-    prematch_identical_if_clauses, prematch_identical_statement_siblings,
-    prematch_unique_named_locals,
+    postmatch_generic_to_array_type, prematch_identical_if_clauses,
+    prematch_identical_statement_siblings, prematch_type_replacement, prematch_unique_named_locals,
 };
 
 use crate::code::Code;

@@ -167,7 +167,22 @@ pub fn solve(ctx: &PassCtx, diff: &mut ASTDiff) {
         .mapping
         .iter()
         .filter(|&(&(b, a), mapping)| {
-            b != 0 && a != 0 && mapping.operation == ASTMappingOperation::Update
+            b != 0
+                && a != 0
+                && mapping.operation == ASTMappingOperation::Update
+                // A whitespace-only leaf pair (its indentation changed, settings-example-xml's
+                // `CharData`) is not a rename; re-pairing it with an identical-text twin breaks
+                // the twin's own match.
+                && !(before
+                    .node_info
+                    .get(&b)
+                    .zip(after.node_info.get(&a))
+                    .is_some_and(|(bi, ai)| {
+                        bi.children.is_empty()
+                            && ai.children.is_empty()
+                            && bi.text.trim().is_empty()
+                            && ai.text.trim().is_empty()
+                    }))
         })
         .map(|(&pair, _)| pair)
         .collect();
