@@ -24,8 +24,8 @@
 //! different kinds, directly under two paired parents, holding the same two or more named
 //! children paired pairwise in order, each seen through the unpaired one-child wrappers around it
 //! (C#'s `argument` and `collection_element`, or a keyed item whose last child, its value, alone is
-//! paired: `{ low: 0, high: 8 }` -> `[0, 8]`, `settings-example-tsx`; 2026-12-17: 6 settings
-//! examples better, nothing worse), or holding one inner list carried whole (Perl's
+//! paired: `{ low: 0, high: 8 }` -> `[0, 8]`, `settings-example-tsx`), or holding one inner
+//! list carried whole (Perl's
 //! `list_expression` in both). Their first and last children, when both are unpaired
 //! brackets, pair across kinds as `MatchButNotIdentical`. Only one level: `List.of(3, 4)` ->
 //! `{3, 4}` builds a new construct around the values, whose `(` belongs to an argument list.

@@ -26,14 +26,12 @@
 //! **Size cap.** A side whose tree has more than [`language::MAX_AST_NODES`] (300,000) nodes gets
 //! no `ast`, so every entry point diffs the pair as plain text, line by line, the path a file
 //! without a grammar takes (`DiffSessionData::plain_text_fallback`).
-//! The shipped pipeline had no bound at all: over the Full corpus 96 pairs ran past a 120 s budget
-//! (median 1.3 M nodes combined) and 112 past 6 GB (`research/data/performance/PROVENANCE.md`).
-//! The value, from measurements on 2026-11-11 (release build, laptop): the largest fixture has
-//! 198,406 nodes a side (`json-ipfs-ipfs-desktop-only-update-version-strings`), so the cap leaves
-//! the whole corpus structural with 1.5x headroom; well-behaved code costs about 4 µs and 2.6 KB
-//! per node a side (the Rust, C++ and TypeScript fixtures repeated up to 1 M nodes a side: 4.6 s
-//! and 2.6 GB there), and a parse-table-like C array, the worst kind seen, grows faster (400 k
-//! nodes a side, 4.7 s). At 300,000 a side a diff stays within a few seconds and about 1.5 GB.
+//! An unbounded tree can run past any fixed time and memory budget on the largest pairs; the
+//! corpus measurements live in `research/data/performance/PROVENANCE.md`. The largest fixture
+//! has 198,406 nodes a side (`json-ipfs-ipfs-desktop-only-update-version-strings`), so the cap
+//! leaves the whole corpus structural with headroom. Well-behaved code costs about 4 µs and
+//! 2.6 KB per node a side, and at 300,000 a side a diff stays within a few seconds and about
+//! 1.5 GB, while a parse-table-like C array, the worst kind in the corpus, grows faster.
 //! Depth is not capped: the pipeline runs on its own big-stack thread (`diff::PIPELINE_STACK_SIZE`).
 #[cfg(test)]
 mod gap_survey;

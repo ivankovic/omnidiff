@@ -1184,8 +1184,7 @@ const MEMBER_ACCESS_OPS: &[&str] = &[".", "?.", "->", "?->", "&."];
 // No C/C++ `type_identifier`/`primitive_type`/`sized_type_specifier` family: the ground truth
 // contradicts itself. `cpp-tensorflow-switch-to-primitive-types` and
 // `cpp-libreoffice-fraction-type-to-double` pair the two as an update; `cpp-add-templates` and
-// `c-linux-small-change-struct-to-char` delete one and insert the other in the same slot (measured
-// 2026-10-13: 8 visible gained, 8 lost, and `c-ffmpeg-added-typedef-to-enum` not fixed).
+// `c-linux-small-change-struct-to-char` delete one and insert the other in the same slot.
 
 /// Java's primitive types and `void` (`void` -> `boolean`, `java-genymobile-scrcpy-add`). No
 /// `type_identifier`: a class name in a type slot is a different type, not an edited one.

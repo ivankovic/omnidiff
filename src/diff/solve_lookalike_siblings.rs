@@ -32,8 +32,7 @@
 //! only changes where `new Rectangle` comes from; a statement whose call went into a new variable
 //! (`python-nvbn-thefuck-extract-function-to-local-var`) or a condition inlined from a removed
 //! `let` (`rust-rustdesk-...-io-loop-...`) lent to a sibling of another kind, or lent a text the
-//! look-alike lacks, and keeps its pairing. Without these two conditions the pass measured 19
-//! better / 41 worse; with them 6 better / 1 worse.
+//! look-alike lacks, and keeps its pairing. Without these two conditions the pass reads worse.
 //!
 //! Two that lent only to each other are paired too: `return { ... }` becoming
 //! `return setmetatable({ ... }, Item)` in a function renamed from `record` to `item`
@@ -41,8 +40,7 @@
 //! level deeper than it was, and the distance then deletes one function and inserts the other
 //! around it. Only when the content lent changed depth, as hash pinning leaves it; when neither
 //! holds an unpaired node of their kind, which would be the real counterpart inside a wrapper;
-//! and up to [`MAX_LEAVES_LENT_WITHIN`] leaves (2026-12-16: painting 4 fixtures better, none worse,
-//! -691 bytes; mapping 7866 -> 7773 mismatches).
+//! and up to [`MAX_LEAVES_LENT_WITHIN`] leaves.
 //!
 //! The pairs inside the two are undone, the two are resolved by a tree edit distance of their own,
 //! and whatever they had lent out is inserted or deleted.

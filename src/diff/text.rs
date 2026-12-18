@@ -503,9 +503,8 @@ fn is_word_boundary(bytes: &[u8], at: usize) -> bool {
 /// does one word respelled. A name that only gained or lost letters (one middle empty) is left to
 /// [`slide_to_whole_words`].
 ///
-/// Measured 2026-12-13 over the painted corpus: 27 fixtures better, 2 worse - `pos` -> `pt` and
-/// `PermanentFailure` -> `NonRetryable`, whose paintings keep one shared letter, as the
-/// settings examples' `pack` -> `person_new` and `title` -> `name` do not.
+/// Some renames keep one shared letter - `pos` -> `pt` and `PermanentFailure` -> `NonRetryable` -
+/// where the settings examples' `pack` -> `person_new` and `title` -> `name` do not.
 fn word_aligned_rename_affixes(
     a: &str,
     b: &str,
@@ -618,7 +617,7 @@ pub(super) fn whole_replaced_words(
     }
     let word = |byte: u8| byte.is_ascii_alphabetic();
     // Under `Extended` a kept end inside a word on either side goes with the word: `today` ->
-    // `all day` replaces `today` whole (`settings-example-vue`; 2026-12-17: nothing else changed).
+    // `all day` replaces `today` whole (`settings-example-vue`).
     let either = digits_whole;
     // A digit beside the kept end is no word boundary: a hash's letters stay kept.
     let joins = |a: u8, b: u8| {
@@ -642,12 +641,9 @@ pub(super) fn whole_replaced_words(
     let (shared_head, shared_tail) = (prefix_len - start, suffix_len - tail);
     let shortest = (x.len() - start - tail).min(y.len() - start - tail);
     // Not under `Extended` (`digits_whole`), whose paintings take a word replaced by one sharing
-    // letters whole: `Saturday` -> `Sunday` (`settings-example-html`; 2026-12-17: nothing else
-    // changed). Under `Minimal` only a respelling of at most one letter on one side (`o` -> `u`,
-    // `j` -> `t`): `Saturday` -> `Sunday` is another word there too (`settings-example-html`,
-    // `-vue`). 2026-12-17: 3 settings examples better (-20 bytes); `yaml-ansible-ansible-rename-
-    // string-scalar`, painted before, keeps `fixes` -> `features`' `f` and `es` (+4), and a Swift
-    // fixture's mangled names lose 18.
+    // letters whole: `Saturday` -> `Sunday` (`settings-example-html`). Under `Minimal` only a
+    // respelling of at most one letter on one side (`o` -> `u`, `j` -> `t`): `Saturday` ->
+    // `Sunday` is another word there too (`settings-example-html`, `-vue`).
     let middle = (x.len() - prefix_len - suffix_len).min(y.len() - prefix_len - suffix_len);
     let respelled = !digits_whole
         && middle <= 1
@@ -836,7 +832,6 @@ fn segmented_update_ranges(
     } else {
         (destination.text, source.text)
     };
-    // 2026-12-17: settings-example-c Extended 22 -> 19, nothing else changed.
     let whole = matches!(
         narrowing,
         Narrowing::Characters { digits_whole: true } | Narrowing::Parts
@@ -911,8 +906,8 @@ fn segmented_update_ranges(
 /// chosen by `source_is_before`, since the texts alone cannot say which. That holds for every node
 /// but a renamed name (`renamed_name`, see [`is_renamed_name`]), whose middle stays `Update` -
 /// unless it is whole words of the longer name ([`slide_to_whole_words`]): the `Minimal` paintings
-/// mark `tee_` inserted in `options` -> `tee_options` (202 of the 212 such renames painted in 2026-12
-/// are an insertion or a deletion; the rest, `c` -> `constructor`, are not word-aligned). The line
+/// mark `tee_` inserted in `options` -> `tee_options` (most such renames are an insertion or a
+/// deletion; `c` -> `constructor` is not word-aligned). The line
 /// is drawn by the text, not the node kind: a number, a preprocessor argument, a markup value or a
 /// path gaining a part is an insertion, as in a string or comment (`xml-godotengine-godot-update-
 /// element-value`).
@@ -1292,9 +1287,7 @@ struct RangeWalk<'a> {
     next_move_dissolved: bool,
     current_move_dissolved: bool,
     /// Changed single-row constructs that swapped places with a neighbour
-    /// ([`RangeWalk::crossed_as_a_row`]): their kept pieces paint `Move` with them. 2026-12-16:
-    /// 10 fixtures better, 2 worse (-340/+214 bytes), `settings-example-css` 66 -> 33 under
-    /// `Minimal`.
+    /// ([`RangeWalk::crossed_as_a_row`]): their kept pieces paint `Move` with them.
     rows_crossed: rustc_hash::FxHashSet<usize>,
     /// Each of those constructs' extent on this side and the other, on their rows.
     crossed_extents: Vec<(TextRange, TextRange)>,
@@ -1824,7 +1817,7 @@ impl<'a> RangeWalk<'a> {
                 && new_range.operation == TextOperation::Move;
             // Two moved pieces of a construct gone on both sides (a dictionary entry become an
             // argument) a blank apart are two moves under `Minimal`, the blank left alone
-            // (`settings-example-swift`). 2026-12-17: 4 fixtures better, none worse.
+            // (`settings-example-swift`).
             let moves_apart = !self.options.interior_whitespace
                 && dissolved
                 && self.current_move_dissolved
@@ -1890,8 +1883,8 @@ impl<'a> RangeWalk<'a> {
         // is an unrelated edit above. A multi-row node landing before the anchor crossed earlier
         // content: a sibling reorder, which otherwise paints nothing at all. So did a named node
         // that opens its row on both sides and lands rows above the anchor: two declarations
-        // swapped (`font-size` and `font-weight`, `settings-example-css`; 2026-12-16: 9 fixtures
-        // better, 7 worse, -623/+271 bytes). Other sub-line tokens are exempt because imperfect
+        // swapped (`font-size` and `font-weight`, `settings-example-css`). Other sub-line tokens
+        // are exempt because imperfect
         // matching can pair a `}` with an earlier twin.
         let crossed_backwards = (s.end_row > s.start_row
             && (d.start_row, d.start_column)
@@ -1932,8 +1925,7 @@ impl<'a> RangeWalk<'a> {
                 && node_first_row_tail_untouched(&self.row_pair(s.start_row, d.start_row), &s, &d));
         // Under [`RenderOptions::paint_resized_moves`] a node ending its row by its newline is no
         // multi-row node: `age` in `"age", age` joined onto `return person_new(name, age);`, both
-        // rows index 7, moved on both sides (`settings-example-c`; 2026-12-16: 34 fixtures better,
-        // 18 worse, -241/+144 bytes, 22 settings examples better). Without it the looser reading
+        // rows index 7, moved on both sides (`settings-example-c`). Without it the looser reading
         // stays, which the `Minimal` paintings share, and the move shows on one side at most.
         let shifted_within_its_own_line = s.end_row > s.start_row
             && (!self.options.paint_resized_moves || s_on_its_row.is_none())
@@ -1995,10 +1987,9 @@ impl<'a> RangeWalk<'a> {
         // token on both sides is left to the reindent tests below, and on one side only when the
         // other row is not rewritten in front of it
         // ([`Self::preceded_on_its_row_by_a_removed_sibling`]). Not under `EXTENDED`, whose
-        // paintings mark such displaced nodes moved: there the rule measured 93 fixtures better
-        // and 163 worse. Under `MINIMAL`, 2026-12-13: 96 better, 13 worse, 37 more fixtures
-        // painted exactly; the worse are a rewritten `if` condition and calls restructured
-        // around a kept fragment, which their paintings mark moved.
+        // paintings mark such displaced nodes moved: there the rule does worse. Under `MINIMAL`,
+        // the worse cases are a rewritten `if` condition and calls restructured around a kept
+        // fragment, which their paintings mark moved.
         // The row and anchor tests first: they read text, and the structural ones walk the tree.
         let in_place_in_its_construct = !self.options.paint_displaced_moves
             && s_on_its_row.is_some()
@@ -2019,9 +2010,7 @@ impl<'a> RangeWalk<'a> {
                 self.destination_text.row(d.start_row).unwrap_or_default(),
             )
             && (self.parents_paired(node, destination_node)
-                // 2026-12-17: 8 fixtures better, 2 worse, -335/+19 bytes.
                 || self.wrapped_in_place(node, destination_node)
-                // 2026-12-17: 2 settings examples better, nothing worse on omnidiff's mapping.
                 || self.in_a_replaced_construct(node, destination_node)
                 || self.wrapper_replaced(node, destination_node)
                 || self.bracketed_in_place(node, destination_node)
@@ -2044,7 +2033,6 @@ impl<'a> RangeWalk<'a> {
         let column_shift_is_meaningful = s.start_column != d.start_column
             && !shifted_within_its_own_line
             && !in_place_in_its_construct
-            // 2026-12-17: settings-example-sql better, nothing else changed.
             && !self.terminates_its_statement(node, destination_node)
             && (!shifted_by_an_edit_beside_it
                 || (self.options.paint_displaced_moves && self.opening_bracket_moved(node)));
@@ -2145,8 +2133,7 @@ impl<'a> RangeWalk<'a> {
                 let kind = current.kind();
                 calls += usize::from(kind.contains("call") || kind.contains("invocation"));
                 // A new group gathering several values counts as a call: its values moved into
-                // it (`int width = 3, height = 4` -> `int size[] = {3, 4}`, `settings-example-c`;
-                // 2026-12-17: nothing else changed).
+                // it (`int width = 3, height = 4` -> `int size[] = {3, 4}`, `settings-example-c`).
                 calls += usize::from(
                     current.named_child_count() > 1
                         && current.start_position().row == current.end_position().row
@@ -2999,9 +2986,7 @@ fn node_untouched_on_its_row(
     // reads the same.
     // Uncapped when the prefix took only the node's own head: `'todo'` behind an added `'draft', `
     // (`settings-example-vim`) shares its opening `'` with the prefix, and sits in the row's
-    // untouched tail all the same (2026-12-16: 34 fixtures better, 1 worse, -2204/+24 bytes; the
-    // worse, `rust-tauri-apps-tauri-add-use-and-function`, paints `PhysicalSize` moved behind an
-    // added `PhysicalRect, `, older than the settings examples' reading).
+    // untouched tail all the same.
     let whole_suffix = rows.suffix <= source_row.len().min(destination_row.len())
         && s.start_column + rows.suffix >= source_row.len()
         && d.start_column + rows.suffix >= destination_row.len()
@@ -3037,7 +3022,6 @@ fn node_untouched_on_its_row(
     in_prefix
         || in_suffix
         || in_indented_prefix
-        // 2026-12-16: 11 fixtures better, 6 worse (-310/+71 bytes).
         || (read_rows_carrying_several_edits
             && read_past_indentation
             && stays_in_its_construct
@@ -3204,8 +3188,7 @@ fn aligned_past_indentation(
 /// How many unpaired levels [`RangeWalk::in_a_replaced_construct`] climbs on each side: an index
 /// `range.1` -> `range[1]` sits under one in Swift's before tree and several in its after tree
 /// (`settings-example-swift`). Past one, a kept name must precede the node in the construct.
-/// 2026-12-17: 2 settings examples better, nothing worse; without the kept-name test, 6 fixtures
-/// worse (+264 bytes).
+/// Without the kept-name test the pairing reads worse.
 const MAX_REPLACED_LEVELS: usize = 4;
 
 /// How many new levels [`RangeWalk::wrapped_in_place`] reads between a node and its old parent's
@@ -3557,12 +3540,10 @@ fn embedded_ranges(
             project(inner_before, &before_side, &after_side),
             project(inner_after, &after_side, &before_side),
         );
-        // 2026-12-17: 3 settings examples better, nothing worse.
         let (before_ranges, after_ranges) = (
             interpolations_keep_their_delimiters(before_ranges, &before.contents, &after.contents),
             interpolations_keep_their_delimiters(after_ranges, &after.contents, &before.contents),
         );
-        // 2026-12-17: 3 settings examples better (Minimal), nothing worse.
         let (before_ranges, after_ranges) = (
             grown_interpolations_realigned(before_ranges, &before.contents, &after.contents),
             grown_interpolations_realigned(after_ranges, &after.contents, &before.contents),
@@ -3712,7 +3693,7 @@ fn interpolations_keep_their_delimiters(
     let delimiters = |text: &str| -> Option<(usize, usize)> {
         // A bare `$name` (shell, Perl, Kotlin): the `$` is kept, the name renamed, as Marko
         // ruled for `$total` -> `$total_area` and `$largest` -> `$biggest`
-        // (`settings-example-bash`; 2026-12-17: nothing else changed).
+        // (`settings-example-bash`).
         if text.len() > 1
             && text.starts_with('$')
             && text[1..].chars().all(|c| c.is_alphanumeric() || c == '_')

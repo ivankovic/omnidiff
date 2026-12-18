@@ -250,8 +250,8 @@ pub(crate) fn resolve_residual_forest_via_myers_lcs(
                 // Two constructs of different kinds that share little were replaced, not
                 // edited: a `type Fields = Record<string, string | number>` alias in the place
                 // of a new class whose constructor takes a `string` and a `number`
-                // (`settings-example-typescript`) would lend it both (2026-12-16: 4 fixtures
-                // better, none worse; the same at every minimum from 0.2 to 0.4).
+                // (`settings-example-typescript`) would lend it both, the same at every
+                // minimum from 0.2 to 0.4).
                 let unrelated = before_meta.node_info.get(&b).map(|i| &i.kind)
                     != after_meta.node_info.get(&a).map(|i| &i.kind)
                     && entry_similarity(before_meta, b, after_meta, a)

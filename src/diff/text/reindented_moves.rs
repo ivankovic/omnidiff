@@ -22,18 +22,17 @@
 //! after side's extra indentation, from column 0 on every row, as what it is, whitespace the
 //! change added (`Insert`), and the indentation the two sides share `Move` with the block, on the
 //! first row too (`java-add-exception-handling`, and thirteen of the sixteen settings examples,
-//! `settings-example-python`'s `for shelf in shelves:` under a new `if __debug__:`). Measured
-//! 2026-12-13 over the painted corpus: 27 fixtures better, none worse.
+//! `settings-example-python`'s `for shelf in shelves:` under a new `if __debug__:`).
 //!
 //! Only a pure reindent qualifies: both sides open their first row with the block, the two have
 //! as many rows, and every later row reads the same past an indentation that differs by the
 //! first row's. Only a block the after side indents deeper, wrapped into something new: a block
 //! unwrapped out of its construct is left unpainted, indentation and all
 //! (`html-mozilla-firefox-firefox-remove-li-around-button`'s buttons out of their `<li>`), which
-//! the symmetric rule, painting the removed indentation `Delete`, measured +384 bytes worse there.
+//! the symmetric rule, painting the removed indentation `Delete`, reads worse.
 //! A block whose rows were also edited is split row by row instead ([`split_reindented_rows`]):
-//! each after row whose first token moved, from a row the before side indents less. Measured
-//! 2026-12-16: 40 fixtures better, 4 worse (-685/+104 bytes). Anything else is left as the walk
+//! each after row whose first token moved, from a row the before side indents less. Anything
+//! else is left as the walk
 //! painted it. `Extended` only
 //! ([`RenderOptions::leading_whitespace`](super::RenderOptions)): `Minimal` paints no indentation.
 
@@ -150,7 +149,7 @@ pub(super) fn split_reindented_rows(
             d.start_row + (row - s.start_row)
         } else if d.end_row >= s.end_row - row {
             // Rows folded or unfolded above it inside the `Move`: the rows after them line up
-            // from its end (2026-12-17: 3 fixtures better, none worse).
+            // from its end.
             d.end_row - (s.end_row - row)
         } else {
             continue;

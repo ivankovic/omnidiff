@@ -21,9 +21,9 @@
 //! as an all-to-all group, and a one-to-one diff can only delete or insert the extra copy.
 //!
 //! A candidate is a maximal wholly deleted (or inserted) subtree whose full hash equals a node on
-//! its own side that is paired with an identical node. The census of 2026-09-30
-//! (`nm_candidate_census`) found no gate that is precise on its own; the one the ground truth
-//! supports best, and the one used here, is a restructuring:
+//! its own side that is paired with an identical node. No single gate is precise on its own (the
+//! `nm_candidate_census` census); the one the ground truth supports best, and the one used here,
+//! is a restructuring:
 //!
 //! - exactly one such twin, so the group is not a guess among several;
 //! - no unpaired identical node on the other side, which would make it a move;

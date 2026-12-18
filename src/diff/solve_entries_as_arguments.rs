@@ -26,8 +26,7 @@
 //! with the label's one word leaf of the same text, when the key adds only punctuation around it
 //! (the quotes of `"city"`), then the `,` after the value or after its argument. Equal texts pair
 //! identical across kinds (a string's text with a name), so the key reads moved, as the paintings
-//! paint it. 2026-12-17: settings-example-swift Extended 37 -> 10, Minimal 39 -> 14; nothing else
-//! changed.
+//! paint it.
 
 use crate::code::ASTMetadata;
 use crate::diff::{ASTDiff, ASTMapping, ASTMappingReason, PassCtx};

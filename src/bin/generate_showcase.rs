@@ -233,7 +233,7 @@ fn main() -> Result<()> {
             "showcase.css",
             include_str!("../../assets/showcase/showcase.css"),
         ),
-        // Where the content examples used to be: a redirect to the one page.
+        // A redirect to the one page where the content examples live.
         (
             "content.html",
             include_str!("../../assets/showcase/content.html"),

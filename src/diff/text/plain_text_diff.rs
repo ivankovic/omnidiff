@@ -853,9 +853,8 @@ pub(crate) fn content_edit_segments(before: &str, after: &str) -> Option<Vec<Edi
     let kept = kept + grown;
     // Text only added, or only removed, keeps all the rest however little: `"%d\n"` ->
     // `"first: %ld\n"` adds `first: ` and `l` (`settings-example-c`).
-    // (2026-12-16: 4 fixtures better, none worse, -232 bytes.)
     // A word that grew at one end (`%d` -> `%ld` reads `d` -> `ld`, one token each) gained text
-    // the same way (2026-12-17: settings-example-c 31 -> 21 under Minimal, nothing else changed).
+    // the same way.
     let gained = |segment: &RowSegment| {
         let (old, new) = (
             &before[segment.before.clone()],

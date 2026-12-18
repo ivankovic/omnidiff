@@ -26,8 +26,7 @@
 //! the whole word lies inside one string, scalar, literal or comment leaf on each side, where a
 //! word that gained or lost letters is a changed word of a string, painted whole. HTML prose
 //! (`office` losing `fice` around a move) and a Ruby symbol gaining `_id` are neither, and their
-//! paintings read them otherwise. Measured 2026-12-15 over the painted corpus: three fixtures
-//! better (two SQL ones exact), none worse.
+//! paintings read them otherwise.
 
 use super::{RangeMatch, TextOperation};
 use crate::code::Code;

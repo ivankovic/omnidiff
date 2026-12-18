@@ -417,21 +417,16 @@ pub fn ranges_for_options(
     options: RenderOptions,
 ) -> Vec<RangeMatch> {
     let result = ranges_for_options_impl(ranges, source, options);
-    // 2026-12-17: 7 fixtures better, none worse; 4 settings examples better.
     let result = fold_indentation_deleted(source, options, result);
-    // 2026-12-17: 4 fixtures better, none worse (-78 bytes); without the edited-row test a block
-    // only re-indented paints its first row's indentation too, 6 fixtures worse (+546).
+    // Without the edited-row test a block only re-indented paints its first row's indentation too.
     let result = indentation_of_a_moved_block(source, options, result);
     let result = moves_between_painted(source, options, result, usize::MAX);
     // A partner a move took along can open a new gap (`<` of `<p v-if="parched">`, whose `>` the
     // walk moved), filled by a second pass over rows of ordinary length: on a longer one the
     // quotes of a string taken along would paint all of it
-    // (`shellscript-pi-hole-pi-hole-sql-code-in-string-constant`). 2026-12-16: 22 fixtures better,
-    // 8 worse (-442/+171 bytes), 6 settings examples better.
+    // (`shellscript-pi-hole-pi-hole-sql-code-in-string-constant`).
     let result = moves_between_painted(source, options, result, MAX_ROW_FOR_MOVES_BETWEEN);
     let result = fill_whitespace_between_painted(source, options, result);
-    // 2026-12-17: settings-example-bash 26 -> 14; one fixture 6 bytes worse on omnidiff's mapping
-    // only.
     joined_continuations(source, options, result)
 }
 
@@ -530,7 +525,6 @@ fn fold_indentation_deleted(
     let lines: Vec<&str> = source.split('\n').collect();
     // The walk puts insertions on the after side only and deletions on the before side only: on
     // the after side the rows were unfolded, and their indentation is added.
-    // 2026-12-17: 11 fixtures better, none worse.
     let edit = if result
         .iter()
         .any(|range| range.operation == TextOperation::Insert)
@@ -662,9 +656,7 @@ const MAX_ROW_FOR_MOVES_BETWEEN: usize = 120;
 /// Under [`RenderOptions::paint_displaced_moves`] no kept text is left unpainted between two
 /// painted pieces of one row: it is painted `Move`, as it no longer sits beside what it sat
 /// beside (`largest = std::max(largest, ..)` -> `biggest = std::max<long>(biggest, ..)` moves
-/// ` = std::max(` and, with its `(`, the rest up to the `)`, `settings-example-cpp`). Measured
-/// 2026-12-16 with the paired-construct tail rule of `identical_or_move`: settings examples 40
-/// better, 0 worse; painted corpus 162 better, 42 worse. On a row past
+/// ` = std::max(` and, with its `(`, the rest up to the `)`, `settings-example-cpp`). On a row past
 /// [`MAX_ROW_FOR_MOVES_BETWEEN`] only the narrower readings below apply. A bracket or a quote so painted takes its partner on the row along, so a pair is
 /// painted at both ends or at neither. `"{label}: {total} square units"` ->
 /// `"{label}: {total_area} square metres"` paints `} square ` between the two updates, and with
@@ -772,8 +764,7 @@ pub(crate) fn moves_between_painted(
     // `printf("%s: %d square units\n", ..)`, whose `\n", label, ` the walk moved,
     // `settings-example-c`).
     // Only its quotes there: a bracket the walk moved alone has the rest of its construct told
-    // by the walk (`}` of `{u"..."_ustr}`, `cpp-libreoffice-remove-return-value`). 2026-12-16:
-    // corpus flat (-109/+105 bytes), settings examples 2 better.
+    // by the walk (`}` of `{u"..."_ustr}`, `cpp-libreoffice-remove-return-value`).
     let mut quotes_only = std::collections::HashSet::new();
     for row in moves.keys() {
         if !gaps.contains_key(row) && lines.get(*row).is_some_and(|line| line.len() <= widest_row) {
@@ -908,8 +899,7 @@ pub(crate) fn moves_between_painted(
 
     // Moved columns no range covers: kept text a narrowed update left out of its pieces
     // (`book["pages"]` -> `book.pages` deletes `["` and `"]` and keeps `pages`,
-    // `settings-example-python`). 2026-12-17: 13 fixtures better, 2 worse (-125/+20 bytes), 3
-    // settings examples better.
+    // `settings-example-python`).
     let mut uncovered = Vec::new();
     {
         let mut covered: std::collections::HashMap<usize, Vec<(usize, usize, usize)>> =
@@ -1163,9 +1153,8 @@ fn row_partners(line: &[u8]) -> std::collections::HashMap<usize, usize> {
 /// `Update` that follows (` mut` + ` biggest`). Elsewhere, between a `Move` and an `Insert` or
 /// `Delete`, the right one takes it: `ROUND(total * 1.10, 2) WHERE` paints the blank before the
 /// moved `WHERE` with it, `(id, full_name, email, status)` the blank before the added `email`
-/// (`settings-example-sql`). 2026-12-17, for an `Insert` or `Delete` before a `Move`, which went
-/// left before: 69 fixtures better, 56 worse (-123/+82 bytes), 14 settings examples better, 2
-/// worse. A blank the edit added rather than kept belongs to it (`"{} {biggest:?}"`,
+/// (`settings-example-sql`); an `Insert` or `Delete` before a `Move` takes it too. A blank
+/// the edit added rather than kept belongs to it (`"{} {biggest:?}"`,
 /// `settings-example-rust`), which this pass cannot tell without the other side's text.
 ///
 /// The rule trusts both neighbours: beside a range painted wrongly, most often a `Move` the
@@ -1250,7 +1239,6 @@ pub(crate) fn fill_whitespace_between_painted(
             // `"age", age` of a removed map: the deleted head opens its row and the moved last
             // value runs to the row's end, so the blank between them goes with the value. A value
             // moved with its own `,` (`name,` on the row above) leaves it to the comma before.
-            // 2026-12-17: 10 settings examples better, nothing worse.
             let row_head_then_moved_tail = right.operation == TextOperation::Move
                 && matches!(
                     left.operation,
@@ -1298,8 +1286,7 @@ pub(crate) fn fill_whitespace_between_painted(
             }
             // The rest of a row's indentation after the part a re-indent added or removed moves
             // with the row's first token: `node:` under a new `matrix:` paints `  ` added and the
-            // shared indentation moved with the renamed key (`settings-example-yaml`; 2026-12-17:
-            // nothing else changed).
+            // shared indentation moved with the renamed key (`settings-example-yaml`).
             let rest_of_indentation = matches!(
                 left.operation,
                 TextOperation::Insert | TextOperation::Delete
@@ -1353,8 +1340,7 @@ pub(crate) fn ranges_for_options_impl(
             // new line after it (`rust-hello-world-added-message`).
             // So does an end inside the row's indentation: the walk merges kept text over the
             // line break and the blanks after it, which leaves an added element's row bare
-            // (`xml-nextcloud-android-add-one-element`, `settings-example-vue`). 2026-12-17: 11
-            // fixtures better, none worse, 9 more exact.
+            // (`xml-nextcloud-android-add-one-element`, `settings-example-vue`).
             let only_indentation = source.end_row > source.start_row
                 && lines.get(source.end_row).is_some_and(|line| {
                     line.get(..source.end_column)
@@ -1756,8 +1742,7 @@ pub(crate) fn range_is_structural_only(lines: &[&str], range: &TextRange) -> Opt
 /// the filters that paint kept text read one side's rows only: `largest <- max(sapply(boxes,
 /// area))` -> `biggest <- max(sapply(boxes, area), na.rm = TRUE)` paints ` <- max(sapply(boxes,
 /// area)` moved between the after row's two edits, and the before row, whose only edit is its
-/// first word, takes it along (`settings-example-r`). 2026-12-17: 26 fixtures better, 12 worse
-/// (-963/+284 bytes), 3 settings examples better and none worse.
+/// first word, takes it along (`settings-example-r`).
 ///
 /// Only text the walk called `Identical` is carried across: its partner is the same text at the
 /// range's `destination`, so a byte maps to a byte. The walk's own moves are painted on both sides
@@ -1775,7 +1760,6 @@ pub fn ranges_for_options_pair(
     ];
     if options.interior_whitespace {
         shown = separators_join_updates(shown, before, after);
-        // 2026-12-17: settings-example-go 3 -> 0, -sql 47 -> 44, nothing else changed.
         shown = folded_line_breaks(shown, before, after);
     }
     if !options.paint_resized_moves {
@@ -1976,11 +1960,8 @@ fn folded_line_breaks(
 /// before it counts, not a move or an insertion, and not inside a string, whose kept text moves
 /// as one run (`"{$total} seats"` -> `"{$totalSeats} chairs"`, `settings-example-php`); a blank
 /// right after a painted word stays that word's (` square units`). A decimal point is no
-/// separator. 2026-12-17: the dot, settings-example-sql 7 bytes better, older fixtures flat (15
-/// better, 17 worse, -39/+38 bytes); the blank, 4 settings examples better (-11), none worse,
-/// older fixtures 17 worse (+45), those painted before the settings examples set the rule
-/// (`kotlin-nextcloud-android-rename-function` keeps the dot of `.isEmpty()` -> `.isNotEmpty()`
-/// moved).
+/// separator: `kotlin-nextcloud-android-rename-function` keeps the dot of `.isEmpty()` ->
+/// `.isNotEmpty()` moved.
 fn separators_join_updates(
     shown: [Vec<RangeMatch>; 2],
     before: &str,

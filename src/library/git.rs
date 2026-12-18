@@ -27,10 +27,8 @@
 //! ```
 //!
 //! **gix, not git2 or the `git` binary.** gix is pure Rust, so the feature adds no C build and no
-//! OpenSSL, and it is the fastest of the three at what a change set needs: measured 2026-11-20 on
-//! this repository's history, a 3,000-commit walk with rename detection took 1.5 s against
-//! git2's 25 s, and a status 0.34 s against 1.42 s. A library should not spawn processes, so the
-//! TUI's review picker, which does run `git`, keeps its own code.
+//! OpenSSL, and at what a change set needs it is far faster than git2. A library should not
+//! spawn processes, so the TUI's review picker, which does run `git`, keeps its own code.
 //!
 //! **Lazy.** A change set lists its files at once, from the trees and the index; a file's blobs
 //! are read and diffed the first time [`FileChange::diff`] is called, so a commit of 500 files

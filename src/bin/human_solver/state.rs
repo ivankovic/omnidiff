@@ -1350,8 +1350,7 @@ fn is_identifier_char(c: char) -> bool {
 /// differently) that paints part of an identifier is widened to the whole identifier, on every
 /// span of both sides - `Minimal` marks only the differing words of a rename, `Extended` the name
 /// entire (invariant 16). A member's `.` goes with it: `.minIndex` -> `.maxIndex` is painted from
-/// the dot, as every `Extended` painting made since 2026-10-21 does (the bulk paintings of
-/// 2026-10-02 left it out).
+/// the dot.
 ///
 /// A span is widened at its start back to where the identifier it starts in begins, then over a
 /// `.` right before that, and at its end on to where the identifier it ends in ends. A span whose

@@ -25,9 +25,7 @@
 //! `--content <family>[,<family>...]` samples pairs of content families instead (see `sample_content` and
 //! `diff::content::Family`), for the fixtures under `src/test/data/<family>/`: tagged with the
 //! family as their dataset, promoted by `human_solver`'s content session with verdicts.
-//! `--pictures` is `--content pictures`. The first picture draw, 2026-10-02:
-//! `sample_test_diffs --pictures --repos-dir /var/tmp/research/full/repositories
-//! --max-commits-per-repo 50 --total 250 --seed 20261002`, then `materialize_test_diffs`.
+//! `--pictures` is `--content pictures`.
 //!
 //! `--changesets` samples whole commits instead, for the multi-file fixtures (see
 //! `sample_changesets` and [`omnidiff::stats::changeset`], which says what a changeset holds and
@@ -35,11 +33,7 @@
 //! file-count bucket), a changeset counting towards every signal it has. With `--folders` it
 //! samples pairs of directory trees instead, `--range-length` commits apart and at most
 //! `--max-tree-files` files a side. `--dry-run` writes nothing and only prints the census, how
-//! many changesets carry each signal, and `--explain` adds what each signal saw. The pilot draw,
-//! 2026-11-12: `sample_test_diffs --changesets --repos-dir
-//! /var/tmp/research/changeset-pilot/repositories --max-commits-per-repo 400 --count 2 --seed
-//! 20261113`, then the same with `--folders --count 1`, then `materialize_test_diffs
-//! --changesets`.
+//! many changesets carry each signal, and `--explain` adds what each signal saw.
 use anyhow::{Result, bail};
 use clap::Parser;
 use rand::SeedableRng;

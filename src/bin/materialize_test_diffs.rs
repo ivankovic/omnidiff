@@ -52,7 +52,7 @@
 //! Re-running leaves a fixture that already holds exactly these files alone, and refuses one
 //! that holds anything else rather than overwrite it. A `README.md` is never overwritten. A
 //! `source.json` is `human_solver`'s once written, and is rewritten only when it is not in the
-//! format (one an earlier version of the format wrote), keeping its `status`.
+//! current format, keeping its `status`.
 use anyhow::{Result, bail};
 use clap::Parser;
 use omnidiff::stats::git::{Repository, Tree, find_commit, first_parent_tree, is_shallow_boundary};

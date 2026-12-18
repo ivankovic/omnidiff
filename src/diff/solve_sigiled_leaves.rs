@@ -22,8 +22,7 @@
 //! (`settings-example-perl`).
 //!
 //! Only when the wrapping adds no letters or digits, and the name is the one leaf of its kind and
-//! text inside, unpaired: a wrapper adding words is an edit of its own. 2026-12-17:
-//! settings-example-perl Extended 17 -> 3, Minimal 7 -> 0; nothing else changed.
+//! text inside, unpaired: a wrapper adding words is an edit of its own.
 
 use crate::code::ASTMetadata;
 use crate::diff::{ASTDiff, ASTMapping, ASTMappingReason, PassCtx};

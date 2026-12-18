@@ -5410,7 +5410,7 @@ fn part_in_scope(code: &Code, offset: usize, text: &[u8]) -> bool {
 /// invariant 30 ([`rows_lined_up_by_survivors`]); a painted stretch is widened to whole parts, and
 /// within it the two sides are compared piece by piece once their common start and end are set
 /// aside. Stretches that do not compare that simply (a rewrite) are not judged. Every painting
-/// `Extended` answers to, a lone one included (Marko, 2026-12-05): a single painting is graded
+/// `Extended` answers to, a lone one included: a single painting is graded
 /// against `Extended` too, and `RenderOptions::whole_word_updates` paints the whole part there.
 /// A lone painting named `Minimal` answers only to `Minimal` and is not judged.
 fn changed_parts_are_painted_whole(
@@ -6257,8 +6257,8 @@ fn syntax_indentation(
 /// paints a block opener from column 0: the new row right above lines kept but re-indented under
 /// it - `if __debug__:` over a kept `for` loop that gained four spaces, YAML's `matrix:` over the
 /// keys moved into it - is the line that added the indentation, so its own indentation is painted
-/// `Insert` with it (`settings-example-python` after row 37, `settings-example-yaml` after row 16;
-/// Marko, 2026-12-15). Mirrored on the before side: a removed opener that kept lines came out from
+/// `Insert` with it (`settings-example-python` after row 37, `settings-example-yaml` after row 16).
+/// Mirrored on the before side: a removed opener that kept lines came out from
 /// under paints its indentation `Delete`. Every other new or removed row leaves its indentation
 /// unpainted under `Minimal`, which invariant 6 holds. Under `Extended` invariant 4 already paints
 /// a new row whole.

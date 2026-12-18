@@ -154,8 +154,7 @@ fn subtree(meta: &ASTMetadata, root: usize) -> Vec<usize> {
 /// removed, follows likewise.
 ///
 /// A paired node is re-paired with the one unpaired node below its partner that has its kind and
-/// its whole text, when every paired node below it is paired inside that copy (2026-12-16: painting
-/// 6 fixtures better, 1 worse, -192/+16 bytes).
+/// its whole text, when every paired node below it is paired inside that copy.
 fn follow_contents_into_copies(before: &ASTMetadata, after: &ASTMetadata, diff: &mut ASTDiff) {
     // Each side's unpaired interior nodes by their whole-text hash: a copy is looked up, not
     // searched for below every pair, which a deeply nested file would make quadratic.

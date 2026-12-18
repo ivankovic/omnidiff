@@ -19,8 +19,8 @@
 //! The TUI's review picker (`tui::components::review_dialog`) is its caller.
 //!
 //! Talks to the `git` binary, not the library's gix-based `omnidiff::git` (the `git` feature):
-//! gix would add about 64 s and 3.8 MB to every `cargo install omnidiff` (measured 2026-11-20),
-//! and anyone reviewing has `git` on `PATH`.
+//! gix would add build time and binary size to every `cargo install omnidiff`, and anyone
+//! reviewing has `git` on `PATH`.
 //!
 //! A side is materialized at `<workspace>/<revision>/<path>`: the basename picks the grammar, and
 //! the revision directory keeps same-named files apart. The working tree's file is diffed in place,

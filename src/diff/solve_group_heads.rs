@@ -23,7 +23,7 @@
 //! newcomer, which `solve_lookalike_siblings` cannot see without a node around the two.
 //!
 //! Only an identifier directly in a token tree: elsewhere a leaf in front of a node is a keyword
-//! or a separator, not the node's head (measured 9 better / 69 worse over every node). It is
+//! or a separator, not the node's head. It is
 //! re-paired when its next sibling is a group (a node with children) paired with a node
 //! whose previous sibling is an unpaired leaf of the same kind and text, while the leaf's own
 //! partner heads no group paired with anything: it stands in front of an inserted group.
