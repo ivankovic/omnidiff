@@ -735,13 +735,24 @@
       "name": "Only one solution",
       "entries": [
         {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 11,
+              "start_column": 12,
+              "end_row": 11,
+              "end_column": 23
+            }
+          ]
+        },
+        {
           "operation": "Match",
           "before": [
             {
               "start_row": 11,
               "start_column": 2,
               "end_row": 11,
-              "end_column": 23
+              "end_column": 12
             }
           ],
           "after": [

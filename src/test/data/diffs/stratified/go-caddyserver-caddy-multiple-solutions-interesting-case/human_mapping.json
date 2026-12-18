@@ -2122,29 +2122,6 @@
         "type_conversion_expression:1",
         "generic_type:1",
         "type_arguments:1",
-        "type_elem:1",
-        "type_identifier:1"
-      ]
-    },
-    {
-      "operation": "delete",
-      "before_path": [
-        "method_declaration:1",
-        "block:1",
-        "statement_list:1",
-        "if_statement:15",
-        "block:1",
-        "statement_list:1",
-        "for_statement:2",
-        "block:1",
-        "statement_list:1",
-        "if_statement:3",
-        "block:1",
-        "statement_list:1",
-        "expression_statement:1",
-        "type_conversion_expression:1",
-        "generic_type:1",
-        "type_arguments:1",
         "]:1"
       ]
     },
@@ -3273,6 +3250,109 @@
         "call_expression:1",
         "argument_list:1"
       ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method_declaration:1",
+        "block:1",
+        "statement_list:1",
+        "if_statement:15",
+        "block:1",
+        "statement_list:1",
+        "for_statement:2",
+        "block:1",
+        "statement_list:1",
+        "if_statement:3",
+        "block:1",
+        "statement_list:1",
+        "expression_statement:1",
+        "type_conversion_expression:1",
+        "generic_type:1",
+        "qualified_type:1",
+        "type_identifier:1"
+      ],
+      "after_path": [
+        "method_declaration:1",
+        "block:1",
+        "statement_list:1",
+        "if_statement:15",
+        "block:1",
+        "statement_list:1",
+        "for_statement:2",
+        "block:1",
+        "statement_list:1",
+        "if_statement:3",
+        "block:1",
+        "statement_list:1",
+        "expression_statement:1",
+        "call_expression:1",
+        "selector_expression:1",
+        "identifier:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "method_declaration:1",
+        "block:1",
+        "statement_list:1",
+        "if_statement:15",
+        "block:1",
+        "statement_list:1",
+        "for_statement:2",
+        "block:1",
+        "statement_list:1",
+        "if_statement:3",
+        "block:1",
+        "statement_list:1",
+        "expression_statement:1",
+        "type_conversion_expression:1",
+        "generic_type:1",
+        "qualified_type:1",
+        "package_identifier:1"
+      ]
+    },
+    {
+      "operation": "match_but_not_identical",
+      "before_path": [
+        "method_declaration:1",
+        "block:1",
+        "statement_list:1",
+        "if_statement:15",
+        "block:1",
+        "statement_list:1",
+        "for_statement:2",
+        "block:1",
+        "statement_list:1",
+        "if_statement:3",
+        "block:1",
+        "statement_list:1",
+        "expression_statement:1",
+        "type_conversion_expression:1",
+        "generic_type:1",
+        "type_arguments:1",
+        "type_elem:1",
+        "type_identifier:1"
+      ],
+      "after_path": [
+        "method_declaration:1",
+        "block:1",
+        "statement_list:1",
+        "if_statement:15",
+        "block:1",
+        "statement_list:1",
+        "for_statement:2",
+        "block:1",
+        "statement_list:1",
+        "if_statement:3",
+        "block:1",
+        "statement_list:1",
+        "expression_statement:1",
+        "call_expression:1",
+        "selector_expression:1",
+        "field_identifier:1"
+      ]
     }
   ],
   "text_mappings": [
@@ -3280,18 +3360,34 @@
       "name": "Minimal",
       "entries": [
         {
-          "operation": "Delete",
+          "operation": "Match",
           "before": [
             {
               "start_row": 357,
-              "start_column": 15,
+              "start_column": 11,
               "end_row": 357,
-              "end_column": 23
+              "end_column": 15
+            }
+          ],
+          "after": [
+            {
+              "start_row": 357,
+              "start_column": 4,
+              "end_row": 357,
+              "end_column": 8
             }
           ]
         },
         {
-          "operation": "Insert",
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 357,
+              "start_column": 16,
+              "end_row": 357,
+              "end_column": 22
+            }
+          ],
           "after": [
             {
               "start_row": 357,
@@ -3302,13 +3398,24 @@
           ]
         },
         {
-          "operation": "Insert",
-          "after": [
+          "operation": "Delete",
+          "before": [
             {
               "start_row": 357,
-              "start_column": 4,
+              "start_column": 22,
               "end_row": 357,
-              "end_column": 8
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 357,
+              "start_column": 15,
+              "end_row": 357,
+              "end_column": 16
             }
           ]
         },
@@ -3320,17 +3427,6 @@
               "start_column": 4,
               "end_row": 357,
               "end_column": 10
-            }
-          ]
-        },
-        {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 357,
-              "start_column": 11,
-              "end_row": 357,
-              "end_column": 15
             }
           ]
         }
@@ -3340,35 +3436,21 @@
       "name": "Extended",
       "entries": [
         {
-          "operation": "Delete",
+          "operation": "Match",
           "before": [
             {
               "start_row": 357,
-              "start_column": 15,
-              "end_row": 357,
-              "end_column": 23
-            }
-          ]
-        },
-        {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 357,
-              "start_column": 11,
+              "start_column": 10,
               "end_row": 357,
               "end_column": 15
             }
-          ]
-        },
-        {
-          "operation": "Insert",
+          ],
           "after": [
             {
               "start_row": 357,
-              "start_column": 9,
+              "start_column": 4,
               "end_row": 357,
-              "end_column": 16
+              "end_column": 8
             }
           ]
         },
@@ -3377,9 +3459,9 @@
           "before": [
             {
               "start_row": 357,
-              "start_column": 10,
+              "start_column": 16,
               "end_row": 357,
-              "end_column": 11
+              "end_column": 22
             }
           ],
           "after": [
@@ -3387,18 +3469,7 @@
               "start_row": 357,
               "start_column": 8,
               "end_row": 357,
-              "end_column": 9
-            }
-          ]
-        },
-        {
-          "operation": "Insert",
-          "after": [
-            {
-              "start_row": 357,
-              "start_column": 4,
-              "end_row": 357,
-              "end_column": 8
+              "end_column": 16
             }
           ]
         },
@@ -3407,17 +3478,12 @@
           "before": [
             {
               "start_row": 357,
-              "start_column": 4,
+              "start_column": 22,
               "end_row": 357,
-              "end_column": 10
+              "end_column": 23
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "Minimal (Prefer update)",
-      "entries": [
+        },
         {
           "operation": "Delete",
           "before": [
@@ -3425,118 +3491,18 @@
               "start_row": 357,
               "start_column": 15,
               "end_row": 357,
-              "end_column": 23
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 357,
-              "start_column": 11,
-              "end_row": 357,
-              "end_column": 15
-            }
-          ],
-          "after": [
-            {
-              "start_row": 357,
-              "start_column": 9,
-              "end_row": 357,
               "end_column": 16
             }
           ]
         },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 357,
-              "start_column": 4,
-              "end_row": 357,
-              "end_column": 10
-            }
-          ],
-          "after": [
-            {
-              "start_row": 357,
-              "start_column": 4,
-              "end_row": 357,
-              "end_column": 8
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "Extended (Prefer update)",
-      "entries": [
         {
           "operation": "Delete",
           "before": [
             {
               "start_row": 357,
-              "start_column": 15,
-              "end_row": 357,
-              "end_column": 23
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 357,
               "start_column": 4,
               "end_row": 357,
               "end_column": 10
-            }
-          ],
-          "after": [
-            {
-              "start_row": 357,
-              "start_column": 4,
-              "end_row": 357,
-              "end_column": 8
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 357,
-              "start_column": 11,
-              "end_row": 357,
-              "end_column": 15
-            }
-          ],
-          "after": [
-            {
-              "start_row": 357,
-              "start_column": 9,
-              "end_row": 357,
-              "end_column": 16
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 357,
-              "start_column": 10,
-              "end_row": 357,
-              "end_column": 11
-            }
-          ],
-          "after": [
-            {
-              "start_row": 357,
-              "start_column": 8,
-              "end_row": 357,
-              "end_column": 9
             }
           ]
         }

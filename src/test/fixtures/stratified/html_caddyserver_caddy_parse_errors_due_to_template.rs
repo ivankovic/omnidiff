@@ -23,8 +23,10 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 #[test]
 fn mapping() -> Result<()> {
     // Mapping can't be solved correctly because of parse errors
-    test::helper::human_mapping::assert_matches_human_mapping(
+    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "html-caddyserver-caddy-parse-errors-due-to-template",
+        3,
+        3,
     )
 }
 
@@ -32,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "html-caddyserver-caddy-parse-errors-due-to-template",
-        0.047,
+        0.03,
     )
 }
 

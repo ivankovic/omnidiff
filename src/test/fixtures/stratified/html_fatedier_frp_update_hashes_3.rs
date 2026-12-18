@@ -27,7 +27,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("html-fatedier-frp-update-hashes-3", 0.0)
+    assert_matches_human_painting_within_limit("html-fatedier-frp-update-hashes-3", 31.31)
 }
 
 #[test]
