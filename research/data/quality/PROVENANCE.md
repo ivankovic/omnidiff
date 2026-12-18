@@ -149,6 +149,12 @@ and read by one report of `research/analysis/`:
   `invariant_gap_census` test (`make measure-invariants`), read by `invariants_report.py`.
 - `dataset_growth.csv` - the date each fixture's ground truth and first painting were committed,
   from git history: `dataset_growth.py --measure` (`make measure-dataset-growth`).
+- `fixture_history_weekly.csv` - one row per ISO week of the history walked (the week's last
+  commit): fixture stub counts split into mapping-only and mapping+painting, fixtures added and
+  changed that week, invariant count and per-week invariant additions/changes/removals, and
+  fixtures carrying known invariant violations. Append-only - weeks already present are never
+  recomputed: `fixture_history_weekly.py --measure`, read by `fixture_history_weekly.py` (plots
+  `fixture_history_{dataset,changes,invariants}` in `plots/`).
 
 ## Refresh of 2026-12-08
 

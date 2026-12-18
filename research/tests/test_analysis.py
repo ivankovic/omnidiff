@@ -30,6 +30,7 @@ import coverage_report
 import coverage_sets
 import dataset_growth
 import edit_shape_stats
+import fixture_history_weekly
 import invariants_report
 import numpy as np
 import per_test_coverage
@@ -861,6 +862,92 @@ def test_growth_table_prints_a_dash_for_an_empty_cell():
     s = dataset_growth.summarize([_growth_row("go-a", "code", "small", "2026-08-03")])
     table = dataset_growth.table_tex(s)
     assert "Aug 2026 & 1 & -- & -- & -- & -- & -- & 1 \\\\" in table
+
+
+# --- fixture_history_weekly --------------------------------------------------------------------
+
+
+def test_weeks_from_log_keeps_the_last_commit_of_each_iso_week():
+    log = "\n".join(
+        [
+            "ccc\x002026-12-18T12:55:16+01:00",
+            "bbb\x002026-12-15T09:00:00+01:00",
+            "aaa\x002026-12-07T08:00:00+01:00",
+            "zzz\x002026-12-14T23:00:00+01:00",
+        ]
+    )
+    weeks = fixture_history_weekly.weeks_from_log(log)
+    assert [(w["week"], w["week_start"], w["commit"]) for w in weeks] == [
+        ("2026-W50", "2026-12-07", "aaa"),
+        ("2026-W51", "2026-12-14", "ccc"),
+    ]
+
+
+def test_fixture_names_come_from_the_parent_dir_and_the_stub_file_name():
+    assert (
+        fixture_history_weekly.fixture_name_of_json(
+            "src/test/data/diffs/small/c-linux-small-bugfix/human_mapping.json"
+        )
+        == "c-linux-small-bugfix"
+    )
+    assert (
+        fixture_history_weekly.fixture_name_of_stub(
+            "src/test/fixtures/small/c_linux_small_bugfix.rs"
+        )
+        == "c-linux-small-bugfix"
+    )
+
+
+def test_stub_path_maps_the_split_layout_and_rejects_the_pre_split_one():
+    assert (
+        fixture_history_weekly.stub_path(
+            "src/test/data/diffs/small/c-linux-small-bugfix/human_mapping.json",
+            "c-linux-small-bugfix",
+        )
+        == "src/test/fixtures/small/c_linux_small_bugfix.rs"
+    )
+    assert (
+        fixture_history_weekly.stub_path(
+            "src/test/data/diffs/c-linux-small-bugfix/human_mapping.json", "c-linux-small-bugfix"
+        )
+        is None
+    )
+
+
+def test_parse_invariants_hashes_the_doc_entry_and_the_function_body():
+    text = (
+        "//! 1. [`one`] - first.\n"
+        "//! 2. [`two`] - second.\n"
+        "//!\n"
+        "fn one() {\n    1;\n}\n"
+        "fn two() {\n    2;\n}\n"
+    )
+    first = fixture_history_weekly.parse_invariants(text)
+    assert sorted(first) == [1, 2]
+    changed = fixture_history_weekly.parse_invariants(text.replace("    2;", "    3;"))
+    assert first[1] == changed[1]
+    assert first[2] != changed[2]
+
+
+def test_diff_snapshots_counts_added_changed_and_invariant_deltas():
+    prev = {
+        "fixtures": {"a": {"painting": False}, "b": {"painting": True}},
+        "fixture_hashes": {"a": "1", "b": "2"},
+        "invariants": {1: "x", 2: "y"},
+    }
+    cur = {
+        "fixtures": {"a": {"painting": False}, "b": {"painting": True}, "c": {"painting": False}},
+        "fixture_hashes": {"a": "1", "b": "9", "c": "3"},
+        "invariants": {1: "x", 2: "z", 3: "w"},
+    }
+    assert fixture_history_weekly.diff_snapshots(prev, cur) == {
+        "added": 1,
+        "changed": 1,
+        "invariants_added": 1,
+        "invariants_removed": 0,
+        "invariants_changed": 1,
+    }
+    assert fixture_history_weekly.diff_snapshots(None, cur)["added"] == 3
 
 
 # --- preset_report ----------------------------------------------------------------------------
