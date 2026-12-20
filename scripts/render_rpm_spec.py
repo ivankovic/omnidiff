@@ -24,6 +24,12 @@ that can go stale against it, unlike the AUR, Gentoo and Nix recipes that repeat
 hand (see scripts/check_version_sync.py, which therefore does not need to know about this one).
 scripts/build_rpm.sh runs this before rpmbuild, in the EL 10 container and locally alike.
 
+A pre-release version (`0.9.0-rc1`, what `make deploy-github` tags for a dry run of the release
+workflow) cannot go into `Version:` as is: rpm refuses a `-` there, since it separates Version
+from Release in a package's name. Its hyphen becomes `~`, which rpm sorts *before* the bare
+version (`0.9.0~rc1` < `0.9.0`), the same order SemVer gives - and what cargo-deb does for the
+.deb.
+
 Usage:  python3 scripts/render_rpm_spec.py --out target/rpm/omnidiff.spec
 """
 
@@ -50,9 +56,18 @@ def cargo_version() -> str:
     return match.group(1)
 
 
+def rpm_version(version: str) -> str:
+    """Cargo's SemVer version as an rpm `Version:`. The `-` that opens a pre-release becomes
+    `~`, and any later one (`1.0.0-alpha-1`) `.`; SemVer build metadata (`+...`), which carries no
+    order and would only confuse rpm's, is refused."""
+    if "+" in version:
+        sys.exit(f"render_rpm_spec: build metadata in {version!r} has no rpm equivalent")
+    return version.replace("-", "~", 1).replace("-", ".")
+
+
 def render(template: str, version: str) -> str:
     """The spec with {{VERSION}} filled; refuses to leave any other placeholder behind."""
-    spec = PLACEHOLDER.sub(version, template)
+    spec = PLACEHOLDER.sub(rpm_version(version), template)
     leftover = LEFTOVER.search(spec)
     if leftover is not None:
         sys.exit(f"render_rpm_spec: unreplaced placeholder {leftover.group(0)} in the spec")

@@ -97,6 +97,21 @@ https://ivankovic.github.io/omnidiff/apt stable main" \
 sudo apt update && sudo apt install omnidiff
 ```
 
+### RHEL, Rocky Linux and AlmaLinux 10
+
+An `.rpm` for x86_64 and aarch64 is attached to every
+[GitHub release](https://github.com/ivankovic/omnidiff/releases/latest). It is built on EL 10 and
+needs no newer glibc than EL 10's 2.39. Install it straight from the release, putting the version
+in both places:
+
+```sh
+sudo dnf install \
+  https://github.com/ivankovic/omnidiff/releases/download/v<version>/omnidiff-<version>-1.el10.$(uname -m).rpm
+```
+
+There is no dnf repository, so `dnf upgrade` does not see new releases: install the next one the
+same way. The package installs the man page and the bash, zsh and fish completions too.
+
 ### Nix and NixOS
 
 On NixOS, or anywhere with Nix installed:

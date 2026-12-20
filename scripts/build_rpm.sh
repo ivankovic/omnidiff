@@ -27,11 +27,12 @@
 # 2.39, so running this script outside the container fails loudly instead of shipping a
 # package that will not install.
 #
-# Steps: install the toolset (dnf), install Rust when cargo is missing (the local path; CI
-# installs it with dtolnay/rust-toolchain first), `cargo build --release --locked`, generate
-# the man page and completions from the built binary, render the spec from Cargo.toml's
-# version, rpmbuild, then verify: package contents, architecture, Requires (glibc floor), and
-# a real `dnf install` + run of the installed binary.
+# Steps: install the toolset (dnf), install Rust when cargo is missing or update the one a
+# previous local run installed (the local path; CI installs it with dtolnay/rust-toolchain
+# first), `cargo build --release --locked`, generate the man page and completions from the
+# built binary, render the spec from Cargo.toml's version, rpmbuild, then verify: package
+# contents, architecture, Requires (glibc floor), and a real `dnf install` + run of the
+# installed binary.
 #
 # Environment:
 #   ARCH              architecture for rpmbuild --target (default: uname -m)
@@ -80,6 +81,13 @@ install_deps() {
 
 install_rust() {
     if command -v cargo >/dev/null 2>&1; then
+        # A toolchain this script installed earlier persists in `make rpm`'s volume and would
+        # otherwise stay at whatever stable was on the first run, until Cargo.toml's
+        # rust-version passes it. CI's toolchain is fresh from dtolnay/rust-toolchain each run.
+        if [ -z "${CI:-}" ] && command -v rustup >/dev/null 2>&1; then
+            log "updating the persisted Rust toolchain (stable)"
+            rustup update stable --no-self-update
+        fi
         return
     fi
     # The local path (`make rpm`): CI installs Rust with dtolnay/rust-toolchain before this
@@ -106,7 +114,11 @@ build() {
 }
 
 package() {
+    # A fresh topdir each run: under `make rpm` it lives in the persistent volume, where the
+    # previous version's package (or a killed run's partial one) would otherwise sit next to
+    # this one and fail the exactly-one check below.
     log "rendering the spec (version from Cargo.toml)"
+    rm -rf "$RPM_TOP"
     mkdir -p "$RPM_TOP"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
     python3 scripts/render_rpm_spec.py --out "$RPM_TOP/SPECS/omnidiff.spec"
 
@@ -117,7 +129,11 @@ package() {
         --define "omnidiff_srcdir $REPO_ROOT" \
         --define "omnidiff_target_dir $TARGET_DIR"
 
-    local rpms=("$RPM_TOP/RPMS/$ARCH/"*.rpm)
+    # nullglob, so that no package at all counts as 0 rather than as the unmatched pattern.
+    local rpms
+    shopt -s nullglob
+    rpms=("$RPM_TOP/RPMS/$ARCH/"*.rpm)
+    shopt -u nullglob
     [ "${#rpms[@]}" -eq 1 ] \
         || fail "expected exactly one rpm in $RPM_TOP/RPMS/$ARCH, found ${#rpms[@]}"
     mkdir -p "$OUT_DIR"

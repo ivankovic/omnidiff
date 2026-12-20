@@ -36,6 +36,7 @@ import per_test_coverage
 import preset_report
 import pytest
 import render_homebrew_formula
+import render_rpm_spec
 import yaml
 
 # --- _common -----------------------------------------------------------------------------------
@@ -786,6 +787,26 @@ def test_the_homebrew_formula_refuses_an_asset_the_release_lacks():
     sums = render_homebrew_formula.checksums("aaaa  omnidiff-aarch64-apple-darwin.tar.gz\n")
     with pytest.raises(KeyError, match="x86_64-apple-darwin"):
         render_homebrew_formula.render(render_homebrew_formula.TEMPLATE.read_text(), "0.1.0", sums)
+
+
+def test_the_rpm_spec_renders_a_release_version_as_is():
+    spec = render_rpm_spec.render(render_rpm_spec.TEMPLATE.read_text(), "0.8.0")
+    assert re.search(r"^Version:\s+0\.8\.0$", spec, re.MULTILINE)
+    assert "{{" not in spec
+
+
+def test_the_rpm_spec_turns_a_pre_release_hyphen_into_a_tilde():
+    """A dry-run tag (`v0.9.0-rc1`) carries a hyphen, which rpm refuses in `Version:`; `~` keeps
+    the pre-release sorting before the release it precedes."""
+    assert render_rpm_spec.rpm_version("0.9.0-rc1") == "0.9.0~rc1"
+    assert render_rpm_spec.rpm_version("1.0.0-alpha-1") == "1.0.0~alpha.1"
+    spec = render_rpm_spec.render(render_rpm_spec.TEMPLATE.read_text(), "0.9.0-rc1")
+    assert re.search(r"^Version:\s+0\.9\.0~rc1$", spec, re.MULTILINE)
+
+
+def test_the_rpm_spec_refuses_build_metadata():
+    with pytest.raises(SystemExit, match="build metadata"):
+        render_rpm_spec.rpm_version("0.9.0+abc")
 
 
 # --- dataset_growth ---------------------------------------------------------------------------

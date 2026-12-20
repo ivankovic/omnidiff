@@ -344,12 +344,17 @@ jobs:
   # Cargo.toml's version by scripts/render_rpm_spec.py); `make rpm` runs the same script in
   # podman locally, and the script fails the build if any required GLIBC symbol version is
   # newer than 2.39.
+  #
+  # The image is pinned by digest, like every action here by SHA: this job's output is attested,
+  # so what it ran in must not move under it. The digest is the multi-arch index (amd64 + arm64)
+  # of rockylinux:10 as of 10.3; refresh it deliberately, in a commit of its own. `make rpm`
+  # keeps the floating tag.
   rpm:
     name: rpm (${{ matrix.arch }})
     needs: release
     runs-on: ${{ matrix.os }}
     container:
-      image: docker.io/rockylinux:10
+      image: docker.io/rockylinux:10@sha256:48fbd5632d0593a347f3a36b30ae857b3a4a66862a013be9d2ce47d1eb94d61c
     permissions:
       contents: write
       id-token: write
