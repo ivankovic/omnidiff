@@ -2553,25 +2553,6 @@
           "before": [
             {
               "start_row": 363,
-              "start_column": 23,
-              "end_row": 363,
-              "end_column": 33
-            }
-          ],
-          "after": [
-            {
-              "start_row": 363,
-              "start_column": 31,
-              "end_row": 363,
-              "end_column": 47
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 363,
               "start_column": 33,
               "end_row": 363,
               "end_column": 34
@@ -2612,7 +2593,7 @@
               "start_row": 363,
               "start_column": 22,
               "end_row": 363,
-              "end_column": 23
+              "end_column": 33
             }
           ],
           "after": [
@@ -2620,7 +2601,7 @@
               "start_row": 363,
               "start_column": 30,
               "end_row": 363,
-              "end_column": 31
+              "end_column": 47
             }
           ]
         }

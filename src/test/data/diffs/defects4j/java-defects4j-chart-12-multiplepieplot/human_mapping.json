@@ -1714,6 +1714,36 @@
               "end_column": 22
             }
           ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 144,
+              "start_column": 20,
+              "end_row": 144,
+              "end_column": 21
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 144,
+              "start_column": 23,
+              "end_row": 144,
+              "end_column": 30
+            }
+          ],
+          "after": [
+            {
+              "start_row": 144,
+              "start_column": 19,
+              "end_row": 144,
+              "end_column": 26
+            }
+          ]
         }
       ]
     },

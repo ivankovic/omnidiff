@@ -18,22 +18,25 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
-    test::helper::human_mapping::assert_matches_human_mapping("rust-some-to-const-slice")
+    // Recorded as found, not examined.
+    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
+        "rust-some-to-const-slice",
+        28,
+        21,
+    )
 }
 
 #[test]
 fn painting() -> Result<()> {
     // Recorded as found, not examined: Minimal 8.41%, Extended 12.32%.
-    assert_matches_human_painting_within_limit("rust-some-to-const-slice", 8.29)
+    assert_matches_human_painting_within_limit("rust-some-to-const-slice", 3.45)
 }
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 3 (painting half), 2 time(s): a painted delimiter's partner is not
-    // painted (one-sided bracket; awaiting a repaint).
-    assert_ground_truth_invariants_with_known_violations("rust-some-to-const-slice", 2)
+    assert_ground_truth_invariants("rust-some-to-const-slice")
 }

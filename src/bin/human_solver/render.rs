@@ -785,10 +785,12 @@ pub(crate) fn render_modal(
         } => {
             crate::changeset::render_partners(frame, area, *side, file, path, partners, *selected);
         }
-        Modal::Help { scroll } => {
+        Modal::Help { scroll, .. } => {
             render_help_modal(frame, area, *scroll);
         }
-        Modal::InvariantList { entries, selected } => {
+        Modal::InvariantList {
+            entries, selected, ..
+        } => {
             render_invariant_list(frame, area, entries, *selected);
         }
         Modal::OpenCommitPicker { commits, selected } => {
@@ -1423,7 +1425,7 @@ pub(crate) fn render_help_modal(frame: &mut Frame, area: Rect, scroll: u16) {
     );
 }
 
-/// The `V` popup: every self-contradiction in this case's ground truth, a list above and the
+/// The `y` popup: every self-contradiction in this case's ground truth, a list above and the
 /// selected row's sites below (the messages and site lists are too long for one wide table).
 pub(crate) fn render_invariant_list(
     frame: &mut Frame,

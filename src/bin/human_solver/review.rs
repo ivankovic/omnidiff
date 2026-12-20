@@ -24,7 +24,7 @@
 //! whole line on that side. Blank lines and lines starting with `#` are skipped, and so is a line
 //! that does not parse, so a hand-edited file never costs the session.
 //!
-//! The items show in the `V` popup after the case's invariant violations, numbered `R`, and jump
+//! The items show in the `y` popup after the case's invariant violations, numbered `R`, and jump
 //! like them; `x` there drops one from the file. The `o` picker's `Review` column counts them.
 
 use std::collections::HashMap;
@@ -103,7 +103,7 @@ pub(crate) fn queue_counts(items: &[ReviewItem]) -> HashMap<String, usize> {
     counts
 }
 
-/// `case`'s items as `V` popup rows. A site past the end of its file is dropped rather than
+/// `case`'s items as `y` popup rows. A site past the end of its file is dropped rather than
 /// failing the popup: the fixture may have been edited since the item was written.
 pub(crate) fn review_entries(
     items: &[ReviewItem],

@@ -753,24 +753,21 @@
       "name": "Minimal",
       "entries": [
         {
-          "operation": "Insert",
-          "after": [
+          "operation": "Match",
+          "before": [
             {
               "start_row": 94,
-              "start_column": 29,
+              "start_column": 36,
               "end_row": 94,
-              "end_column": 36
+              "end_column": 37
             }
-          ]
-        },
-        {
-          "operation": "Insert",
+          ],
           "after": [
             {
               "start_row": 94,
               "start_column": 43,
               "end_row": 94,
-              "end_column": 50
+              "end_column": 51
             }
           ]
         },
@@ -781,34 +778,15 @@
               "start_row": 94,
               "start_column": 29,
               "end_row": 94,
-              "end_column": 34
+              "end_column": 30
             }
           ],
           "after": [
             {
               "start_row": 94,
-              "start_column": 36,
+              "start_column": 29,
               "end_row": 94,
-              "end_column": 41
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 94,
-              "start_column": 36,
-              "end_row": 94,
-              "end_column": 42
-            }
-          ],
-          "after": [
-            {
-              "start_row": 94,
-              "start_column": 50,
-              "end_row": 94,
-              "end_column": 56
+              "end_column": 37
             }
           ]
         }

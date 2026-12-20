@@ -2769,44 +2769,6 @@
           "before": [
             {
               "start_row": 194,
-              "start_column": 26,
-              "end_row": 194,
-              "end_column": 36
-            }
-          ],
-          "after": [
-            {
-              "start_row": 194,
-              "start_column": 34,
-              "end_row": 194,
-              "end_column": 50
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 194,
-              "start_column": 25,
-              "end_row": 194,
-              "end_column": 26
-            }
-          ],
-          "after": [
-            {
-              "start_row": 194,
-              "start_column": 33,
-              "end_row": 194,
-              "end_column": 34
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 194,
               "start_column": 36,
               "end_row": 194,
               "end_column": 37
@@ -2837,6 +2799,25 @@
               "start_column": 52,
               "end_row": 194,
               "end_column": 53
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 194,
+              "start_column": 25,
+              "end_row": 194,
+              "end_column": 36
+            }
+          ],
+          "after": [
+            {
+              "start_row": 194,
+              "start_column": 33,
+              "end_row": 194,
+              "end_column": 50
             }
           ]
         }

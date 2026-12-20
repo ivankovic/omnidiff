@@ -3243,7 +3243,7 @@
           "before": [
             {
               "start_row": 525,
-              "start_column": 24,
+              "start_column": 23,
               "end_row": 525,
               "end_column": 34
             }
@@ -3251,28 +3251,9 @@
           "after": [
             {
               "start_row": 525,
-              "start_column": 30,
-              "end_row": 525,
-              "end_column": 46
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 525,
-              "start_column": 23,
-              "end_row": 525,
-              "end_column": 24
-            }
-          ],
-          "after": [
-            {
-              "start_row": 525,
               "start_column": 29,
               "end_row": 525,
-              "end_column": 30
+              "end_column": 46
             }
           ]
         }

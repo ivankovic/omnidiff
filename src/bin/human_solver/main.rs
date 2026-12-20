@@ -282,7 +282,7 @@ T              view the output of unix `diff -u`, with before/after line numbers
                  (t/T switch between these two views while either is open)
 H              toggle hiding fully solved subtrees (unmarked nodes and their
                  ancestors always stay visible)
-V              list every ground-truth invariant this case breaks: the rule's
+y              list every ground-truth invariant this case breaks: the rule's
                  number, the painting it is about, what it says, and where --
                  each site's position, the text there, and the node it falls in.
                  j/k move, g/G ends, Enter puts both trees and both text panels
@@ -291,7 +291,10 @@ V              list every ground-truth invariant this case breaks: the rule's
                  edits; the o picker's Invariant column is the same count.
                  After them come the case's review_queue.tsv items, numbered R
                  (places someone asked you to look at again; the file's format
-                 is in review.rs); x on one drops it from the queue
+                 is in review.rs); x on one drops it from the queue.
+                 (In the text view, V is the vertical/full-line selection
+                 toggle; y opens this list there too, and closing it
+                 returns to the text)
 
 s              save -- or, on a sample, prompt for a name (pre-filled with
                  <language>-<repository>) and promote it
@@ -440,7 +443,7 @@ CHANGESETS     A whole commit, or two whole folders: every file of both sides,
                  the format knows, its source.json does not fit its files, or it
                  has no README.md.
 
-?              toggle this help
+?              this sheet of shortcuts, from any view (? or Esc closes it)
 q / Esc        quit
 ";
 

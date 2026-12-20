@@ -209,7 +209,10 @@ fn is_state_preserving_key_is_false_for_enter_esc_on_the_same_three_modals() {
 #[test]
 fn is_state_preserving_key_is_false_for_every_other_modal_and_for_no_modal_at_all() {
     assert!(!is_state_preserving_key(
-        Some(&Modal::Help { scroll: 0 }),
+        Some(&Modal::Help {
+            scroll: 0,
+            underlying: None
+        }),
         KeyCode::Char('a')
     ));
     assert!(!is_state_preserving_key(None, KeyCode::Char('a')));
@@ -5575,7 +5578,7 @@ fn help_modal_renders_keybindings() {
         "first entry missing from render: {text}"
     );
     assert!(
-        text.contains("toggle this help"),
+        text.contains("this sheet of shortcuts"),
         "help entry missing from render: {text}"
     );
     assert!(
@@ -9711,10 +9714,13 @@ fn press_with_one_violation(key: KeyCode) -> App {
 }
 
 #[test]
-fn v_lists_the_violations_of_the_in_memory_mapping() {
-    let app = press_with_one_violation(KeyCode::Char('V'));
-    let Some(Modal::InvariantList { entries, selected }) = &app.modal else {
-        panic!("V should open the invariant list, got {:?}", app.modal);
+fn y_lists_the_violations_of_the_in_memory_mapping() {
+    let app = press_with_one_violation(KeyCode::Char('y'));
+    let Some(Modal::InvariantList {
+        entries, selected, ..
+    }) = &app.modal
+    else {
+        panic!("y should open the invariant list, got {:?}", app.modal);
     };
     assert_eq!(entries.len(), 1, "{entries:#?}");
     assert_eq!(*selected, 0);
@@ -9730,7 +9736,7 @@ fn v_lists_the_violations_of_the_in_memory_mapping() {
 }
 
 #[test]
-fn v_says_so_when_a_case_breaks_nothing() {
+fn y_says_so_when_a_case_breaks_nothing() {
     let source = "fn f() {\n    let x = 1;\n}\n";
     let code = Code::from_string(source, &Language::Rust);
     let root = code.ast.as_ref().unwrap().root_node();
@@ -9746,7 +9752,7 @@ fn v_says_so_when_a_case_breaks_nothing() {
     let hashes: rustc_hash::FxHashMap<usize, u64> = Default::default();
     handle_key(
         &mut app,
-        KeyCode::Char('V'),
+        KeyCode::Char('y'),
         &same_tree(&flat, root, &caches, source, &code),
         &hashes,
         &hashes,
@@ -9756,6 +9762,117 @@ fn v_says_so_when_a_case_breaks_nothing() {
         app.status.as_deref().is_some_and(|s| s.contains("none")),
         "got {:?}",
         app.status
+    );
+}
+
+/// `?` pops the shortcut sheet from the text view too, and closing it returns to the view.
+#[test]
+fn question_mark_opens_help_from_the_text_view_and_returns_to_it() {
+    let mut app = press_on_case(CaseOrigin::Diffs, "test", KeyCode::Char('t'));
+    assert!(matches!(app.modal, Some(Modal::TextView { .. })));
+
+    modal_key(&mut app, KeyCode::Char('?'));
+    let Some(Modal::Help { underlying, .. }) = &app.modal else {
+        panic!("? should open help in the text view, got {:?}", app.modal);
+    };
+    assert!(
+        matches!(underlying.as_deref(), Some(Modal::TextView { .. })),
+        "help opened from the text view should return to it"
+    );
+    assert_eq!(
+        app.main_view(),
+        MainView::Text,
+        "the status bar still reads 'text' while help is open over the text view"
+    );
+
+    modal_key(&mut app, KeyCode::Esc);
+    assert!(
+        matches!(app.modal, Some(Modal::TextView { .. })),
+        "Esc should return to the text view, got {:?}",
+        app.modal
+    );
+}
+
+/// `?` from the mapping panels opens the same sheet with nothing underneath.
+#[test]
+fn question_mark_opens_help_from_the_mapping_view_with_nothing_underneath() {
+    let mut app = press_on_case(CaseOrigin::Diffs, "test", KeyCode::Char('?'));
+    let Some(Modal::Help { underlying, .. }) = &app.modal else {
+        panic!("? should open help, got {:?}", app.modal);
+    };
+    assert!(underlying.is_none());
+
+    modal_key(&mut app, KeyCode::Char('?'));
+    assert!(app.modal.is_none(), "? closes help back to the panels");
+}
+
+/// `y` opens the invariant list from the text view too, and closing the list returns to it.
+#[test]
+fn y_opens_the_invariant_list_from_the_text_view_and_returns_to_it() {
+    let source = "fn f() {\n    let x = 1;\n}\n";
+    let (mut app, code) = app_with_one_violation(source);
+    let root = code.ast.as_ref().unwrap().root_node();
+    let flat = FlatIndex::new(flatten_visible(root, &app.before.collapsed, None));
+    let caches = rebuild_caches(&app.mapping.entries, root, root);
+    let hashes: rustc_hash::FxHashMap<usize, u64> = Default::default();
+
+    handle_key(
+        &mut app,
+        KeyCode::Char('t'),
+        &same_tree(&flat, root, &caches, source, &code),
+        &hashes,
+        &hashes,
+    );
+    assert!(matches!(app.modal, Some(Modal::TextView { .. })));
+
+    handle_modal_key(
+        &mut app,
+        KeyCode::Char('y'),
+        &same_tree(&flat, root, &caches, source, &code),
+    );
+    let Some(Modal::InvariantList {
+        entries,
+        underlying,
+        ..
+    }) = &app.modal
+    else {
+        panic!(
+            "y should open the invariant list in the text view, got {:?}",
+            app.modal
+        );
+    };
+    assert_eq!(entries.len(), 1, "{entries:#?}");
+    assert!(
+        matches!(underlying.as_deref(), Some(Modal::TextView { .. })),
+        "the list opened from the text view should return to it"
+    );
+    assert_eq!(
+        app.main_view(),
+        MainView::Text,
+        "the status bar still reads 'text' while the list is open over the text view"
+    );
+
+    handle_modal_key(
+        &mut app,
+        KeyCode::Esc,
+        &same_tree(&flat, root, &caches, source, &code),
+    );
+    assert!(
+        matches!(app.modal, Some(Modal::TextView { .. })),
+        "Esc should return to the text view, got {:?}",
+        app.modal
+    );
+}
+
+/// `V` no longer opens the invariant list from the mapping view - in the text view it toggles
+/// the vertical/full-line selection, so the list moved to `y`.
+#[test]
+fn capital_v_in_the_mapping_view_no_longer_opens_the_invariant_list() {
+    let app = press_with_one_violation(KeyCode::Char('V'));
+    assert!(
+        app.modal.is_none(),
+        "V is the text view's selection toggle now, got {:?}",
+        app.modal
     );
 }
 
@@ -9770,6 +9887,7 @@ fn enter_in_the_invariant_list_moves_the_tree_and_the_text_cursor() {
     app.modal = Some(Modal::InvariantList {
         entries,
         selected: 0,
+        underlying: None,
     });
     let flat = FlatIndex::new(flatten_visible(root, &app.before.collapsed, None));
     let caches = rebuild_caches(&app.mapping.entries, root, root);

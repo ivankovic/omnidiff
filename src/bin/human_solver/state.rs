@@ -637,7 +637,7 @@ pub(crate) fn verdict_at(
         .map(|(_, verdict)| *verdict)
 }
 
-/// One row of the `V` popup. Site lines are built when the popup opens, because they need the
+/// One row of the `y` popup. Site lines are built when the popup opens, because they need the
 /// parsed `Code` and the render path only has source text.
 #[derive(Debug, Clone)]
 pub(crate) struct InvariantEntry {
@@ -714,7 +714,7 @@ pub(crate) fn site_detail(
     line
 }
 
-/// `Enter` in the `V` popup: moves every side the violation names, the AST panel onto the site's
+/// `Enter` in the `y` popup: moves every side the violation names, the AST panel onto the site's
 /// node (via `reveal_node`) and the text cursor onto its first byte, then opens the text view.
 /// Focus follows the *first* site, the before side when a rule names both.
 pub(crate) fn action_focus_violation(
@@ -2289,11 +2289,14 @@ pub(crate) enum Modal {
     /// Raised by `t` (or the status bar's `2`): both sides' source, for reading and for painting
     /// the text-range ground truth (`HumanTextMapping`). `T` switches to `UnixDiffView`.
     TextView { state: TextPaintState },
-    /// Raised by `V`: every self-contradiction in this case's ground truth; Enter moves both trees
-    /// and text panels onto one. A snapshot of the in-memory mapping, taken on open.
+    /// Raised by `y`: every self-contradiction in this case's ground truth; Enter moves both trees
+    /// and text panels onto one. A snapshot of the in-memory mapping, taken on open. When `y`
+    /// was pressed in the text view, `underlying` is that view and closing returns to it;
+    /// `None` returns to the mapping panels.
     InvariantList {
         entries: Vec<InvariantEntry>,
         selected: usize,
+        underlying: Option<Box<Modal>>,
     },
     /// Raised by `s`/`L` in the text view: which painting to save under or switch to. `names` is
     /// `solution_picker_names`; one extra row past its end takes a free-form `new_name`. `state`
@@ -2321,8 +2324,13 @@ pub(crate) enum Modal {
     },
     /// Raised by `T`: `diff -u` of before and after. `t` switches to `TextView`.
     UnixDiffView { output: String, scroll: u16 },
-    /// Raised by `?`: every keybinding. `?` or `Esc` closes it.
-    Help { scroll: u16 },
+    /// Raised by `?`: every keybinding, from any view. `?` or `Esc` closes it. `underlying`
+    /// is the modal to return to on close when `?` was pressed in one (the text view);
+    /// `None` returns to the mapping panels.
+    Help {
+        scroll: u16,
+        underlying: Option<Box<Modal>>,
+    },
     /// Raised by `C`: pick a commit from `list_repo_commits` (newest first). Enter lists its
     /// files (`OpenCommitFilePicker`).
     OpenCommitPicker {
@@ -2584,10 +2592,16 @@ impl App {
     }
 
     /// Which main view is showing, for the status bar's `view` item: the text view while its
-    /// modal is open, the mapping panels otherwise.
+    /// modal is open (or while a pop-up opened from it - the help sheet or the invariant list -
+    /// is up), the mapping panels otherwise.
     pub(crate) fn main_view(&self) -> MainView {
-        match self.modal {
+        match &self.modal {
             Some(Modal::TextView { .. }) => MainView::Text,
+            Some(Modal::Help { underlying, .. })
+            | Some(Modal::InvariantList { underlying, .. }) => match underlying.as_deref() {
+                Some(Modal::TextView { .. }) => MainView::Text,
+                _ => MainView::Mapping,
+            },
             _ => MainView::Mapping,
         }
     }

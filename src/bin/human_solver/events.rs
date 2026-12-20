@@ -1430,7 +1430,10 @@ pub(crate) fn handle_tree_independent_key(
             None
         }
         KeyCode::Char('?') => {
-            app.modal = Some(Modal::Help { scroll: 0 });
+            app.modal = Some(Modal::Help {
+                scroll: 0,
+                underlying: None,
+            });
             None
         }
         KeyCode::Tab => {
@@ -1459,36 +1462,10 @@ pub(crate) fn handle_tree_independent_key(
             });
             None
         }
-        KeyCode::Char('V') => {
-            match invariant_entries(&app.mapping, before, after) {
-                Ok(mut entries) => {
-                    let violations = entries.len();
-                    entries.extend(crate::review::review_entries(
-                        &crate::review::load_queue(),
-                        &app.name,
-                        before,
-                        after,
-                    ));
-                    if entries.is_empty() {
-                        app.status = Some(
-                            "This case's ground truth breaks none of its invariants, and nothing \
-                             is queued for review"
-                                .to_string(),
-                        );
-                        return None;
-                    }
-                    app.status = Some(format!(
-                        "{violations} invariant violation(s), {} review item(s) - j/k to move, \
-                         Enter to jump, Esc to close",
-                        entries.len() - violations
-                    ));
-                    app.modal = Some(Modal::InvariantList {
-                        entries,
-                        selected: 0,
-                    });
-                }
-                Err(err) => app.status = Some(format!("Could not check invariants: {err:#}")),
-            }
+        // `y`, not `V`: in the text view V toggles the vertical/full-line selection, so the
+        // invariant list takes a key that is free in both views.
+        KeyCode::Char('y') => {
+            open_invariant_list(app, before, after, None);
             None
         }
         KeyCode::Char('T') => {
@@ -2039,8 +2016,12 @@ pub(crate) fn handle_modal_key(
                 app.modal = Some(Modal::UnixDiffView { output, scroll });
             }
         },
-        Modal::InvariantList { entries, selected } => {
-            handle_invariant_list(app, code, entries, selected, before, after);
+        Modal::InvariantList {
+            entries,
+            selected,
+            underlying,
+        } => {
+            handle_invariant_list(app, code, entries, selected, underlying, before, after);
         }
         Modal::Partners {
             side,
@@ -2053,22 +2034,25 @@ pub(crate) fn handle_modal_key(
                 app, code, side, file, path, partners, selected, before, after,
             );
         }
-        Modal::Help { scroll } => match code {
+        Modal::Help { scroll, underlying } => match code {
             KeyCode::Up | KeyCode::Char('k') => {
                 app.modal = Some(Modal::Help {
                     scroll: scroll.saturating_sub(1),
+                    underlying,
                 });
             }
             KeyCode::Down | KeyCode::Char('j') => {
                 app.modal = Some(Modal::Help {
                     scroll: scroll.saturating_add(1),
+                    underlying,
                 });
             }
             KeyCode::Esc | KeyCode::Char('?') => {
+                app.modal = underlying.map(|modal| *modal);
                 app.status = Some("Closed help".to_string());
             }
             _ => {
-                app.modal = Some(Modal::Help { scroll });
+                app.modal = Some(Modal::Help { scroll, underlying });
             }
         },
     }
@@ -3003,6 +2987,24 @@ fn handle_text_view(
                 close = true;
             }
         }
+        // The invariant list, here too: on close it returns to this view.
+        KeyCode::Char('y') => {
+            open_invariant_list(
+                app,
+                before,
+                after,
+                Some(Box::new(Modal::TextView { state })),
+            );
+            return None;
+        }
+        // The shortcut sheet, here too: on close it returns to this view.
+        KeyCode::Char('?') => {
+            app.modal = Some(Modal::Help {
+                scroll: 0,
+                underlying: Some(Box::new(Modal::TextView { state })),
+            });
+            return None;
+        }
         // The status bar's keys. `1` closes this view back to the panels; the rest apply
         // their choice and keep the text view open.
         code if is_status_bar_key(code) => {
@@ -3642,6 +3644,43 @@ fn handle_open_commit_file_picker(
     None
 }
 
+/// `y` in either main view: snapshots the in-memory mapping's violations (plus the case's
+/// review-queue items) into the `InvariantList` popup, or says so on the status line when there
+/// is nothing to show. `underlying` is the modal to return to on close - the text view when `y`
+/// was pressed there, `None` (the mapping panels) otherwise.
+fn open_invariant_list(app: &mut App, before: &Code, after: &Code, underlying: Option<Box<Modal>>) {
+    match invariant_entries(&app.mapping, before, after) {
+        Ok(mut entries) => {
+            let violations = entries.len();
+            entries.extend(crate::review::review_entries(
+                &crate::review::load_queue(),
+                &app.name,
+                before,
+                after,
+            ));
+            if entries.is_empty() {
+                app.status = Some(
+                    "This case's ground truth breaks none of its invariants, and nothing \
+                     is queued for review"
+                        .to_string(),
+                );
+                return;
+            }
+            app.status = Some(format!(
+                "{violations} invariant violation(s), {} review item(s) - j/k to move, \
+                 Enter to jump, Esc to close",
+                entries.len() - violations
+            ));
+            app.modal = Some(Modal::InvariantList {
+                entries,
+                selected: 0,
+                underlying,
+            });
+        }
+        Err(err) => app.status = Some(format!("Could not check invariants: {err:#}")),
+    }
+}
+
 /// `handle_modal_key`'s `Modal::InvariantList` arm: moving, focusing a violation, dropping a review
 /// item.
 fn handle_invariant_list(
@@ -3649,6 +3688,7 @@ fn handle_invariant_list(
     code: KeyCode,
     entries: Vec<InvariantEntry>,
     selected: usize,
+    underlying: Option<Box<Modal>>,
     before: &Code,
     after: &Code,
 ) {
@@ -3658,24 +3698,28 @@ fn handle_invariant_list(
             app.modal = Some(Modal::InvariantList {
                 entries,
                 selected: selected.saturating_sub(1),
+                underlying,
             });
         }
         KeyCode::Down | KeyCode::Char('j') => {
             app.modal = Some(Modal::InvariantList {
                 entries,
                 selected: (selected + 1).min(last),
+                underlying,
             });
         }
         KeyCode::Char('g') => {
             app.modal = Some(Modal::InvariantList {
                 entries,
                 selected: 0,
+                underlying,
             });
         }
         KeyCode::Char('G') => {
             app.modal = Some(Modal::InvariantList {
                 entries,
                 selected: last,
+                underlying,
             });
         }
         KeyCode::Enter => {
@@ -3705,14 +3749,27 @@ fn handle_invariant_list(
             }
             if !entries.is_empty() {
                 let selected = selected.min(entries.len() - 1);
-                app.modal = Some(Modal::InvariantList { entries, selected });
+                app.modal = Some(Modal::InvariantList {
+                    entries,
+                    selected,
+                    underlying,
+                });
+            } else {
+                // The last row was dropped: close, back to the view the list was opened from.
+                app.modal = underlying.map(|modal| *modal);
             }
         }
-        KeyCode::Esc | KeyCode::Char('V') | KeyCode::Char('q') => {
+        KeyCode::Esc | KeyCode::Char('y') | KeyCode::Char('q') => {
+            // Back to the view the list was opened from: the text view, or the mapping panels.
+            app.modal = underlying.map(|modal| *modal);
             app.status = Some("Closed the invariant list".to_string());
         }
         _ => {
-            app.modal = Some(Modal::InvariantList { entries, selected });
+            app.modal = Some(Modal::InvariantList {
+                entries,
+                selected,
+                underlying,
+            });
         }
     }
 }
