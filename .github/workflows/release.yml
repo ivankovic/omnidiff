@@ -335,6 +335,75 @@ jobs:
           draft: true
           files: omnidiff_${{ matrix.arch }}.deb
 
+  # Unofficial RPM for EL 10 (RHEL 10 / Rocky Linux 10 / AlmaLinux 10, glibc 2.39), attached to
+  # the release like the .debs; unlike apt there is no dnf repository. Built natively inside a
+  # Rocky Linux 10 container - `container:` below - because rpmbuild stamps its automatic
+  # Requires off the linked ELF: a binary linked in the container gets a floor of EL 10's own
+  # glibc 2.39, while one linked on the runner would demand the runner's newer glibc. The whole
+  # build is scripts/build_rpm.sh (spec: packaging/rpm/omnidiff.spec.in, rendered from
+  # Cargo.toml's version by scripts/render_rpm_spec.py); `make rpm` runs the same script in
+  # podman locally, and the script fails the build if any required GLIBC symbol version is
+  # newer than 2.39.
+  #
+  # The image is pinned by digest, like every action here by SHA: this job's output is attested,
+  # so what it ran in must not move under it. The digest is the multi-arch index (amd64 + arm64)
+  # of rockylinux:10 as of 10.3; refresh it deliberately, in a commit of its own. `make rpm`
+  # keeps the floating tag.
+  rpm:
+    name: rpm (${{ matrix.arch }})
+    needs: release
+    runs-on: ${{ matrix.os }}
+    container:
+      image: docker.io/rockylinux:10@sha256:48fbd5632d0593a347f3a36b30ae857b3a4a66862a013be9d2ce47d1eb94d61c
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The host runner's own userland is irrelevant - every step below runs in the
+          # container - but aarch64 needs an arm64 runner: the image is multi-arch and the
+          # build inside it is native, like the deb job's.
+          - arch: x86_64
+            os: ubuntu-24.04
+          - arch: aarch64
+            os: ubuntu-24.04-arm
+    steps:
+      # git before the checkout so the action clones rather than falling back to the REST API;
+      # the rest of the toolset comes from scripts/build_rpm.sh's install_deps below. The
+      # rockylinux:10 image ships dnf, bash, curl, tar and python3, but no git or compiler.
+      - name: Install git for the checkout
+        run: dnf install -y git
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: release-rpm-${{ matrix.arch }}
+
+      # Builds, packages and verifies in one script: package contents, architecture, the glibc
+      # floor of the automatic Requires, and a real dnf install + run of the installed binary.
+      - name: Build and verify the RPM
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: scripts/build_rpm.sh
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: target/rpm-dist/*.rpm
+
+      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        with:
+          tag_name: ${{ github.ref_name }}
+          draft: true
+          files: target/rpm-dist/*.rpm
+
   # One SHA256SUMS.txt over every artifact, then the draft becomes the release. Runs last, after
   # every other job has uploaded, so the file covers everything and the release appears complete.
   #
@@ -345,7 +414,7 @@ jobs:
   checksums:
     name: SHA256SUMS + publish
     runs-on: ubuntu-latest
-    needs: [build, assets, deb]
+    needs: [build, assets, deb, rpm]
     permissions:
       contents: write
       id-token: write

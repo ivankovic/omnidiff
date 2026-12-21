@@ -1,0 +1,76 @@
+# This file is part of the OmniDiff code diffing tool.
+#
+# Copyright (C) 2026 Marko Ivankovic
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, version 3 of the License.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+# The EL 10 RPM (RHEL 10 / Rocky Linux 10 / AlmaLinux 10, glibc 2.39). Rendered by
+# scripts/render_rpm_spec.py - {{VERSION}} comes from Cargo.toml, so this template carries no
+# version that can go stale - and built by scripts/build_rpm.sh, which release.yml's rpm job
+# runs inside a Rocky Linux 10 container (`make rpm` does the same locally with podman).
+#
+# The binary is linked OUTSIDE rpmbuild: `cargo build --release` in that container, then
+# `omnidiff util man` / `util completions` against the built binary, and rpmbuild only
+# assembles the package from those files. That is what makes the automatic Requires
+# meaningful - they are read off the ELF actually linked on EL 10, so the floor they stamp is
+# EL 10's own glibc 2.39 rather than the glibc of whatever machine ran rpmbuild. AutoReqProv
+# stays on (its default) for exactly that reason; scripts/build_rpm.sh fails the build if any
+# required GLIBC symbol version is newer than 2.39.
+#
+# The omnidiff_srcdir and omnidiff_target_dir macros are passed by scripts/build_rpm.sh (as
+# rpmbuild --define arguments); the spec is not meant to be built by hand without them.
+
+# No debuginfo subpackage: the binary is built outside rpmbuild, so there is no build tree to
+# extract one from, and find-debuginfo would only fail on the missing sources.
+%global debug_package %{nil}
+
+# No %changelog section is kept - the release notes live in CHANGELOG.md - so
+# redhat-rpm-config's source_date_epoch_from_changelog, which wants one, is disabled here to
+# keep the build warning-free.
+%global source_date_epoch_from_changelog %{nil}
+
+Name:           omnidiff
+Version:        {{VERSION}}
+Release:        1%{?dist}
+Summary:        Fast, robust, accurate content-aware diffing
+License:        AGPL-3.0-only
+URL:            https://github.com/ivankovic/omnidiff
+
+%description
+OmniDiff parses both sides of a diff with tree-sitter and matches their syntax trees, so a
+change is reported as what it structurally is - an insertion, deletion, update, or move -
+rather than as whichever lines happened to align. It runs as an interactive terminal UI, a
+plain-text batch formatter, or a JSON emitter for editor integrations, and works as a git
+difftool backend and a Jujutsu (jj) diff formatter.
+
+%install
+rm -rf %{buildroot}
+install -D -m 0755 %{omnidiff_target_dir}/release/omnidiff %{buildroot}%{_bindir}/omnidiff
+install -D -m 0644 %{omnidiff_target_dir}/dist/omnidiff.1 %{buildroot}%{_mandir}/man1/omnidiff.1
+install -D -m 0644 %{omnidiff_target_dir}/dist/omnidiff.bash %{buildroot}%{_datadir}/bash-completion/completions/omnidiff
+install -D -m 0644 %{omnidiff_target_dir}/dist/_omnidiff %{buildroot}%{_datadir}/zsh/site-functions/_omnidiff
+install -D -m 0644 %{omnidiff_target_dir}/dist/omnidiff.fish %{buildroot}%{_datadir}/fish/vendor_completions.d/omnidiff.fish
+install -D -m 0644 %{omnidiff_srcdir}/LICENSE %{buildroot}%{_licensedir}/omnidiff/LICENSE
+install -D -m 0644 %{omnidiff_srcdir}/THIRD-PARTY-NOTICES.md %{buildroot}%{_licensedir}/omnidiff/THIRD-PARTY-NOTICES.md
+install -D -m 0644 %{omnidiff_srcdir}/README.md %{buildroot}%{_docdir}/omnidiff/README.md
+
+%files
+%license %{_licensedir}/omnidiff/LICENSE
+%license %{_licensedir}/omnidiff/THIRD-PARTY-NOTICES.md
+%doc %{_docdir}/omnidiff/README.md
+%{_bindir}/omnidiff
+# The man page may be compressed by redhat-rpm-config's brp-compress, hence the glob.
+%{_mandir}/man1/omnidiff.1*
+%{_datadir}/bash-completion/completions/omnidiff
+%{_datadir}/zsh/site-functions/_omnidiff
+%{_datadir}/fish/vendor_completions.d/omnidiff.fish
