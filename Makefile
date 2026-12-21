@@ -44,7 +44,7 @@ which-machine = python3 scripts/machine.py $(MACHINE)
 	update-quality-baseline update-timing-baseline check-painting-attribution update-painting-attribution \
 	readme-pictures tui-screenshot test-viewer-js test-showcase-js check-versions deploy-checks deploy-crates \
 	deploy-github deploy third-party-notices check-third-party-notices test-graphics test-lazygit \
-	test-install lint-shell
+	test-install lint-shell rpm
 
 # Line coverage of the suite `make test` runs (`--all-features`), with a per-area summary (see
 # scripts/coverage_report.py). On demand, not a gate: a threshold teaches touching lines. Rebuilds
@@ -125,16 +125,33 @@ test-lazygit:
 test-install:
 	python3 scripts/install_e2e.py $(INSTALL_E2E_ARGS)
 
-# shellcheck over the installer, as POSIX sh. From PATH, else from its container image.
+# shellcheck over the installer, as POSIX sh, and over the RPM build script, as bash. From
+# PATH, else from its container image.
 lint-shell:
 	@if command -v shellcheck >/dev/null 2>&1; then \
 		shellcheck --shell=sh packaging/install.sh; \
+		shellcheck --shell=bash scripts/build_rpm.sh; \
 	elif command -v podman >/dev/null 2>&1; then \
 		podman run --rm -v "$(CURDIR)/packaging:/mnt:ro" docker.io/koalaman/shellcheck:stable \
 			--shell=sh /mnt/install.sh; \
+		podman run --rm -v "$(CURDIR)/scripts:/mnt:ro" docker.io/koalaman/shellcheck:stable \
+			--shell=bash /mnt/build_rpm.sh; \
 	else \
 		echo "make lint-shell needs shellcheck (or podman, to run its image)" >&2; exit 1; \
 	fi
+
+# The EL 10 RPM (RHEL 10 / Rocky Linux 10 / AlmaLinux 10), built the way release.yml's rpm job
+# builds it: scripts/build_rpm.sh inside a Rocky Linux 10 container, so the package's automatic
+# Requires stop at EL 10's glibc 2.39 rather than the host's - this host's glibc is newer, and
+# a binary linked against it would not install on EL 10. Rust and the cargo caches persist in
+# the omnidiff-rpm-home volume between runs, and CARGO_TARGET_DIR points into that volume so
+# container and host artifacts never share a target dir. The package lands in
+# target/rpm-dist/. Needs podman and the network for the image's first pull.
+rpm:
+	@command -v podman >/dev/null 2>&1 || { echo "make rpm needs podman" >&2; exit 1; }
+	podman run --rm -v "$(CURDIR)":/src:Z -w /src -v omnidiff-rpm-home:/root \
+		-e CARGO_TARGET_DIR=/root/target \
+		docker.io/rockylinux:10 bash scripts/build_rpm.sh
 
 test-python:
 	cd research && uv run pytest -q

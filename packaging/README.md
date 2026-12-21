@@ -1,8 +1,8 @@
 # Packaging
 
 Recipes for distributing `omnidiff` through package managers, kept in-repo so they version
-alongside the code they build. Their status differs per target (table below): the Debian package
-the Homebrew tap and the Gentoo overlay are published by the release workflow; the Arch and Nix
+alongside the code they build. Their status differs per target (table below): the Debian package,
+the EL 10 RPM, the Homebrew tap and the Gentoo overlay are published by the release workflow; the Arch and Nix
 recipes are not submitted to their distributions, whose submission targets (the AUR, nixpkgs) live
 outside this repository; and the VS Code extension is a separate repository rather than a recipe
 here.
@@ -12,6 +12,7 @@ here.
 | Arch (AUR) | `aur/PKGBUILD` | the AUR is closed to new submissions; the PKGBUILD builds locally with `makepkg -si` |
 | Gentoo | `gentoo/dev-util/omnidiff/` | **published** — overlay at [`ivankovic/gentoo-overlay`](https://github.com/ivankovic/gentoo-overlay), pushed by the release workflow |
 | Debian/Ubuntu | `[package.metadata.deb]` in `../Cargo.toml` | **published** — signed apt repository at [ivankovic.github.io/omnidiff/apt](https://ivankovic.github.io/omnidiff/apt) |
+| RHEL / Rocky / Alma 10 | `rpm/omnidiff.spec.in`, rendered by `../scripts/render_rpm_spec.py`, built by `../scripts/build_rpm.sh` | **published** — `.rpm` assets on each GitHub release (no dnf repository) |
 | Nix / NixOS | `nix/package.nix`, `../flake.nix`, `../flake.lock` | works today via `nix run`; built by the Nix workflow |
 | Homebrew | `homebrew/omnidiff.rb.in`, rendered by `../scripts/render_homebrew_formula.py` | tap at `ivankovic/homebrew-omnidiff`, pushed by the release workflow |
 | VS Code | [omnidiff-vscode](https://github.com/ivankovic/omnidiff-vscode) | **published** — on the Marketplace and Open VSX |
@@ -68,7 +69,7 @@ nix-prefetch-url --unpack https://github.com/ivankovic/omnidiff/archive/refs/tag
 ```
 
 **Not from `SHA256SUMS.txt`.** That asset hashes the *release assets* - the prebuilt binaries, the
-`.deb`, the completions tarball - and GitHub's auto-generated source tarball is not one of them
+`.deb` and `.rpm` packages, the completions tarball - and GitHub's auto-generated source tarball is not one of them
 (see the `checksums` job in `.github/workflows/release.yml`, which hashes exactly what
 `gh release download` returns). The recipes here all build from the source tarball, so its hash
 has to come from the tarball itself.
@@ -246,6 +247,32 @@ generating a new one, and every user who added the old key gets a signature fail
 `apt update` until they re-fetch `omnidiff-archive-keyring.gpg`. That is also what makes rotation
 expensive, so rotate on evidence, not on a schedule.
 
+## RPM (EL 10)
+
+An unofficial `.rpm` for RHEL 10, Rocky Linux 10 and AlmaLinux 10, for x86_64 and aarch64,
+attached to each GitHub release and attested and checksummed like every other asset. There is no
+dnf repository: users install the asset by URL ([docs/README.md](../docs/README.md#rhel-rocky-linux-and-almalinux-10)).
+
+**The binary has to be linked on EL 10.** rpmbuild writes the package's `Requires` from the ELF's
+symbol versions, so a binary linked on a newer system would demand that system's glibc, and EL 10
+has 2.39. release.yml's `rpm` job therefore runs in a Rocky Linux 10 container (pinned by digest,
+on a native runner per architecture), and `scripts/build_rpm.sh`, which does the whole build,
+fails if any required GLIBC version is newer than 2.39. The binary, man page and completions are
+built with cargo before rpmbuild runs; the spec only assembles them. Its version comes from
+`Cargo.toml` when `scripts/render_rpm_spec.py` renders it, so there is no version to bump, and a
+pre-release's hyphen becomes `~` (`0.9.0~rc1`), since rpm refuses `-` in a version.
+
+The script also checks the package's files and architecture and installs it with `dnf` and runs a
+diff with the installed binary. To build one locally, in podman (the package lands in
+`target/rpm-dist/`):
+
+```sh
+make rpm
+```
+
+Rust, the cargo caches and the container's target directory persist in the `omnidiff-rpm-home`
+volume; `podman volume rm omnidiff-rpm-home` starts over.
+
 ## Nix
 
 `nix run github:ivankovic/omnidiff` works against the repository directly — no tag, no release
@@ -339,3 +366,7 @@ other recipe does; `brew test omnidiff` runs a real headless diff.
    should name the new version. It refreshes itself (see "The apt repository" above), so this is a
    check, not a task;
    if it is stale, re-run the Pages workflow.
+10. Check that the release has both RPMs, `omnidiff-<version>-1.el10.x86_64.rpm` and
+    `omnidiff-<version>-1.el10.aarch64.rpm` (see "RPM (EL 10)" above). The `rpm` job fails the
+    release before it is published if either does not build or install, so this is a check, not a
+    task.
