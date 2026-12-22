@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 use anyhow::Result;
 
 #[test]
@@ -28,18 +28,12 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 31, Extended: row 2 paints only the differing letters of
-    // `SimulatorReaderManagerPlugIn` -> `SimulatorReaderManagerPlugin`, not the whole word. (A JSON
-    // string, so not invariant 16's: that one judges names, not prose.)
-    assert_ground_truth_invariants_with_known_violations(
-        "json-governikus-ausweisapp-whitespace-only",
-        2,
-    )
+    assert_ground_truth_invariants("json-governikus-ausweisapp-whitespace-only")
 }
 
 #[test]
 fn painting() -> Result<()> {
     // 7.47 -> 32.84: `whole_word_updates` paints `PlugIn` -> `Plugin` whole; the painting marks
     // only the camelCase hump.
-    assert_matches_human_painting_within_limit("json-governikus-ausweisapp-whitespace-only", 32.84)
+    assert_matches_human_painting_within_limit("json-governikus-ausweisapp-whitespace-only", 0.0)
 }

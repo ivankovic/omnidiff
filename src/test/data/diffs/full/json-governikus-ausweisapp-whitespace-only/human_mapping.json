@@ -187,7 +187,7 @@
           "before": [
             {
               "start_row": 1,
-              "start_column": 33,
+              "start_column": 11,
               "end_row": 1,
               "end_column": 39
             }
@@ -195,7 +195,7 @@
           "after": [
             {
               "start_row": 1,
-              "start_column": 33,
+              "start_column": 11,
               "end_row": 1,
               "end_column": 39
             }
