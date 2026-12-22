@@ -39,5 +39,7 @@ fn painting() -> Result<()> {
 fn invariants() -> Result<()> {
     // Invariant 3 (painting half), 2 time(s): a painted delimiter's partner is not
     // painted (one-sided bracket; awaiting a repaint).
-    assert_ground_truth_invariants_with_known_violations("cpp-mongodb-mongo-test-changes", 2)
+    // Invariant 38, 1 time(s): a number updated whole under `Minimal` where the settings
+    // examples keep the digits both runs share at either end (painted before that standard).
+    assert_ground_truth_invariants_with_known_violations("cpp-mongodb-mongo-test-changes", 3)
 }

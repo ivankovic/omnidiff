@@ -44,5 +44,7 @@ fn painting() -> Result<()> {
 fn invariants() -> Result<()> {
     // Invariant 3 (painting half), 2 time(s): a painted delimiter's partner is not
     // painted (one-sided bracket; awaiting a repaint).
-    assert_ground_truth_invariants_with_known_violations("rust-next-font-imports-generator", 2)
+    // Invariant 37, 2 time(s): visible kept text left unpainted between two edits on a row,
+    // which the settings examples paint moved (painted before that standard).
+    assert_ground_truth_invariants_with_known_violations("rust-next-font-imports-generator", 4)
 }

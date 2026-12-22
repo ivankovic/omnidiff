@@ -228,6 +228,9 @@ file.
   both ways, single fixtures that hold back a general change, and the fixtures whose 2026-10-13
   `analysis.md` flags their ground truth. Written by hand; a settled conflict moves to its
   *Resolved* section.
+- `settings_example_painting_rules.md` - the painting conventions the `settings-example-*`
+  fixtures set, the standard older paintings are measured against: one table row per rule, with
+  its preset, example and the code that implements it. Written by hand.
 
 The four census tests live in `src/test/helper/human_mapping/tests/exploratory.rs`, are
 `#[ignore]`d, and run with `cargo test --release --lib --features test-fixtures <name> --

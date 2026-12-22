@@ -135,6 +135,18 @@
 //! 36. [`block_openers_paint_their_indentation`] - where indentation is syntax, a `Minimal`
 //!     painting paints a block opener, the new line right above kept lines re-indented under it,
 //!     from column 0 (`Delete` for a removed one the lines came out from under).
+//! 37. [`kept_text_between_edits_is_moved`] - in an `Extended` painting, no visible text is left
+//!     unpainted between two painted pieces of one row (of at most 120 bytes): kept text there is
+//!     moved. Invariant 5 is the same rule for a gap of whitespace.
+//! 38. [`digit_runs_are_painted_whole`] - an updated digit run that changed length is painted
+//!     whole in every painting; under `Minimal` a run that kept its length leaves the digits both
+//!     share at either end unpainted.
+//! 39. [`list_heads_take_their_blank`] - in an `Extended` painting, a list's new head, inserted
+//!     or deleted right after its opening bracket up to a `,`, takes the blank after the `,`.
+//!
+//! 37 to 39 come from the `settings-example-*` fixtures, the painting standard
+//! (`research/data/quality/settings_example_painting_rules.md`); older fixtures that predate it
+//! record their violations as known ones.
 //!
 //! 4 and 5 read only the paintings `EXTENDED` answers to (see [`paintings_with_labels`]); `MINIMAL`
 //! is free to leave whitespace alone. 9 is the only rule comparing the two ground truths'
@@ -464,6 +476,9 @@ pub fn ground_truth_invariant_violations_for(
         mapping, before, after,
     )?);
     violations.extend(block_openers_paint_their_indentation(
+        mapping, before, after,
+    )?);
+    violations.extend(settings_example_standard_violations(
         mapping, before, after,
     )?);
     if let Some(context) = &context {
@@ -6666,6 +6681,294 @@ pub(crate) fn reordered_separators_follow_their_elements(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
+// Invariants 37-39: the settings examples' painting standard
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// The widest row invariant 37 judges: the renderer's own bound for painting kept text between two
+/// edits moved (`MAX_ROW_FOR_MOVES_BETWEEN` in `diff::text::render_options`). On a longer row,
+/// often a minified or generated one, a string taken along would paint all of it.
+const MAX_ROW_FOR_KEPT_TEXT_BETWEEN_EDITS: usize = 120;
+
+/// **Invariant 37.** In a painting named for `Extended`, no visible text is left unpainted between
+/// two painted pieces of one row: kept text there no longer sits beside what it sat beside, so it
+/// is painted `Move`. `largest = std::max(largest, ..)` -> `biggest = std::max<long>(biggest, ..)`
+/// moves ` = std::max(` (`settings-example-cpp`); `"{label}: {total} square units"` ->
+/// `"{label}: {total_area} square metres"` moves `} square ` (`settings-example-rust`). Invariant
+/// 5 holds the same for a gap that is only whitespace.
+///
+/// Rows wider than [`MAX_ROW_FOR_KEPT_TEXT_BETWEEN_EDITS`] are not judged, and lone paintings are
+/// exempt, as for 30 to 32. Older fixtures leave such text unpainted where two renames share a
+/// row (`go-caddy-rename-type`); they record it as known violations.
+fn kept_text_between_edits_is_moved(
+    painting: &str,
+    labels: &PaintedLabels,
+    before: &Code,
+    after: &Code,
+) -> Vec<GroundTruthViolation> {
+    let mut violations = Vec::new();
+    for (side, contents) in [(0usize, &before.contents), (1usize, &after.contents)] {
+        for (row, start, line) in rows_of(contents) {
+            if line.len() > MAX_ROW_FOR_KEPT_TEXT_BETWEEN_EDITS {
+                continue;
+            }
+            let painted = |i: usize| labels[side][start + i].is_some();
+            let (Some(first), Some(last)) = (
+                (0..line.len()).find(|&i| painted(i)),
+                (0..line.len()).rfind(|&i| painted(i)),
+            ) else {
+                continue;
+            };
+            let mut run: Option<usize> = None;
+            for i in first..=last {
+                if !painted(i) {
+                    run.get_or_insert(i);
+                    continue;
+                }
+                let Some(run_start) = run.take() else {
+                    continue;
+                };
+                let gap = &line[run_start..i];
+                if gap.trim().is_empty() {
+                    continue;
+                }
+                violations.push(GroundTruthViolation::new(
+                    37,
+                    Some(painting),
+                    format!(
+                        "painting '{painting}' {} row {} leaves {gap:?} unpainted between two \
+                         painted pieces; kept text there is moved: {line:?}",
+                        side_name(side),
+                        row + 1,
+                    ),
+                    vec![site_on_row(side, row, run_start, i)],
+                ));
+            }
+        }
+    }
+    violations
+}
+
+/// The digit run of `contents` around `start..end`: the span widened over the digits on both
+/// sides of it.
+fn digit_run(contents: &str, start: usize, end: usize) -> (usize, usize) {
+    let bytes = contents.as_bytes();
+    let from = start
+        - bytes[..start]
+            .iter()
+            .rev()
+            .take_while(|b| b.is_ascii_digit())
+            .count();
+    let to = end
+        + bytes[end..]
+            .iter()
+            .take_while(|b| b.is_ascii_digit())
+            .count();
+    (from, to)
+}
+
+/// **Invariant 38.** An updated number is painted by its digit runs. In every painting, a `Match`
+/// of digits for digits whose run changed length paints the whole run on both sides: `1.25rem` ->
+/// `1.5rem` replaces `25` with `5` rather than deleting the `2`, `6px` -> `12px` replaces `6`
+/// (`settings-example-css`). In a painting named for `Minimal`, a run that kept its length keeps
+/// the digits it shares at either end unpainted: `100` -> `120` paints the `0` -> `2`, and
+/// `8080` -> `8443` paints `080` -> `443` (`settings-example-sql`, `settings-example-json`);
+/// `Extended` paints such a part whole, which invariant 31 holds.
+///
+/// Only a `Match` of one span a side, each all digits: digits inserted or deleted alone (`0.01`
+/// -> `0.1`) are an insertion or a deletion, not an update of the run.
+fn digit_runs_are_painted_whole(
+    mapping: &super::HumanMapping,
+    before: &Code,
+    after: &Code,
+) -> Vec<GroundTruthViolation> {
+    let contents = [before.contents.as_str(), after.contents.as_str()];
+    let minimal: Vec<&str> = if mapping.text_mappings.len() > 1 {
+        paintings_answering(mapping, RenderOptions::MINIMAL)
+            .into_iter()
+            .map(|named| named.name.as_str())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let mut violations = Vec::new();
+    for named in &mapping.text_mappings {
+        let painting = named.name.as_str();
+        for entry in &named.mapping.entries {
+            let ([before_span], [after_span]) = (&entry.before[..], &entry.after[..]) else {
+                continue;
+            };
+            if entry.operation != super::HumanTextOperation::Match {
+                continue;
+            }
+            let offsets = |side: usize, span: &HumanTextSpan| {
+                Some((
+                    super::byte_offset(contents[side], span.start_row, span.start_column)?,
+                    super::byte_offset(contents[side], span.end_row, span.end_column)?,
+                ))
+            };
+            let (Some(b), Some(a)) = (offsets(0, before_span), offsets(1, after_span)) else {
+                continue;
+            };
+            let (before_text, after_text) = (&contents[0][b.0..b.1], &contents[1][a.0..a.1]);
+            let digits = |text: &str| !text.is_empty() && text.bytes().all(|c| c.is_ascii_digit());
+            if !digits(before_text) || !digits(after_text) || before_text == after_text {
+                continue;
+            }
+            let runs = [
+                digit_run(contents[0], b.0, b.1),
+                digit_run(contents[1], a.0, a.1),
+            ];
+            let run_text = |side: usize| &contents[side][runs[side].0..runs[side].1];
+            let (before_run, after_run) = (run_text(0), run_text(1));
+            let sites = || {
+                vec![
+                    ViolationSite {
+                        side: 0,
+                        span: *before_span,
+                    },
+                    ViolationSite {
+                        side: 1,
+                        span: *after_span,
+                    },
+                ]
+            };
+            if before_run.len() != after_run.len() {
+                if runs != [b, a] {
+                    violations.push(GroundTruthViolation::new(
+                        38,
+                        Some(painting),
+                        format!(
+                            "painting '{painting}' updates {before_text:?} -> {after_text:?} \
+                             inside {before_run:?} -> {after_run:?}; a run that changed length \
+                             is painted whole",
+                        ),
+                        sites(),
+                    ));
+                }
+                continue;
+            }
+            if !minimal.contains(&painting) {
+                continue;
+            }
+            // The digits the two runs share at their start and at their end, as offsets into the
+            // run, and whether the update reaches into them.
+            let (before_bytes, after_bytes) = (before_run.as_bytes(), after_run.as_bytes());
+            let shared_start = before_bytes
+                .iter()
+                .zip(after_bytes)
+                .take_while(|(x, y)| x == y)
+                .count();
+            let shared_end = before_bytes
+                .iter()
+                .rev()
+                .zip(after_bytes.iter().rev())
+                .take_while(|(x, y)| x == y)
+                .count()
+                .min(before_run.len() - shared_start);
+            let reaches = |side: usize, (from, to): (usize, usize)| {
+                from - runs[side].0 < shared_start || runs[side].1 - to < shared_end
+            };
+            if reaches(0, b) || reaches(1, a) {
+                violations.push(GroundTruthViolation::new(
+                    38,
+                    Some(painting),
+                    format!(
+                        "painting '{painting}' updates {before_text:?} -> {after_text:?} inside \
+                         {before_run:?} -> {after_run:?}; under `Minimal` the digits both runs \
+                         share at either end stay unpainted",
+                    ),
+                    sites(),
+                ));
+            }
+        }
+    }
+    violations
+}
+
+/// **Invariant 39.** In a painting named for `Extended`, a list's new head takes the blank after
+/// its `,`: an insertion right after an opening bracket that ends at a `,` paints the blank that
+/// follows with it, as the kept head after it had no blank in front. `branches: [main, dev]` ->
+/// `branches: [release, main, dev]` inserts `release, ` (`settings-example-yaml`, and every
+/// settings example that grows a list at its head). Mirrored for a head deleted on the before
+/// side. Invariant 30 reads the same spacing but lines the rows up by what survives, which does not
+/// always reach a list's head.
+fn list_heads_take_their_blank(
+    painting: &str,
+    labels: &PaintedLabels,
+    before: &Code,
+    after: &Code,
+) -> Vec<GroundTruthViolation> {
+    let mut violations = Vec::new();
+    for (side, contents) in [(0usize, &before.contents), (1usize, &after.contents)] {
+        let edit = if side == 0 {
+            TextLabel::Delete
+        } else {
+            TextLabel::Insert
+        };
+        for (row, start, line) in rows_of(contents) {
+            let bytes = line.as_bytes();
+            let label = |i: usize| labels[side][start + i];
+            let mut i = 1;
+            while i < bytes.len() {
+                let opens_a_head = label(i) == Some(edit)
+                    && label(i - 1).is_none()
+                    && matches!(bytes[i - 1], b'(' | b'[' | b'{');
+                if !opens_a_head {
+                    i += 1;
+                    continue;
+                }
+                let end = (i..bytes.len())
+                    .find(|&j| label(j) != Some(edit))
+                    .unwrap_or(bytes.len());
+                let head = line[i..end].trim_end();
+                let after_comma = i + head.len();
+                if head.ends_with(',')
+                    && bytes.get(after_comma) == Some(&b' ')
+                    && label(after_comma) != Some(edit)
+                {
+                    violations.push(GroundTruthViolation::new(
+                        39,
+                        Some(painting),
+                        format!(
+                            "painting '{painting}' {} row {} paints the list head {head:?} \
+                             without the blank after its `,`, which comes with it: {line:?}",
+                            side_name(side),
+                            row + 1,
+                        ),
+                        vec![site_on_row(side, row, after_comma, after_comma + 1)],
+                    ));
+                }
+                i = end.max(i + 1);
+            }
+        }
+    }
+    violations
+}
+
+/// Invariants 37 and 39 over every painting named for `Extended`, and 38 over every painting.
+fn settings_example_standard_violations(
+    mapping: &super::HumanMapping,
+    before: &Code,
+    after: &Code,
+) -> Result<Vec<GroundTruthViolation>> {
+    let mut violations = digit_runs_are_painted_whole(mapping, before, after);
+    if mapping.text_mappings.len() < 2 {
+        return Ok(violations);
+    }
+    for (painting, labels) in
+        paintings_with_labels(mapping, before, after, RenderOptions::EXTENDED)?
+    {
+        violations.extend(kept_text_between_edits_is_moved(
+            painting, &labels, before, after,
+        ));
+        violations.extend(list_heads_take_their_blank(
+            painting, &labels, before, after,
+        ));
+    }
+    Ok(violations)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
 // The assertions the per-fixture tests call
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -7563,6 +7866,100 @@ mod tests {
             .into_iter()
             .filter(|v| v.contains("the tree mapping leaves unmatched"))
             .collect()
+    }
+
+    #[test]
+    fn kept_text_between_two_edits_is_moved() {
+        // `let a = f(b);` with `a` and `b` updated: `= f(` between them is kept text.
+        let source = rust("let a = f(b);\n");
+        let mut painted = labels(source.contents.len(), source.contents.len());
+        painted[0][4] = Some(TextLabel::Update);
+        painted[0][10] = Some(TextLabel::Update);
+        let reported = kept_text_between_edits_is_moved("Extended", &painted, &source, &source);
+        assert_eq!(reported.len(), 1, "got {reported:#?}");
+        assert_eq!(reported[0].invariant, 37);
+        assert_eq!(reported[0].sites, vec![site_on_row(0, 0, 5, 10)]);
+        // Painted moved, it passes; a gap of whitespace alone is invariant 5's.
+        painted[0][5..10].fill(Some(TextLabel::Move));
+        assert!(
+            kept_text_between_edits_is_moved("Extended", &painted, &source, &source).is_empty()
+        );
+        let mut spaced = labels(source.contents.len(), source.contents.len());
+        spaced[0][4] = Some(TextLabel::Update);
+        spaced[0][6] = Some(TextLabel::Update);
+        assert!(kept_text_between_edits_is_moved("Extended", &spaced, &source, &source).is_empty());
+    }
+
+    fn updated_between(before: HumanTextSpan, after: HumanTextSpan) -> HumanTextEntry {
+        HumanTextEntry {
+            operation: HumanTextOperation::Match,
+            before: vec![before],
+            after: vec![after],
+        }
+    }
+
+    #[test]
+    fn a_digit_run_that_changed_length_is_painted_whole() {
+        let (before, after) = (rust("let x = 6;\n"), rust("let x = 12;\n"));
+        let part = painted(vec![
+            (
+                "Minimal",
+                vec![updated_between(span(0, 8, 0, 9), span(0, 9, 0, 10))],
+            ),
+            (
+                "Extended",
+                vec![updated_between(span(0, 8, 0, 9), span(0, 8, 0, 10))],
+            ),
+        ]);
+        let reported = digit_runs_are_painted_whole(&part, &before, &after);
+        assert_eq!(reported.len(), 1, "got {reported:#?}");
+        assert_eq!(reported[0].invariant, 38);
+        assert_eq!(reported[0].painting.as_deref(), Some("Minimal"));
+    }
+
+    #[test]
+    fn minimal_keeps_the_digits_a_run_of_one_length_shares() {
+        // `100` -> `120` (`settings-example-sql`): `Minimal` paints the `0` -> `2` alone.
+        let (before, after) = (rust("let x = 100;\n"), rust("let x = 120;\n"));
+        let narrow = painted(vec![
+            (
+                "Minimal",
+                vec![updated_between(span(0, 9, 0, 10), span(0, 9, 0, 10))],
+            ),
+            (
+                "Extended",
+                vec![updated_between(span(0, 8, 0, 11), span(0, 8, 0, 11))],
+            ),
+        ]);
+        assert!(digit_runs_are_painted_whole(&narrow, &before, &after).is_empty());
+        let whole = painted(vec![
+            (
+                "Minimal",
+                vec![updated_between(span(0, 8, 0, 11), span(0, 8, 0, 11))],
+            ),
+            (
+                "Extended",
+                vec![updated_between(span(0, 8, 0, 11), span(0, 8, 0, 11))],
+            ),
+        ]);
+        let reported = digit_runs_are_painted_whole(&whole, &before, &after);
+        assert_eq!(reported.len(), 1, "got {reported:#?}");
+        assert_eq!(reported[0].painting.as_deref(), Some("Minimal"));
+    }
+
+    #[test]
+    fn a_new_list_head_takes_the_blank_after_its_comma() {
+        // `[a]` -> `[x, a]`: `x,` inserted, and the blank after it comes with it.
+        let (before, after) = (rust("let v = [a];\n"), rust("let v = [x, a];\n"));
+        let mut painted = labels(before.contents.len(), after.contents.len());
+        painted[1][9] = Some(TextLabel::Insert);
+        painted[1][10] = Some(TextLabel::Insert);
+        let reported = list_heads_take_their_blank("Extended", &painted, &before, &after);
+        assert_eq!(reported.len(), 1, "got {reported:#?}");
+        assert_eq!(reported[0].invariant, 39);
+        assert_eq!(reported[0].sites, vec![site_on_row(1, 0, 11, 12)]);
+        painted[1][11] = Some(TextLabel::Insert);
+        assert!(list_heads_take_their_blank("Extended", &painted, &before, &after).is_empty());
     }
 
     /// Label vectors rather than a built mapping: a synthetic pair contrived to make `TextDiff`

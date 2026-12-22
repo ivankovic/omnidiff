@@ -39,5 +39,7 @@ fn painting() -> Result<()> {
 fn invariants() -> Result<()> {
     // Invariant 3 (painting half), 1 time(s): a painted delimiter's partner is not
     // painted (one-sided bracket; awaiting a repaint).
-    assert_ground_truth_invariants_with_known_violations("go-gohugoio-hugo-big-change", 1)
+    // Invariant 37, 2 time(s): visible kept text left unpainted between two edits on a row,
+    // which the settings examples paint moved (painted before that standard).
+    assert_ground_truth_invariants_with_known_violations("go-gohugoio-hugo-big-change", 3)
 }

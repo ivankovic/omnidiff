@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
@@ -34,5 +34,7 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("rust-turbopack-persistence-tools-main")
+    // Invariant 39, 1 time(s): a list head inserted or deleted without the blank after its
+    // `,` (painted before the settings-example standard).
+    assert_ground_truth_invariants_with_known_violations("rust-turbopack-persistence-tools-main", 1)
 }

@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
@@ -33,7 +33,9 @@ fn mapping() -> Result<()> {
 fn invariants() -> Result<()> {
     // The two invariant-26 violations recorded here (the `;` of `var fanoutConcurrency = ...;`
     // paired with the wrong statement's `;`) are repaired: the fixture breaks none now.
-    assert_ground_truth_invariants("csharp-jellyfin-add-function")
+    // Invariant 37, 1 time(s): visible kept text left unpainted between two edits on a row,
+    // which the settings examples paint moved (painted before that standard).
+    assert_ground_truth_invariants_with_known_violations("csharp-jellyfin-add-function", 1)
 }
 
 #[test]

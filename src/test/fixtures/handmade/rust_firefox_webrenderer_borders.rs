@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
@@ -52,5 +52,7 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("rust-firefox-webrenderer-borders")
+    // Invariant 38, 2 time(s): a number updated whole under `Minimal` where the settings
+    // examples keep the digits both runs share at either end (painted before that standard).
+    assert_ground_truth_invariants_with_known_violations("rust-firefox-webrenderer-borders", 2)
 }
