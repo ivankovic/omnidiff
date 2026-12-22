@@ -223,12 +223,16 @@ fn tree_painting_labels(
                         .and_then(|(start, end)| contents.get(start..end))
                         .unwrap_or("?");
                         eprintln!(
-                            "    side={side} {:?} {}:{}-{}:{} {text:?}",
+                            "    side={side} {:?} {}:{}-{}:{} {text:?} -> {}:{}-{}:{}",
                             range.operation,
                             range.source.start_row,
                             range.source.start_column,
                             range.source.end_row,
-                            range.source.end_column
+                            range.source.end_column,
+                            range.destination.start_row,
+                            range.destination.start_column,
+                            range.destination.end_row,
+                            range.destination.end_column
                         );
                     }
                 }

@@ -946,9 +946,36 @@ fn intra_node_update_ranges(
             );
         }
     }
-    let mut prefix_len = common_prefix_byte_len(source.text, destination.text);
-    let mut suffix_len =
-        common_suffix_byte_len(&source.text[prefix_len..], &destination.text[prefix_len..]);
+    // A bracket doubled or halved, `[` -> `[[` (`settings-example-bash`), gained or lost one on
+    // the outside: an opening bracket in front, a closing one behind. The other is kept.
+    let doubled_bracket = |text: &str| -> Option<char> {
+        let first = text.chars().next()?;
+        (matches!(first, '(' | ')' | '[' | ']' | '{' | '}') && text.chars().all(|c| c == first))
+            .then_some(first)
+    };
+    let (mut prefix_len, mut suffix_len, renamed_name) = match (
+        doubled_bracket(source.text),
+        doubled_bracket(destination.text),
+    ) {
+        (Some(a), Some(b)) if a == b && source.text.len() != destination.text.len() => {
+            let shared = source.text.len().min(destination.text.len());
+            if matches!(a, '(' | '[' | '{') {
+                (0, shared, false)
+            } else {
+                (shared, 0, false)
+            }
+        }
+        _ => {
+            let prefix_len = common_prefix_byte_len(source.text, destination.text);
+            let suffix_len =
+                common_suffix_byte_len(&source.text[prefix_len..], &destination.text[prefix_len..]);
+            (prefix_len, suffix_len, renamed_name)
+        }
+    };
+    let bracket_doubled = prefix_len + suffix_len > 0
+        && doubled_bracket(source.text).is_some()
+        && doubled_bracket(destination.text).is_some()
+        && source.text.len() != destination.text.len();
     if narrowing == Narrowing::Parts {
         (prefix_len, suffix_len) =
             widened_to_whole_parts(source.text, destination.text, prefix_len, suffix_len);
@@ -971,7 +998,10 @@ fn intra_node_update_ranges(
     } else {
         destination.text
     };
-    if !renamed_name && prefix_len + suffix_len == source.text.len().min(destination.text.len()) {
+    if !renamed_name
+        && !bracket_doubled
+        && prefix_len + suffix_len == source.text.len().min(destination.text.len())
+    {
         let slid =
             edit_spacing::slide_to_leading_spacing(longer, prefix_len, longer.len() - suffix_len);
         prefix_len -= slid;
@@ -2034,8 +2064,13 @@ impl<'a> RangeWalk<'a> {
             && !shifted_within_its_own_line
             && !in_place_in_its_construct
             && !self.terminates_its_statement(node, destination_node)
+            && !(self.options.paint_displaced_moves
+                && self.parents_paired(node, destination_node)
+                && self.opening_bracket_kept(node, destination_node))
             && (!shifted_by_an_edit_beside_it
-                || (self.options.paint_displaced_moves && self.opening_bracket_moved(node)));
+                || (self.options.paint_displaced_moves
+                    && (self.opening_bracket_moved(node)
+                        || self.sole_survivor(node, destination_node))));
         // These reasons are verified pure reindents (see their solvers). Trusted by reason only:
         // position alone cannot tell a reindent from a relocation (`rust-add-if`).
         let known_pure_reindent = !self.options.paint_reindent_only_moves
@@ -2064,6 +2099,58 @@ impl<'a> RangeWalk<'a> {
             destination: d,
             operation,
         }
+    }
+
+    /// Whether `node` and `destination_node` are all that is left of their paired parents on one
+    /// side: every other named child there is deleted or inserted, and the other parent holds
+    /// nothing named besides. A value that lost its key in place, `d = 4` -> `4` in
+    /// `{ w = 3, d = 4 }` -> `{ 3, 4 }` (`settings-example-lua`), is no longer where it was in its
+    /// construct, which the `Extended` paintings mark moved even with the row's tail unchanged.
+    fn sole_survivor(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        if !node.is_named() || !self.parents_paired(node, destination_node) {
+            return false;
+        }
+        let (Some(parent), Some(destination_parent)) = (
+            self.parent(WalkSide::Source, node),
+            self.parent(WalkSide::Destination, destination_node),
+        ) else {
+            return false;
+        };
+        let others = |parent: Node<'a>, keep: Node<'a>| -> Vec<Node<'a>> {
+            let mut cursor = parent.walk();
+            parent
+                .named_children(&mut cursor)
+                .filter(|child| child.id() != keep.id())
+                .collect()
+        };
+        let removed = |child: &Node<'a>| {
+            self.diff
+                .mapping_for_node(&child.id())
+                .is_none_or(|(mapped, _)| mapped == 0)
+        };
+        // One entry among others of its kind on its row: an alias dropped from a lone import
+        // (`validator "gopkg.in/.."` -> `"gopkg.in/.."`, `go-gin-change-import`) or a modifier
+        // added in front (`mod` -> `pub mod`) stays where it was.
+        let row = parent.start_position().row;
+        let among_entries = parent.parent().is_some_and(|list| {
+            let mut cursor = list.walk();
+            list.named_children(&mut cursor).any(|entry| {
+                entry.id() != parent.id()
+                    && entry.kind() == parent.kind()
+                    && entry.start_position().row == row
+            })
+        });
+        let (mine, theirs) = (
+            others(parent, node),
+            others(destination_parent, destination_node),
+        );
+        // The side that lost them: a key removed, never one added (`.a:hover` -> `.b, .a:hover`).
+        let lost = if self.source_is_before {
+            theirs.is_empty() && !mine.is_empty() && mine.iter().all(removed)
+        } else {
+            mine.is_empty() && !theirs.is_empty() && theirs.iter().all(removed)
+        };
+        among_entries && lost
     }
 
     /// Whether `node`'s parent on `side` has no partner.
@@ -2271,10 +2358,40 @@ impl<'a> RangeWalk<'a> {
     /// ended before: whatever reshaped the statement, its end stayed its end. `GROUP BY c.name;`
     /// -> `SELECT * FROM recent;` keeps the `;` of `CREATE VIEW` (`settings-example-sql`).
     fn terminates_its_statement(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
-        // Only a terminator standing beside its statement at the top of the file: one inside its
-        // statement (`return pack(..);` in C) moves with what the statement became.
-        if node.kind() != ";"
-            || node
+        // A terminator standing beside its statement at the top of the file, or ending a paired
+        // statement that is one row on both sides (`List<Integer> size = List.of(3, 4);` ->
+        // `int[] size = {3, 4};`, `settings-example-java`). One inside a statement that changed
+        // shape (`return pack(\n..\n);` joined onto one row in C) moves with what it became.
+        if node.kind() != ";" {
+            return false;
+        }
+        let one_row = |n: Node| n.start_position().row == n.end_position().row;
+        let in_a_kept_row_statement = match (node.parent(), destination_node.parent()) {
+            (Some(parent), Some(destination_parent)) => {
+                parent.parent().is_some()
+                    && one_row(parent)
+                    && one_row(destination_parent)
+                    && parent.start_position().column == destination_parent.start_position().column
+                    && !node.prev_sibling().is_some_and(|previous| {
+                        // The token right before it moved: the terminator goes along.
+                        let mut last = previous;
+                        while let Some(child) = last.child(last.child_count().saturating_sub(1)) {
+                            if self.moved.contains(&last.id()) {
+                                break;
+                            }
+                            last = child;
+                        }
+                        self.moved.contains(&last.id())
+                    })
+                    && self
+                        .diff
+                        .mapping_for_node(&parent.id())
+                        .is_some_and(|(mapped_id, _)| mapped_id == destination_parent.id())
+            }
+            _ => false,
+        };
+        if !in_a_kept_row_statement
+            && node
                 .parent()
                 .is_some_and(|parent| parent.parent().is_some())
         {
@@ -2691,6 +2808,43 @@ impl<'a> RangeWalk<'a> {
             ancestor = self.parent(WalkSide::Source, current);
         }
         false
+    }
+
+    /// Whether `node` is a closing bracket whose opening bracket, the nearest earlier sibling of
+    /// the matching kind, is paired and was not painted `Move`, when a fold joined the two onto one
+    /// row: a pair shares its fate, so a closing bracket the fold pulled up stays where its
+    /// construct is (`VALUES (\n  7,\n);` ->
+    /// `VALUES (7, ..);`, `settings-example-sql`).
+    fn opening_bracket_kept(&self, node: Node<'a>, destination_node: Node<'a>) -> bool {
+        let opener = match node.kind() {
+            ")" => "(",
+            "]" => "[",
+            "}" => "{",
+            _ => return false,
+        };
+        let Some(candidate) = self
+            .preceding_siblings(WalkSide::Source, node)
+            .find(|candidate| candidate.kind() == opener)
+        else {
+            return false;
+        };
+        let Some((partner, _)) = self.diff.mapping_for_node(&candidate.id()) else {
+            return false;
+        };
+        // The pair spans rows on one side only. Read from the before side, only a fold: the
+        // before `)` of a split (`spy(instance)` -> `mock(\n..\n)`,
+        // `java-defects4j-mockito-32-spyannotationengine`) stays a `Move`.
+        let source_one_row = candidate.start_position().row == node.start_position().row;
+        !self.moved.contains(&candidate.id())
+            && self
+                .preceding_siblings(WalkSide::Destination, destination_node)
+                .find(|sibling| sibling.id() == partner)
+                .is_some_and(|sibling| {
+                    let destination_one_row =
+                        sibling.start_position().row == destination_node.start_position().row;
+                    source_one_row != destination_one_row
+                        && !(self.source_is_before && source_one_row)
+                })
     }
 
     /// Whether `node` is a closing bracket whose opening bracket, the nearest earlier sibling of
@@ -4031,6 +4185,11 @@ fn updates_beside_added_words(
         let Some(added) = added else { continue };
         if !one_blank_after_a_token(other_line, added.source.start_column)
             || other_line[..word_end].ends_with(',')
+            // Not a bracket, as `[String:` of a replaced type (`settings-example-swift`).
+            || other_line[added.source.start_column..]
+                .chars()
+                .next()
+                .is_none_or(|c| matches!(c, '(' | '[' | '{' | '<'))
         {
             continue;
         }

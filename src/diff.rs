@@ -72,6 +72,7 @@ pub(crate) mod solve_group_heads;
 pub(crate) mod solve_hash_descent;
 pub(crate) mod solve_heritage_clause_growth;
 pub(crate) mod solve_identical_diagnostic_statements;
+pub(crate) mod solve_kept_operators;
 pub(crate) mod solve_kept_separators;
 pub(crate) mod solve_keyed_swaps;
 pub(crate) mod solve_large_flat_subtrees;
@@ -527,6 +528,8 @@ impl<'code> PendingDiff<'code> {
         solve_sigiled_leaves::solve(&ctx, &mut ast_diff);
         // After the values it grows from are paired.
         solve_entries_as_arguments::solve(&ctx, &mut ast_diff);
+        // After every pass that can pair a leaf or the expression around it.
+        solve_kept_operators::solve(&ctx, &mut ast_diff);
 
         // Phase 9c: after every matching pass, so "unpaired" means gone and a twin's parent that
         // a late pass pairs (an `if` that grew an `else`) is not mistaken for a displaced one.
@@ -1050,6 +1053,8 @@ pub enum ASTMappingReason {
     RebracketedList,
     /// A leaf re-paired to follow the group it heads. See `solve_group_heads`.
     GroupHead,
+    /// An operator re-paired to follow its paired expression. See `solve_kept_operators`.
+    KeptOperator,
 }
 
 impl ASTMappingReason {
@@ -1095,6 +1100,7 @@ impl ASTMappingReason {
             ASTMappingReason::FactoryConstructor => "FactoryConstructor",
             ASTMappingReason::RebracketedList => "RebracketedList",
             ASTMappingReason::GroupHead => "GroupHead",
+            ASTMappingReason::KeptOperator => "KeptOperator",
         }
     }
 }

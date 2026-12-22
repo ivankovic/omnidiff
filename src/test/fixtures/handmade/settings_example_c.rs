@@ -24,16 +24,12 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 fn mapping() -> Result<()> {
     // `int width = 3, height = 4;` -> `int size[] = {3, 4};` is a 2:1 group (4 visible + 3); `int` ->
     // `long` is a 1:2 group; `int` pairs with `long`, the `sized_type_specifier` stays inserted.
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
-        "settings-example-c",
-        8,
-        4,
-    )
+    test::helper::human_mapping::assert_matches_human_mapping("settings-example-c")
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("settings-example-c", 1.54)
+    assert_matches_human_painting_within_limit("settings-example-c", 0.07)
 }
 
 #[test]
