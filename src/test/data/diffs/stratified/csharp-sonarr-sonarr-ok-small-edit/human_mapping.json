@@ -756,6 +756,12 @@
               "start_row": 22,
               "start_column": 81,
               "end_row": 22,
+              "end_column": 99
+            },
+            {
+              "start_row": 22,
+              "start_column": 100,
+              "end_row": 22,
               "end_column": 114
             }
           ],
@@ -763,6 +769,12 @@
             {
               "start_row": 21,
               "start_column": 81,
+              "end_row": 21,
+              "end_column": 107
+            },
+            {
+              "start_row": 21,
+              "start_column": 108,
               "end_row": 21,
               "end_column": 119
             }

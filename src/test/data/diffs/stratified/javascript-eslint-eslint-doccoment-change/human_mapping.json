@@ -125,7 +125,7 @@
               "start_row": 18,
               "start_column": 22,
               "end_row": 18,
-              "end_column": 29
+              "end_column": 28
             }
           ]
         },
@@ -137,6 +137,17 @@
               "start_column": 34,
               "end_row": 18,
               "end_column": 45
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 18,
+              "start_column": 21,
+              "end_row": 18,
+              "end_column": 22
             }
           ]
         }

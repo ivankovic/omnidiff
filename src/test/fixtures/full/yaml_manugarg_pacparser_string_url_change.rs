@@ -33,5 +33,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("yaml-manugarg-pacparser-string-url-change", 0.41)
+    assert_matches_human_painting_within_limit("yaml-manugarg-pacparser-string-url-change", 0.21)
 }

@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -37,9 +37,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 3 (painting half), 1 time(s): a painted delimiter's partner is not
-    // painted (one-sided bracket; awaiting a repaint).
-    // Invariant 37, 2 time(s): visible kept text left unpainted between two edits on a row,
-    // which the settings examples paint moved (painted before that standard).
-    assert_ground_truth_invariants_with_known_violations("go-gohugoio-hugo-big-change", 3)
+    assert_ground_truth_invariants("go-gohugoio-hugo-big-change")
 }

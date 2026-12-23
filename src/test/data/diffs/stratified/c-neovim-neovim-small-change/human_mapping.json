@@ -395,7 +395,7 @@
           "after": [
             {
               "start_row": 6,
-              "start_column": 9,
+              "start_column": 10,
               "end_row": 6,
               "end_column": 39
             }
@@ -414,9 +414,31 @@
           "after": [
             {
               "start_row": 7,
-              "start_column": 9,
+              "start_column": 10,
               "end_row": 7,
               "end_column": 39
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 9,
+              "end_row": 6,
+              "end_column": 10
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 9,
+              "end_row": 7,
+              "end_column": 10
             }
           ]
         }

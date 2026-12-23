@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -40,8 +40,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 16, twice: `Abi` -> `CfgAbi` in the `use` list (before row 1, after row 2) is
-    // painted as one Update under Minimal, not as the inserted `Cfg`. `Abi` also moved within the
-    // list, and leaving it unpainted would claim it stayed in place.
-    assert_ground_truth_invariants_with_known_violations("rust-rust-lang-rust-change-use", 2)
+    assert_ground_truth_invariants("rust-rust-lang-rust-change-use")
 }

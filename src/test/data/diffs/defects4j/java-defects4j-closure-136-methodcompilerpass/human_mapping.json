@@ -1425,40 +1425,13 @@
           ]
         },
         {
-          "operation": "Match",
+          "operation": "Delete",
           "before": [
-            {
-              "start_row": 126,
-              "start_column": 4,
-              "end_row": 126,
-              "end_column": 5
-            }
-          ],
-          "after": [
             {
               "start_row": 106,
-              "start_column": 4,
+              "start_column": 44,
               "end_row": 106,
-              "end_column": 5
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 124,
-              "start_column": 25,
-              "end_row": 124,
-              "end_column": 26
-            }
-          ],
-          "after": [
-            {
-              "start_row": 104,
-              "start_column": 11,
-              "end_row": 104,
-              "end_column": 12
+              "end_column": 45
             }
           ]
         }
@@ -1561,25 +1534,6 @@
           ]
         },
         {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 106,
-              "start_column": 0,
-              "end_row": 106,
-              "end_column": 10
-            }
-          ],
-          "after": [
-            {
-              "start_row": 104,
-              "start_column": 0,
-              "end_row": 104,
-              "end_column": 10
-            }
-          ]
-        },
-        {
           "operation": "Delete",
           "before": [
             {
@@ -1658,6 +1612,25 @@
               "start_column": 0,
               "end_row": 106,
               "end_column": 5
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 106,
+              "start_column": 6,
+              "end_row": 106,
+              "end_column": 10
+            }
+          ],
+          "after": [
+            {
+              "start_row": 104,
+              "start_column": 6,
+              "end_row": 104,
+              "end_column": 10
             }
           ]
         }

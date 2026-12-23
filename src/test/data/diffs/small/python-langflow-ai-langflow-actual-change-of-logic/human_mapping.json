@@ -2536,7 +2536,7 @@
           "before": [
             {
               "start_row": 11,
-              "start_column": 18,
+              "start_column": 19,
               "end_row": 11,
               "end_column": 29
             }
@@ -2812,6 +2812,17 @@
               "start_column": 21,
               "end_row": 241,
               "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 256,
+              "start_column": 44,
+              "end_row": 256,
+              "end_column": 45
             }
           ]
         }

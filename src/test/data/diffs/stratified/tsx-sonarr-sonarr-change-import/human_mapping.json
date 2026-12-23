@@ -571,9 +571,20 @@
           "after": [
             {
               "start_row": 4,
-              "start_column": 8,
+              "start_column": 9,
               "end_row": 4,
               "end_column": 19
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 4,
+              "start_column": 8,
+              "end_row": 4,
+              "end_column": 9
             }
           ]
         }

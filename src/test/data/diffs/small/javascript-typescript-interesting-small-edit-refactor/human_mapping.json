@@ -637,7 +637,7 @@
           ]
         },
         {
-          "operation": "Match",
+          "operation": "Delete",
           "before": [
             {
               "start_row": 6,
@@ -645,7 +645,10 @@
               "end_row": 6,
               "end_column": 36
             }
-          ],
+          ]
+        },
+        {
+          "operation": "Insert",
           "after": [
             {
               "start_row": 6,

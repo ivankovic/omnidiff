@@ -6824,7 +6824,7 @@
           "before": [
             {
               "start_row": 4,
-              "start_column": 10,
+              "start_column": 11,
               "end_row": 4,
               "end_column": 16
             }
@@ -6832,9 +6832,31 @@
           "after": [
             {
               "start_row": 4,
-              "start_column": 12,
+              "start_column": 13,
               "end_row": 4,
               "end_column": 18
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 39,
+              "start_column": 35,
+              "end_row": 39,
+              "end_column": 36
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 40,
+              "start_column": 40,
+              "end_row": 40,
+              "end_column": 41
             }
           ]
         }

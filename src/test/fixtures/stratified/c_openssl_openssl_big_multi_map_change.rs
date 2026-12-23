@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -37,12 +37,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Pending Marko's review: two of invariant 9 (one byte on before row 444 painted Move that the
-    // tree mapping deletes).
-    // Invariant 25: the deleted `declaration` on before row 445 starts delete but its `;` is
-    // unpainted ('Minimal').
-    assert_ground_truth_invariants_with_known_violations(
-        "c-openssl-openssl-big-multi-map-change",
-        3,
-    )
+    assert_ground_truth_invariants("c-openssl-openssl-big-multi-map-change")
 }

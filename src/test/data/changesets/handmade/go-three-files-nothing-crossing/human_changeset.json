@@ -988,6 +988,31 @@
               }
             }
           ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "file": "queue/pop.go",
+              "range": {
+                "start_row": 2,
+                "start_column": 22,
+                "end_row": 2,
+                "end_column": 28
+              }
+            }
+          ],
+          "after": [
+            {
+              "file": "queue/pop.go",
+              "range": {
+                "start_row": 2,
+                "start_column": 23,
+                "end_row": 2,
+                "end_column": 29
+              }
+            }
+          ]
         }
       ]
     }

@@ -1732,7 +1732,7 @@
               "start_row": 82,
               "start_column": 43,
               "end_row": 82,
-              "end_column": 48
+              "end_column": 46
             }
           ],
           "after": [
@@ -1740,7 +1740,7 @@
               "start_row": 82,
               "start_column": 43,
               "end_row": 82,
-              "end_column": 59
+              "end_column": 57
             }
           ]
         },
@@ -1751,7 +1751,7 @@
               "start_row": 140,
               "start_column": 51,
               "end_row": 140,
-              "end_column": 59
+              "end_column": 57
             }
           ],
           "after": [
@@ -1759,7 +1759,7 @@
               "start_row": 140,
               "start_column": 51,
               "end_row": 140,
-              "end_column": 68
+              "end_column": 66
             }
           ]
         }
@@ -1773,7 +1773,7 @@
           "before": [
             {
               "start_row": 140,
-              "start_column": 46,
+              "start_column": 47,
               "end_row": 140,
               "end_column": 59
             }
@@ -1781,7 +1781,7 @@
           "after": [
             {
               "start_row": 140,
-              "start_column": 46,
+              "start_column": 47,
               "end_row": 140,
               "end_column": 68
             }
@@ -1792,7 +1792,7 @@
           "before": [
             {
               "start_row": 82,
-              "start_column": 38,
+              "start_column": 39,
               "end_row": 82,
               "end_column": 48
             }
@@ -1800,7 +1800,7 @@
           "after": [
             {
               "start_row": 82,
-              "start_column": 38,
+              "start_column": 39,
               "end_row": 82,
               "end_column": 59
             }

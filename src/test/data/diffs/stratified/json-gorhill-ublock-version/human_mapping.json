@@ -1005,6 +1005,25 @@
               "end_column": 98
             }
           ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 7,
+              "start_column": 81,
+              "end_row": 7,
+              "end_column": 95
+            }
+          ],
+          "after": [
+            {
+              "start_row": 7,
+              "start_column": 81,
+              "end_row": 7,
+              "end_column": 95
+            }
+          ]
         }
       ]
     }

@@ -11900,25 +11900,6 @@
           "before": [
             {
               "start_row": 80,
-              "start_column": 0,
-              "end_row": 80,
-              "end_column": 20
-            }
-          ],
-          "after": [
-            {
-              "start_row": 86,
-              "start_column": 0,
-              "end_row": 86,
-              "end_column": 20
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 80,
               "start_column": 20,
               "end_row": 80,
               "end_column": 63
@@ -11941,6 +11922,17 @@
               "start_column": 24,
               "end_row": 86,
               "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 86,
+              "start_column": 0,
+              "end_row": 86,
+              "end_column": 20
             }
           ]
         }

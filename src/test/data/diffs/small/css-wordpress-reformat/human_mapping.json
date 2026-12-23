@@ -1155,7 +1155,7 @@
               "start_row": 0,
               "start_column": 95,
               "end_row": 0,
-              "end_column": 106
+              "end_column": 105
             }
           ],
           "after": [
@@ -1163,7 +1163,7 @@
               "start_row": 2,
               "start_column": 2,
               "end_row": 2,
-              "end_column": 13
+              "end_column": 12
             }
           ]
         },

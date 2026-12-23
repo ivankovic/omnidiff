@@ -40,9 +40,8 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // All four paintings paint 3 bytes Move on before row 93 and after row 91 that the tree mapping
-    // reads Delete/Insert. The two ground truths must be reconciled by hand.
-    // Invariant 37, 2 time(s): visible kept text left unpainted between two edits on a row,
-    // which the settings examples paint moved (painted before that standard).
-    assert_ground_truth_invariants_with_known_violations("java-defects4j-cli-1-commandline", 10)
+    // Invariant 9, 8 times: all four paintings paint 3 bytes Move on before row 93 and after row 91
+    // that the tree mapping reads Delete/Insert (the `opt` inside a deleted/inserted subtree). The
+    // two ground truths must be reconciled by hand.
+    assert_ground_truth_invariants_with_known_violations("java-defects4j-cli-1-commandline", 8)
 }

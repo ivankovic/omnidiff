@@ -2981,17 +2981,17 @@
           "before": [
             {
               "start_row": 40,
-              "start_column": 40,
+              "start_column": 44,
               "end_row": 40,
-              "end_column": 76
+              "end_column": 75
             }
           ],
           "after": [
             {
               "start_row": 40,
-              "start_column": 40,
+              "start_column": 44,
               "end_row": 40,
-              "end_column": 76
+              "end_column": 75
             }
           ]
         },
@@ -3000,7 +3000,7 @@
           "before": [
             {
               "start_row": 40,
-              "start_column": 137,
+              "start_column": 141,
               "end_row": 40,
               "end_column": 173
             }
@@ -3008,7 +3008,7 @@
           "after": [
             {
               "start_row": 40,
-              "start_column": 137,
+              "start_column": 141,
               "end_row": 40,
               "end_column": 173
             }
@@ -3019,7 +3019,7 @@
           "before": [
             {
               "start_row": 40,
-              "start_column": 237,
+              "start_column": 241,
               "end_row": 40,
               "end_column": 273
             }
@@ -3027,7 +3027,7 @@
           "after": [
             {
               "start_row": 40,
-              "start_column": 237,
+              "start_column": 241,
               "end_row": 40,
               "end_column": 273
             }

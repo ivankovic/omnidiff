@@ -513,6 +513,28 @@
               "end_column": 92
             }
           ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 8,
+              "start_column": 57,
+              "end_row": 8,
+              "end_column": 58
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 12,
+              "start_column": 91,
+              "end_row": 12,
+              "end_column": 92
+            }
+          ]
         }
       ]
     },

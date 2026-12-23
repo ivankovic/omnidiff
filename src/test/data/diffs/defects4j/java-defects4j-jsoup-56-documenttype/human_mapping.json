@@ -6129,17 +6129,6 @@
               "end_column": 33
             }
           ]
-        },
-        {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 58,
-              "start_column": 26,
-              "end_row": 58,
-              "end_column": 27
-            }
-          ]
         }
       ]
     },

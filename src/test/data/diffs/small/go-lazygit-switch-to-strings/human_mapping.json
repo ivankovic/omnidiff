@@ -3342,25 +3342,6 @@
           ]
         },
         {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 17,
-              "start_column": 16,
-              "end_row": 17,
-              "end_column": 17
-            }
-          ],
-          "after": [
-            {
-              "start_row": 23,
-              "start_column": 16,
-              "end_row": 23,
-              "end_column": 17
-            }
-          ]
-        },
-        {
           "operation": "Insert",
           "after": [
             {
@@ -3397,25 +3378,6 @@
           "operation": "Match",
           "before": [
             {
-              "start_row": 19,
-              "start_column": 0,
-              "end_row": 19,
-              "end_column": 3
-            }
-          ],
-          "after": [
-            {
-              "start_row": 21,
-              "start_column": 0,
-              "end_row": 21,
-              "end_column": 3
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
               "start_row": 17,
               "start_column": 0,
               "end_row": 17,
@@ -3439,6 +3401,39 @@
               "start_column": 0,
               "end_row": 3,
               "end_column": 1
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 17,
+              "start_column": 16,
+              "end_row": 17,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 21,
+              "start_column": 0,
+              "end_row": 21,
+              "end_column": 3
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 23,
+              "start_column": 16,
+              "end_row": 23,
+              "end_column": 17
             }
           ]
         }

@@ -6756,6 +6756,25 @@
               "end_column": 31
             }
           ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 18,
+              "start_column": 31,
+              "end_row": 18,
+              "end_column": 36
+            }
+          ],
+          "after": [
+            {
+              "start_row": 22,
+              "start_column": 31,
+              "end_row": 22,
+              "end_column": 36
+            }
+          ]
         }
       ]
     }

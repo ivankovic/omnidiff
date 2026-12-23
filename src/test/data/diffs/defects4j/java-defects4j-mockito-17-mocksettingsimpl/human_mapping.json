@@ -3470,6 +3470,39 @@
               "end_column": 63
             }
           ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 73,
+              "start_column": 33,
+              "end_row": 73,
+              "end_column": 34
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 73,
+              "start_column": 38,
+              "end_row": 73,
+              "end_column": 39
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 73,
+              "start_column": 41,
+              "end_row": 73,
+              "end_column": 42
+            }
+          ]
         }
       ]
     },

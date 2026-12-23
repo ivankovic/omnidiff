@@ -31,12 +31,12 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 25, twice: the inserted `expression_statement` on after row 211 starts move but
-    // its `;` is insert (both presets). Invariant 3 (painting half), twice more: a painted `{`'s
-    // matching `}` is not painted (one-sided bracket; awaiting a repaint).
+    // Invariant 25, twice (both presets): the deleted `auto active_view_box = ...;` declaration
+    // on before row 207 starts delete, but its `;` moves on with the init value into the new
+    // `active_view_box = ...;` assignment on after row 209.
     assert_ground_truth_invariants_with_known_violations(
         "cpp-ladybird-refactor-variables-if-changes",
-        4,
+        2,
     )
 }
 

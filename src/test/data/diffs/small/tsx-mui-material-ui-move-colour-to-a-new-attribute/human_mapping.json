@@ -2805,7 +2805,7 @@
           "after": [
             {
               "start_row": 146,
-              "start_column": 29,
+              "start_column": 28,
               "end_row": 146,
               "end_column": 38
             }
@@ -2819,17 +2819,6 @@
               "start_column": 38,
               "end_row": 146,
               "end_column": 39
-            }
-          ]
-        },
-        {
-          "operation": "Insert",
-          "after": [
-            {
-              "start_row": 146,
-              "start_column": 28,
-              "end_row": 146,
-              "end_column": 29
             }
           ]
         },

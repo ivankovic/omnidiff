@@ -4899,7 +4899,7 @@
           "before": [
             {
               "start_row": 3379,
-              "start_column": 28,
+              "start_column": 29,
               "end_row": 3379,
               "end_column": 32
             }
@@ -4923,6 +4923,17 @@
               "end_column": 43
             }
           ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 3379,
+              "start_column": 33,
+              "end_row": 3379,
+              "end_column": 34
+            }
+          ]
         }
       ]
     },
@@ -4934,7 +4945,7 @@
           "before": [
             {
               "start_row": 3381,
-              "start_column": 13,
+              "start_column": 14,
               "end_row": 3381,
               "end_column": 17
             }
@@ -4942,7 +4953,7 @@
           "after": [
             {
               "start_row": 3381,
-              "start_column": 13,
+              "start_column": 14,
               "end_row": 3381,
               "end_column": 15
             }
@@ -5024,7 +5035,7 @@
           "before": [
             {
               "start_row": 3380,
-              "start_column": 13,
+              "start_column": 14,
               "end_row": 3380,
               "end_column": 18
             }
@@ -5032,7 +5043,7 @@
           "after": [
             {
               "start_row": 3380,
-              "start_column": 13,
+              "start_column": 14,
               "end_row": 3380,
               "end_column": 15
             }

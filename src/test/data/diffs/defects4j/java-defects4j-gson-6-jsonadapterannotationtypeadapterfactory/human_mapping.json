@@ -901,6 +901,50 @@
               "end_column": 30
             }
           ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 66,
+              "start_column": 6,
+              "end_row": 66,
+              "end_column": 7
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 66,
+              "start_column": 19,
+              "end_row": 66,
+              "end_column": 20
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 66,
+              "start_column": 22,
+              "end_row": 66,
+              "end_column": 23
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 66,
+              "start_column": 28,
+              "end_row": 66,
+              "end_column": 29
+            }
+          ]
         }
       ]
     },

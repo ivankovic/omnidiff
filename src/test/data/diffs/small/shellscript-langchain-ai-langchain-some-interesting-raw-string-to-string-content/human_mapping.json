@@ -876,25 +876,6 @@
           ]
         },
         {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 8,
-              "start_column": 39,
-              "end_row": 8,
-              "end_column": 41
-            }
-          ],
-          "after": [
-            {
-              "start_row": 9,
-              "start_column": 39,
-              "end_row": 9,
-              "end_column": 41
-            }
-          ]
-        },
-        {
           "operation": "Insert",
           "after": [
             {

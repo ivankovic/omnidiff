@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -41,9 +41,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 16, twice: the `svg_roots_to_relayout` <-> `m_svg_roots_needing_relayout` rename (before row 1470, after row 1637) is not painted as just its differing words under Minimal.
-    assert_ground_truth_invariants_with_known_violations(
-        "cpp-ladybirdbrowser-ladybird-very-interesting-big-change",
-        2,
-    )
+    assert_ground_truth_invariants("cpp-ladybirdbrowser-ladybird-very-interesting-big-change")
 }

@@ -2855,6 +2855,17 @@
               "end_column": 51
             }
           ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 251,
+              "start_column": 48,
+              "end_row": 251,
+              "end_column": 49
+            }
+          ]
         }
       ]
     },

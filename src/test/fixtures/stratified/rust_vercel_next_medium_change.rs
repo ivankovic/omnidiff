@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("rust-vercel-next-medium-change", 1.9)
+    assert_matches_human_painting_within_limit("rust-vercel-next-medium-change", 0.53)
 }
 
 #[test]

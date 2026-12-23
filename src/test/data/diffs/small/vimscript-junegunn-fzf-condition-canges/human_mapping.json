@@ -48457,6 +48457,17 @@
               "end_column": 110
             }
           ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 360,
+              "start_column": 149,
+              "end_row": 360,
+              "end_column": 150
+            }
+          ]
         }
       ]
     },
@@ -48493,6 +48504,17 @@
               "start_column": 87,
               "end_row": 360,
               "end_column": 88
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 360,
+              "start_column": 149,
+              "end_row": 360,
+              "end_column": 150
             }
           ]
         }

@@ -2924,7 +2924,7 @@
           "before": [
             {
               "start_row": 705,
-              "start_column": 34,
+              "start_column": 33,
               "end_row": 705,
               "end_column": 38
             }
@@ -2932,7 +2932,7 @@
           "after": [
             {
               "start_row": 706,
-              "start_column": 36,
+              "start_column": 35,
               "end_row": 706,
               "end_column": 42
             }
@@ -2945,7 +2945,7 @@
               "start_row": 705,
               "start_column": 32,
               "end_row": 705,
-              "end_column": 34
+              "end_column": 33
             }
           ],
           "after": [
@@ -2953,7 +2953,7 @@
               "start_row": 706,
               "start_column": 34,
               "end_row": 706,
-              "end_column": 36
+              "end_column": 35
             }
           ]
         }

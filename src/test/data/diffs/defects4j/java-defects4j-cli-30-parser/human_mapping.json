@@ -2070,7 +2070,7 @@
           ]
         },
         {
-          "operation": "Match",
+          "operation": "Delete",
           "before": [
             {
               "start_row": 264,
@@ -2078,13 +2078,27 @@
               "end_row": 264,
               "end_column": 29
             }
-          ],
+          ]
+        },
+        {
+          "operation": "Insert",
           "after": [
             {
               "start_row": 262,
               "start_column": 24,
               "end_row": 262,
               "end_column": 25
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 272,
+              "start_column": 38,
+              "end_row": 272,
+              "end_column": 39
             }
           ]
         }

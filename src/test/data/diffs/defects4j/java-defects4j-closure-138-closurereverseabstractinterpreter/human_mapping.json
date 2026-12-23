@@ -1055,8 +1055,6 @@
         "block:1",
         "if_statement:1",
         "block:1",
-        "if_statement:1",
-        "block:1",
         "}:1"
       ],
       "after_path": [
@@ -1080,8 +1078,6 @@
         "block:1",
         "if_statement:1",
         "block:1",
-        "if_statement:1",
-        "block:1",
         "}:1"
       ],
       "after_path": [
@@ -1100,6 +1096,10 @@
         "class_declaration:1",
         "class_body:1",
         "method_declaration:1",
+        "block:1",
+        "if_statement:1",
+        "block:1",
+        "if_statement:1",
         "block:1",
         "if_statement:1",
         "block:1",

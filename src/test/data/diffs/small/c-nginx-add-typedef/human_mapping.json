@@ -71466,17 +71466,6 @@
           "operation": "Insert",
           "after": [
             {
-              "start_row": 483,
-              "start_column": 17,
-              "end_row": 483,
-              "end_column": 18
-            }
-          ]
-        },
-        {
-          "operation": "Insert",
-          "after": [
-            {
               "start_row": 489,
               "start_column": 4,
               "end_row": 489,
@@ -71546,7 +71535,7 @@
               "start_row": 545,
               "start_column": 8,
               "end_row": 545,
-              "end_column": 21
+              "end_column": 19
             }
           ]
         },

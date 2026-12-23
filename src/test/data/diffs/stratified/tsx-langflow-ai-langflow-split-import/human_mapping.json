@@ -29,17 +29,6 @@
       "name": "Minimal",
       "entries": [
         {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 0,
-              "start_column": 12,
-              "end_row": 0,
-              "end_column": 13
-            }
-          ]
-        },
-        {
           "operation": "Match",
           "before": [
             {

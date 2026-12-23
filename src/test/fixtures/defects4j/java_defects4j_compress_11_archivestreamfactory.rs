@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -40,10 +40,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 3, twice: the `{` on after row 209 is matched and its `}` on row 251 inserted, and
-    // the `{` on row 240 inserted and its `}` on row 250 matched - closers paired the wrong way.
-    assert_ground_truth_invariants_with_known_violations(
-        "java-defects4j-compress-11-archivestreamfactory",
-        2,
-    )
+    assert_ground_truth_invariants("java-defects4j-compress-11-archivestreamfactory")
 }

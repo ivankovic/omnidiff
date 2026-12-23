@@ -1033,7 +1033,7 @@
           "before": [
             {
               "start_row": 41,
-              "start_column": 30,
+              "start_column": 31,
               "end_row": 41,
               "end_column": 43
             }
@@ -1041,9 +1041,28 @@
           "after": [
             {
               "start_row": 41,
-              "start_column": 30,
+              "start_column": 31,
               "end_row": 41,
               "end_column": 38
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 41,
+              "start_column": 43,
+              "end_row": 41,
+              "end_column": 61
+            }
+          ],
+          "after": [
+            {
+              "start_row": 41,
+              "start_column": 38,
+              "end_row": 41,
+              "end_column": 56
             }
           ]
         }

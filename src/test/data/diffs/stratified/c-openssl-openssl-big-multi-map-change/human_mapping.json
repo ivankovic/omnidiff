@@ -1042,7 +1042,7 @@
       "before_path": [
         "function_definition:9",
         "compound_statement:1",
-        "declaration:5",
+        "declaration:6",
         ";:1"
       ],
       "after_path": [
@@ -1120,7 +1120,7 @@
       "before_path": [
         "function_definition:9",
         "compound_statement:1",
-        "declaration:6",
+        "declaration:5",
         ";:1"
       ]
     },
@@ -11902,25 +11902,6 @@
           ]
         },
         {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 99,
-              "start_column": 0,
-              "end_row": 99,
-              "end_column": 4
-            }
-          ],
-          "after": [
-            {
-              "start_row": 98,
-              "start_column": 0,
-              "end_row": 98,
-              "end_column": 4
-            }
-          ]
-        },
-        {
           "operation": "Delete",
           "before": [
             {
@@ -12625,6 +12606,17 @@
               "start_column": 29,
               "end_row": 1068,
               "end_column": 30
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 99,
+              "start_column": 0,
+              "end_row": 99,
+              "end_column": 4
             }
           ]
         }

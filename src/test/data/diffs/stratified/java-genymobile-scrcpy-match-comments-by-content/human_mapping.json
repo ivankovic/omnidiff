@@ -860,6 +860,28 @@
               "end_column": 67
             }
           ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 76,
+              "start_column": 16,
+              "end_row": 76,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 78,
+              "start_column": 16,
+              "end_row": 78,
+              "end_column": 17
+            }
+          ]
         }
       ]
     },
@@ -914,6 +936,28 @@
               "start_column": 0,
               "end_row": 82,
               "end_column": 67
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 76,
+              "start_column": 14,
+              "end_row": 76,
+              "end_column": 17
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 78,
+              "start_column": 14,
+              "end_row": 78,
+              "end_column": 17
             }
           ]
         }

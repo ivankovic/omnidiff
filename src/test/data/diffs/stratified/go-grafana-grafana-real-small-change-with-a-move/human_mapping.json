@@ -909,7 +909,7 @@
           "after": [
             {
               "start_row": 25,
-              "start_column": 24,
+              "start_column": 25,
               "end_row": 25,
               "end_column": 28
             }
@@ -950,6 +950,17 @@
               "start_column": 0,
               "end_row": 25,
               "end_column": 2
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 25,
+              "start_column": 24,
+              "end_row": 25,
+              "end_column": 25
             }
           ]
         }

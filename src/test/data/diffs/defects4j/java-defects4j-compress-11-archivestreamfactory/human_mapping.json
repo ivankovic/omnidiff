@@ -1247,8 +1247,6 @@
         "block:1",
         "try_statement:1",
         "block:1",
-        "if_statement:4",
-        "block:1",
         "}:1"
       ]
     },
@@ -1260,6 +1258,8 @@
         "method_declaration:3",
         "block:1",
         "try_statement:1",
+        "block:1",
+        "if_statement:4",
         "block:1",
         "}:1"
       ]

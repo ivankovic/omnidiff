@@ -1382,9 +1382,6 @@
         "block:1",
         "if_statement:1",
         "parenthesized_expression:1",
-        "binary_expression:1",
-        "binary_expression:1",
-        "binary_expression:1",
         "binary_expression:1"
       ]
     },

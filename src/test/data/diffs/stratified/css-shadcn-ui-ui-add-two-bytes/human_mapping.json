@@ -482,7 +482,7 @@
   ],
   "text_mappings": [
     {
-      "name": "Left",
+      "name": "Only one solution",
       "entries": [
         {
           "operation": "Insert",

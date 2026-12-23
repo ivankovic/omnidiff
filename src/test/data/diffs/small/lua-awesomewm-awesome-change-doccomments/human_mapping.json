@@ -2650,6 +2650,12 @@
               "start_row": 331,
               "start_column": 4,
               "end_row": 331,
+              "end_column": 17
+            },
+            {
+              "start_row": 331,
+              "start_column": 18,
+              "end_row": 331,
               "end_column": 39
             }
           ],

@@ -23959,25 +23959,6 @@
               "end_column": 25
             }
           ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 153,
-              "start_column": 24,
-              "end_row": 153,
-              "end_column": 25
-            }
-          ],
-          "after": [
-            {
-              "start_row": 167,
-              "start_column": 25,
-              "end_row": 167,
-              "end_column": 26
-            }
-          ]
         }
       ]
     },

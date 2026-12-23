@@ -3070,8 +3070,6 @@
         "block:2",
         "if_statement:1",
         "block:1",
-        "if_statement:1",
-        "block:1",
         "}:1"
       ]
     },
@@ -3084,6 +3082,8 @@
         "block:1",
         "if_statement:1",
         "block:2",
+        "if_statement:1",
+        "block:1",
         "if_statement:1",
         "block:1",
         "}:1"

@@ -9122,7 +9122,7 @@
           "after": [
             {
               "start_row": 0,
-              "start_column": 85,
+              "start_column": 86,
               "end_row": 0,
               "end_column": 98
             }
@@ -9136,6 +9136,17 @@
               "start_column": 98,
               "end_row": 0,
               "end_column": 114
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 0,
+              "start_column": 114,
+              "end_row": 0,
+              "end_column": 115
             }
           ]
         }

@@ -88,17 +88,6 @@
               "end_column": 34
             }
           ]
-        },
-        {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 0,
-              "start_column": 12,
-              "end_row": 0,
-              "end_column": 13
-            }
-          ]
         }
       ]
     },

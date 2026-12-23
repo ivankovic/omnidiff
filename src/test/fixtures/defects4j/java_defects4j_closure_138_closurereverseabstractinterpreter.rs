@@ -18,7 +18,7 @@ use anyhow::Result;
 
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
 
 #[test]
 fn mapping() -> Result<()> {
@@ -41,12 +41,5 @@ fn painting() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    // Invariant 3, twice: a crossed brace pairing. The `if` on before row 203 closes on row 222,
-    // the nested one on row 208 closes on row 220. The mapping keeps row 203's `{` and row 220's
-    // `}` and deletes the others: outer opener with inner closer. The repair is to pick either
-    // reading and keep both halves of it.
-    assert_ground_truth_invariants_with_known_violations(
-        "java-defects4j-closure-138-closurereverseabstractinterpreter",
-        2,
-    )
+    assert_ground_truth_invariants("java-defects4j-closure-138-closurereverseabstractinterpreter")
 }

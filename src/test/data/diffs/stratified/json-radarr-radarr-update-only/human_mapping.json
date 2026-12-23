@@ -23726,7 +23726,7 @@
           "after": [
             {
               "start_row": 1051,
-              "start_column": 18,
+              "start_column": 19,
               "end_row": 1051,
               "end_column": 23
             }
@@ -23748,6 +23748,17 @@
               "start_column": 42,
               "end_row": 1051,
               "end_column": 51
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 1051,
+              "start_column": 23,
+              "end_row": 1051,
+              "end_column": 24
             }
           ]
         }

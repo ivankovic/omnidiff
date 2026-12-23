@@ -3037,45 +3037,7 @@
               "start_row": 308,
               "start_column": 11,
               "end_row": 308,
-              "end_column": 67
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 303,
-              "start_column": 52,
-              "end_row": 303,
-              "end_column": 53
-            }
-          ],
-          "after": [
-            {
-              "start_row": 308,
-              "start_column": 68,
-              "end_row": 308,
-              "end_column": 69
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 325,
-              "start_column": 6,
-              "end_row": 325,
-              "end_column": 7
-            }
-          ],
-          "after": [
-            {
-              "start_row": 327,
-              "start_column": 6,
-              "end_row": 327,
-              "end_column": 7
+              "end_column": 66
             }
           ]
         }
@@ -3108,7 +3070,7 @@
               "start_row": 308,
               "start_column": 11,
               "end_row": 308,
-              "end_column": 67
+              "end_column": 66
             }
           ]
         },
@@ -3226,6 +3188,44 @@
               "start_column": 0,
               "end_row": 306,
               "end_column": 47
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 303,
+              "start_column": 50,
+              "end_row": 303,
+              "end_column": 51
+            }
+          ],
+          "after": [
+            {
+              "start_row": 308,
+              "start_column": 66,
+              "end_row": 308,
+              "end_column": 67
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 300,
+              "start_column": 9,
+              "end_row": 300,
+              "end_column": 10
+            }
+          ],
+          "after": [
+            {
+              "start_row": 300,
+              "start_column": 9,
+              "end_row": 300,
+              "end_column": 10
             }
           ]
         }

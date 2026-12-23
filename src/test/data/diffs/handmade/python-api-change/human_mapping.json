@@ -3282,7 +3282,7 @@
           "after": [
             {
               "start_row": 4,
-              "start_column": 31,
+              "start_column": 32,
               "end_row": 4,
               "end_column": 60
             }
@@ -3438,7 +3438,7 @@
           "after": [
             {
               "start_row": 16,
-              "start_column": 30,
+              "start_column": 31,
               "end_row": 16,
               "end_column": 46
             }

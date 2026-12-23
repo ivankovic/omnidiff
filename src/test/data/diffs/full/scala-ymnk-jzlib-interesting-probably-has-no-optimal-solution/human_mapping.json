@@ -2116,26 +2116,7 @@
           "before": [
             {
               "start_row": 24,
-              "start_column": 34,
-              "end_row": 24,
-              "end_column": 36
-            }
-          ],
-          "after": [
-            {
-              "start_row": 24,
-              "start_column": 34,
-              "end_row": 24,
-              "end_column": 35
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 24,
-              "start_column": 36,
+              "start_column": 35,
               "end_row": 24,
               "end_column": 58
             }

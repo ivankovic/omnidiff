@@ -693,6 +693,28 @@
               "end_column": 26
             }
           ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 93,
+              "start_column": 17,
+              "end_row": 93,
+              "end_column": 18
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 95,
+              "start_column": 14,
+              "end_row": 95,
+              "end_column": 15
+            }
+          ]
         }
       ]
     },

@@ -430,18 +430,6 @@
       ]
     },
     {
-      "operation": "insert",
-      "after_path": [
-        "document:1",
-        "block_node:1",
-        "block_mapping:1",
-        "block_mapping_pair:6",
-        "flow_node:2",
-        "flow_sequence:1",
-        ",:4"
-      ]
-    },
-    {
       "operation": "identical_with_children",
       "before_path": [
         "document:1",
@@ -463,7 +451,7 @@
       ]
     },
     {
-      "operation": "delete",
+      "operation": "identical",
       "before_path": [
         "document:1",
         "block_node:1",
@@ -472,6 +460,15 @@
         "flow_node:2",
         "flow_sequence:1",
         ",:5"
+      ],
+      "after_path": [
+        "document:1",
+        "block_node:1",
+        "block_mapping:1",
+        "block_mapping_pair:6",
+        "flow_node:2",
+        "flow_sequence:1",
+        ",:4"
       ]
     }
   ],
@@ -613,7 +610,7 @@
           ]
         },
         {
-          "operation": "Delete",
+          "operation": "Match",
           "before": [
             {
               "start_row": 7,
@@ -621,10 +618,7 @@
               "end_row": 7,
               "end_column": 676
             }
-          ]
-        },
-        {
-          "operation": "Insert",
+          ],
           "after": [
             {
               "start_row": 7,

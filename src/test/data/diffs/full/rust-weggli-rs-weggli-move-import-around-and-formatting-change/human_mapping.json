@@ -567,17 +567,6 @@
           ]
         },
         {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 301,
-              "start_column": 34,
-              "end_row": 301,
-              "end_column": 35
-            }
-          ]
-        },
-        {
           "operation": "Insert",
           "after": [
             {

@@ -3932,6 +3932,99 @@
       "name": "Minimal",
       "entries": [
         {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 3494,
+              "end_row": 1,
+              "end_column": 3496
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 3499,
+              "end_row": 1,
+              "end_column": 3501
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 3614,
+              "end_row": 1,
+              "end_column": 3636
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 3637,
+              "end_row": 1,
+              "end_column": 3647
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 1,
+              "start_column": 3436,
+              "end_row": 1,
+              "end_column": 3468
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 3492,
+              "end_row": 1,
+              "end_column": 3494
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 3496,
+              "end_row": 1,
+              "end_column": 3499
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 3636,
+              "end_row": 1,
+              "end_column": 3637
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
           "operation": "Match",
           "before": [
             {
@@ -4043,6 +4136,55 @@
               "start_column": 3496,
               "end_row": 1,
               "end_column": 3499
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 3636,
+              "end_row": 1,
+              "end_column": 3637
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 3647,
+              "end_row": 1,
+              "end_column": 3720
+            }
+          ],
+          "after": [
+            {
+              "start_row": 1,
+              "start_column": 3636,
+              "end_row": 1,
+              "end_column": 3709
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 1,
+              "start_column": 3435,
+              "end_row": 1,
+              "end_column": 3436
+            }
+          ],
+          "after": [
+            {
+              "start_row": 1,
+              "start_column": 3435,
+              "end_row": 1,
+              "end_column": 3436
             }
           ]
         }

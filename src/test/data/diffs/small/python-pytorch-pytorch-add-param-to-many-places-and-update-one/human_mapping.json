@@ -6284,7 +6284,13 @@
               "start_row": 298,
               "start_column": 8,
               "end_row": 298,
-              "end_column": 28
+              "end_column": 12
+            },
+            {
+              "start_row": 298,
+              "start_column": 17,
+              "end_row": 298,
+              "end_column": 21
             }
           ],
           "after": [
@@ -6292,7 +6298,13 @@
               "start_row": 300,
               "start_column": 8,
               "end_row": 300,
-              "end_column": 36
+              "end_column": 19
+            },
+            {
+              "start_row": 300,
+              "start_column": 24,
+              "end_row": 300,
+              "end_column": 29
             }
           ]
         }
@@ -6374,7 +6386,7 @@
               "start_row": 298,
               "start_column": 8,
               "end_row": 298,
-              "end_column": 28
+              "end_column": 27
             }
           ],
           "after": [
@@ -6382,7 +6394,7 @@
               "start_row": 300,
               "start_column": 8,
               "end_row": 300,
-              "end_column": 36
+              "end_column": 35
             }
           ]
         }

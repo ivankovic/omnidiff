@@ -2639,7 +2639,7 @@
               "start_row": 81,
               "start_column": 82,
               "end_row": 81,
-              "end_column": 95
+              "end_column": 86
             }
           ],
           "after": [
@@ -2647,7 +2647,7 @@
               "start_row": 88,
               "start_column": 77,
               "end_row": 88,
-              "end_column": 87
+              "end_column": 78
             }
           ]
         }
