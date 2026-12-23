@@ -10,19 +10,12 @@
 %% and the prose discussing it used to be typed twice, so a data refresh could update one and miss
 %% the other. See that script's module doc comment for which blocks are read back from a
 %% measurement artifact and which are transcribed with their provenance recorded alongside them.
-%%
-%% The empirical-study numbers (Table 1, corpus size, bytes-AST correlation) were measured over
-%% the full \NumRepos{}-repository list on 2026-09-07; see research/data/corpus_stats/PROVENANCE.md
-%% for the run. They are no longer the 100-repository `small` sample, and this comment said
-%% otherwise until 2026-09-09.
 \input{figures/variables.tex}
 
-%% Result boxes. Each research question stated in the introduction is answered by a correspondingly
-%% numbered research answer, RA1.1--RA3.3, set in one of these at the point where its supporting
-%% measurement is reported. A box holds the answer statement only - two or three sentences, every
-%% measured number a macro from figures/variables.tex - with the argument behind it following as
-%% ordinary prose. Keeping the boxes short is a two-column-layout constraint, not a style
-%% preference: a boxed half-page of prose splits badly across a column break.
+%% Result boxes. Each requirement derived in Section 4 is stated in one of these at the point
+%% where its supporting measurement is reported. A box holds the requirement statement only -
+%% two or three sentences, every measured number a macro from figures/variables.tex - with the
+%% argument behind it following as ordinary prose.
 \usepackage[most]{tcolorbox}
 \usepackage{array}
 \usepackage{forest}
@@ -79,7 +72,6 @@
 \ccsdesc[500]{Software and its engineering~Software maintenance tools}
 \ccsdesc[300]{Software and its engineering~Empirical software validation}
 
-
 \keywords{content-aware diffing, edit scripts, diff visualisation, source code differencing, binary file differencing, ground-truth dataset, empirical software engineering}
 
 \title{\textsc{OmniDiff}: Content-Aware Diffing}
@@ -119,31 +111,37 @@
 \begin{document}
 
 \begin{abstract}
-Diffing, the process of comparing two versions of a file and showing what changed between them,
-underlies version control and code review. Files in software projects have many types: text,
-code, pictures, archives, documents, fonts, etc. For each type a diffing tool does one or two
-things. It computes a \emph{delta}, an edit script by which a machine converts one version
-into the other, which is judged by its correctness and its size. It also produces a
-\emph{visualisation} that a human reads in order to understand the change.
+Diffing, the process of comparing two sets of files and computing the set of changes that,
+applied to one set, produce the other, underlies version control and code review. A diffing tool
+produces two artifacts: an \emph{edit script}, a machine-readable set of changes that can be
+applied automatically, and a \emph{visualisation}, the pixels on a screen that a human reads to
+understand what changed. Neither is unique, and the distance between them shapes every diffing
+tool's design.
 
-As a tool contribution, we present \textsc{OmniDiff}, a content-aware diff tool. It is an open-source
-tool, and its repository has \ProjectStars{} GitHub stars.
+We present \textsc{OmniDiff}, a content-aware diff tool that recognises the content of a file
+from its bytes and diffs it by what it holds: text line by line, code by mapping its syntax tree,
+and pictures, archives, fonts, PDFs, catalogs and cursors by their own structure. It is open
+source, and its repository has \ProjectStars{} GitHub stars.
 
-As part of the project, we built a living ground-truth dataset, the test corpus of
-\textsc{OmniDiff}. It holds
-\NumFixtures{} real code changes in \NumFixtureLanguages{} languages with a human-authored node
-mapping, \PresetPainted{} of them with human-painted visualisations, and \ContentAccAllJudged{}
+As part of the project, we built a living ground-truth dataset of \NumFixtures{} real code
+changes in \NumFixtureLanguages{} languages with a human-authored node mapping,
+\PresetPainted{} of them with human-painted visualisations, and \ContentAccAllJudged{}
 changes to pictures, cursors, fonts, archives, message catalogs and PDFs judged by hand. The
-dataset itself is automatically tested with \InvariantCount{} invariants.
+dataset is the tool's test corpus: every entry is an automated test, and \InvariantCount{}
+machine-checked invariants hold its hand-made answers to a high standard.
 
-On \AmbiguityListPct{}\% of code changes the preferred
-correspondence cannot be expressed by the common operations (insert, delete, update and move);
-\InvisibleNodeShare{}\% of syntax-tree nodes never reach the screen; and
-\ContentVerdictNothingPct{}\% of the judged changes to other content, every one a non-empty byte
-delta, show a reader nothing that anyone chose to change. A visualisation is also not unique:
-\PresetBothPct{}\% of painted changes have two or more correct visualisations. Of eight
-established diffing tools, none that parses most code changes shows more than
-\DifftasticPaintingLinePerfectPct{}\% of them as the human visualisation does.
+Analysing this dataset, we derive three requirements for a modern diffing tool.
+First, it must support both quickly finding small changes in otherwise untouched files and
+quickly identifying strongly different files: the median code-file edit changes
+\EditsLinesPerFilePFifty{} lines and rewrites \EditsChurnPFiftyPct{}\% of its file, but the
+long tail reaches entire rewrites. Second, it must find multiple correct visualisations and
+offer users settings: \PresetBothPct{}\% of painted changes admit both a sparse and a
+generous correct rendering, and \AmbiguityListPct{}\% of code changes have a preferred
+correspondence that the common edit operations (insert, delete, update, move) cannot express.
+Third, it must process \SpeedTargetPctFull{}\% of files within \SpeedTargetMs{}\,ms and \SpeedTargetPctFast{}\% within \SpeedTargetMsFast{}\,ms: only
+\RqOneCodePct{}\% of code file pairs can be visualised within one second by exact
+tree edit distance alone. Of eight established diffing tools, none that parses most code changes
+shows more than \DifftasticPaintingLinePerfectPct{}\% of them as the human visualisation does.
 \end{abstract}
 
 \maketitle
@@ -181,20 +179,20 @@ def save(rec):
   \label{fig:motivation}
 \end{figure}
 
-Diffing, the process of comparing two versions of a file and showing what changed between them,
-underlies modern version control and modern code review. A diffing tool can do two things. It computes a \emph{delta}, an edit script that a machine can execute to turn the version
-before the change into the version after it. And it shows a \emph{visualisation} that a human
-looks at to understand what happened. A delta is evaluated by whether it is correct and by its
-length; the quality of a visualisation is subjective.
+Diffing is the process of comparing two sets of files and computing the set of changes that,
+applied to one set, produce the other. It underlies modern version control and modern code
+review: every commit, every pull request, every code review is a diff that a developer reads.
 
-A commit changes content of many types: text of every kind (code, data, configuration and
-documentation), pictures, archives, PDFs and fonts. The diffing tools in use today are primarily
-text oriented: the delta is an edit script between the two
-sequences of lines, and the visualisation is that script shown with minimal colouring. A binary
-file is commonly reported as \texttt{Binary files differ} and nothing more~\cite{gitattributes}.
+The files a commit changes hold many types of content: text of every kind (code, data,
+configuration and documentation), pictures, archives, PDFs, fonts, message catalogs and cursors.
+The diffing tools in use today are primarily text oriented: the edit script is computed between
+the two sequences of lines, and the visualisation is that script shown with minimal colouring. A
+binary file is commonly reported as \texttt{Binary files differ} and nothing
+more~\cite{gitattributes}.
 
 Code review is where developers read the diff to see what changed and what stayed the same. The
-quality of the visualisation directly shapes the ease and quality of the review. Reviewers name understanding the change as the main challenge of code
+quality of the visualisation directly shapes the ease and quality of the review. Reviewers name
+understanding the change as the main challenge of code
 review~\cite{bacchelli-bird-2013}, and ask for tools that show a change's structure rather than
 its text delta~\cite{tao-2012}. Controlled experiments show the presentation affecting the
 outcome. Files shown later in a review receive fewer comments, and a seeded defect in the last
@@ -218,158 +216,73 @@ than as deleted and inserted lines, reviewers report lower cognitive effort and 
 lines~\cite{ge-2017,brito-2021}, and syntactic deltas modelled on how developers edit are judged
 more understandable than the cheapest tree edit~\cite{decker-2020}.
 
-We argue that what this research observes is the distance between the delta and the
-visualisation, and that the distance is not specific to code. The smallest byte delta between two PNG files says nothing a viewer can use, and a picture
-re-encoded without loss has a large delta and no visible change. A whole class of common code changes—extracting
-code into a function, wrapping a block in a condition, reordering declarations—is a move of
-existing content, which a line script can state only as a deletion plus an insertion.
-Figure~\ref{fig:motivation} shows a small example: wrapping three unchanged lines in a
-conditional, which a line-based tool reports as three lines deleted and four inserted, and which a
-reader has to diff again in their head to see that only the wrapper is new. A visualisation may
-therefore be an account that is not minimal and is not executed: a move shown as a move, a
-rename shown word by word, whitespace suppressed, a picture's change described by how much of it
-a viewer would see. Section~\ref{sec:background} develops the distinction.
+The tools available today cover different parts of this space. Unix \texttt{diff} and
+\texttt{git diff} treat every file as a sequence of lines. AST-aware tools such as
+GumTree~\cite{gumtreediff-2014}, difftastic~\cite{difftastic}, diffsitter~\cite{diffsitter}
+and srcDiff~\cite{decker-2020} parse code in the languages they have a grammar for. diffoscope~\cite{diffoscope}
+unpacks archives and compares their members. pixelmatch~\cite{pixelmatch} counts the pixels of
+two pictures that differ visibly. None of them covers all the content a commit changes, and none
+states for a changed picture, font or archive how much of the change a viewer would see.
 
-Measuring this distance needs a ground truth that records what humans consider the right
-visualisation of a change. We built one as the test corpus of an open-source diffing tool that is
-under active development and in use, so the dataset is continuously verified and improved: it
-grows by sampling, by hand curation and from the issues users report, and \InvariantCount{}
-machine-checked invariants hold its hand-made answers to a high standard.
-
-We examined three groups of research questions. Each group is answered in its own section, in the
-order listed here.
-
-%% The RQ statements below are restated in full in Sections 4-6 next to their answers. Edit both
-%% or neither.
-\begin{itemize}
-  \item \textbf{Research Question Group 1 (Content):} What type of content do real-world changes
-    contain? How large are real-world changes? What percentage of real-world changes can be
-    visualised within one second?\footnote{One second is where Nielsen's response-time limits put
-    the boundary between an interaction that keeps a user's train of thought and one that visibly
-    interrupts it~\cite{nielsen-usability}.}
-  \item \textbf{Research Question Group 2 (Cost):} How much of a delta reaches the reader? What
-    percentage of real-world code changes have a shortest delta that the common edit operations
-    (Insert, Delete, Update, Move) cannot express? What percentage have a human-preferred delta
-    whose cost is higher than that of the cheapest delta found? What percentage have multiple
-    optimal deltas? What percentage have multiple equally correct visualisations, and how do those
-    differ?
-  \item \textbf{Research Question Group 3 (State of the art):} What do established tools show
-    for each type of content? How accurately do current state-of-the-art diffing tools find
-    the human-preferred visualisation? How fast are they?
-\end{itemize}
+The remainder of this paper is structured as follows. Section~\ref{sec:background} defines the
+terms this paper uses and reviews the algorithms that compute edit scripts and visualisations.
+Section~\ref{sec:dataset} describes the ground-truth dataset and how its quality is maintained.
+Section~\ref{sec:analysis} analyses the dataset to derive three requirements for a modern
+diffing tool. Section~\ref{sec:tools} benchmarks established tools against the ground truth.
+Section~\ref{sec:omnidiff} presents \textsc{OmniDiff} and evaluates it against the same ground
+truth. Section~\ref{sec:related} positions this work against prior research.
+Section~\ref{sec:threats} discusses threats to validity. Section~\ref{sec:conclusion} concludes.
 
 This paper makes the following contributions:
 
 \begin{itemize}
-  \item \textbf{Theory:} It separates the delta from the visualisation of a change, defines
-    delta, mapping, painting and the projection from a mapping to a painting for content in
-    general and code in particular (Section~\ref{sec:background}).
+  \item \textbf{Background:} It summarises the existing research on diffing algorithms and
+    refines the theory of diffing to cover all content a commit changes, not only text and
+    code, defining diffing, edit script, visualisation and mapping for content in general
+    (Section~\ref{sec:background}).
   \item \textbf{Dataset:} It presents a living ground-truth dataset: \NumFixtures{} real-world
     code changes in \NumFixtureLanguages{} languages, each with a hand-made node mapping,
-    \PresetPainted{} of them with hand-painted renderings in up to two presets, and
-    \ContentAccAllJudged{} changes to pictures, cursors, fonts, archives, compiled message
-    catalogs and PDFs, each judged by hand. The changes were drawn from
-    \NumRepos{} open-source repositories by three sampling methods, and a fourth part is the
-    Defects4J~\cite{defects4j} changes of the node-mapping oracle of Alikhanifard and
-    Tsantalis~\cite{astdiffbenchmark}, solved again by us for comparison with prior work. The
-    dataset, the tool used to create it and its entire history are freely available. The quality
-    of the dataset is automatically checked using \InvariantCount{} invariants (Section~\ref{sec:dataset}).
-  \item \textbf{Evaluation:} It reports a census of all \ContentCensusChanges{} files the
-    corpus's recent commits change, by what each file holds, an analysis of the shape of
-    real-world changes that is independent of any implementation, and a quantified comparison of
-    eight established diffing tools against the human ground truth
-    (Sections~\ref{sec:content}--\ref{sec:tools}).
+    \PresetPainted{} of them with hand-painted visualisations, and \ContentAccAllJudged{}
+    changes to pictures, cursors, fonts, archives, compiled message catalogs and PDFs, each
+    judged by hand. The dataset is continuously tested: every entry is an automated test of the
+    tool, and \InvariantCount{} invariants hold the ground truth to one convention
+    (Section~\ref{sec:dataset}).
   \item \textbf{Tool:} It presents \textsc{OmniDiff}, a tool that diffs text, code and six
-    families of other content, built from the results above
+    families of other content, built from the requirements the dataset analysis derives
     (Section~\ref{sec:omnidiff}).
+  \item \textbf{Benchmark:} It reports a quantified comparison of eight established diffing
+    tools and \textsc{OmniDiff} against the human ground truth, on the same changes and on the
+    same basis (Sections~\ref{sec:tools} and~\ref{sec:omnidiff}).
 \end{itemize}
 
-\section{Background: Deltas and Visualisations}
+\section{Background and Definitions}
 \label{sec:background}
 
-A diffing tool can produce two artifacts that the literature and most tools treat as one: a
-delta, machine-executable edit instructions, and a visualisation, a human-readable representation
-of the change. This section reviews the work on each, defines both, and lists common diff tools.
-
-\subsection{Deltas}
-\label{sec:deltas}
-
-\textbf{Sequences.} The string-to-string correction algorithm of Wagner and
-Fischer~\cite{wagner-fischer-1974} finds the cheapest sequence of character insertions,
-deletions and changes that turns one string into another.
-Unix \texttt{diff} applies the same idea to lines: Hunt and McIlroy~\cite{hunt-mcilroy-1976}
-compute a longest common subsequence of lines and report the rest as deleted and
-inserted. Myers' $O(ND)$ algorithm~\cite{myers-1986} finds a shortest script in time that
-scales with the size of the script rather than of the inputs, and is used by most line-based tools
-in use today.
-
-\textbf{Block moves.} Tichy~\cite{tichy-1984} extends string correction with block moves and shows that the
-resulting scripts are shorter than those based on a longest common subsequence, and
-Heckel~\cite{heckel-1978} anchors a comparison on the lines that occur exactly once in both files,
-which detects blocks that moved.
-
-\textbf{Trees.} Tai~\cite{tai-1979} generalises string correction to ordered labelled trees, with
-node relabelling, deletion and insertion as the operations. Zhang and
-Shasha~\cite{zhang-shasha-1989} give the classic dynamic-programming algorithm for tree edit
-distance. RTED~\cite{rted-2011} and its successor APTED~\cite{apted-2015} choose a decomposition strategy
-per subproblem, which keeps the $O(n^3)$ worst case and lowers the runtime on real trees.
-Chawathe et al.~\cite{chawathe-1996} split
-the problem in two: first find a good \emph{matching} between the
-nodes of the two trees, then derive a minimum-cost edit script. Source-code differencing follows that split.
-ChangeDistiller~\cite{changedistiller-2007} adapts the matching to abstract syntax trees (ASTs),
-and GumTree~\cite{gumtreediff-2014} matches large isomorphic subtrees top-down and containers
-bottom-up. Later work shortens the scripts further by finding more moves~\cite{mtdiff-2016}, by
-matching names and partial subtrees~\cite{ijm-2018}, by letting unchanged lines constrain the node
-matching~\cite{matsumoto-2019}, or by replacing GumTree's costly recovery phase with a simpler
-heuristic~\cite{falleri-2024}. Most of this work measures quality by the length of the edit
-script; Fan et al.~\cite{fan-2021} compare three of the algorithms differentially and find that
-each produces inaccurate mappings for a sizeable share of file revisions.
-
-\textbf{Bytes.} The rsync
-algorithm~\cite{tridgell-rsync} sends only the parts of a file the receiver lacks,
-VCDIFF~\cite{vcdiff-rfc3284} is a portable format of copy and add instructions,
-bsdiff~\cite{percival-bsdiff} finds approximately matching regions of two executables by suffix
-sorting, and git stores the objects of a packfile as chains of such deltas~\cite{git-pack-format}.
-Hunt et al.~\cite{hunt-vo-tichy-1998} compare delta algorithms on real releases by size and speed, and report that a byte-level algorithm produces
-smaller deltas than line-based \texttt{diff}.
-
-\textbf{Other content.} The delta of two pictures is the set of pixels that differ, the delta of two archives is the list
-of members added, removed and changed, and the delta of two fonts is a list of tables or glyphs.
-
-\subsection{Visualisations}
-\label{sec:visualisations}
-
-\textbf{Text and code.} Yang's program comparison tool~\cite{yang-1991} matches two parse trees
-and then pretty-prints both programs side by side with the differing parts highlighted.
-Ldiff~\cite{canfora-ldiff-2009} and LHDiff~\cite{asaduzzaman-lhdiff-2013} tell changed lines from
-added and deleted ones and follow lines that moved. srcDiff~\cite{decker-2020} decides by rules
-modelled on how developers edit whether two differing elements are one construct changed or one
-construct replaced by another, and reports deltas that developers judge more understandable. ClDiff~\cite{cldiff-2018} groups fine-grained differences into statement-level
-ones and links related ones, LSdiff~\cite{kim-notkin-2009} summarises systematic changes as rules
-with exceptions, and refactoring-aware review tools show a detected
-refactoring~\cite{refactoringminer-2022} as a refactoring rather than as deleted and inserted
-lines~\cite{ge-2017,brito-2021}.
-
-\textbf{Pictures.} Wang et al.~\cite{ssim-2004} show that a measure of structural similarity
-agrees with human ratings of image quality. Yee's
-perceptual metric~\cite{yee-2004} decides whether two renderings differ \emph{visibly}, for
-regression tests of rendering software, and pixelmatch~\cite{pixelmatch}, written to compare
-screenshots in tests, counts a pixel as changed only when its perceptual colour
-difference~\cite{kotsarenko-2010} passes a threshold and ignores anti-aliased
-pixels~\cite{vysniauskas-2009}.
-
-\textbf{Containers.} The diffoscope tool~\cite{diffoscope} of the Reproducible Builds
-project~\cite{lamb-reproducible-2022} recursively unpacks archives, transforms binary formats
-into a human-readable form and compares the results.
+This section defines the terms this paper uses and reviews the algorithms that compute edit
+scripts and visualisations. Some terms re-use definitions from existing research where those
+definitions suffice; where the existing literature is limited, most often because it excludes
+content that is not text, this paper extends them.
 
 \subsection{Definitions}
 \label{sec:definitions}
 
-Let $A$ and $B$ be the two versions of a file.
+\textbf{Diffing.} Diffing is the process of comparing two sets of files and computing the set of
+changes that, applied to one set of files, produce the other set.
 
-\textbf{Delta.} A delta from $A$ to $B$ is a sequence $\delta$ of operations from a fixed set
-such that applying it to $A$ yields $B$: $\mathit{apply}(\delta, A) = B$. Its cost $c(\delta)$ is the number of
-operations or the size of their encoding.
+\textbf{Edit script.} An edit script is the set of changes represented in a machine-readable form
+that can be applied automatically. An edit script must be \emph{correct} (applying it to the
+before set yields the after set) and \emph{complete} (it accounts for every difference between
+the two sets). Formally, letting $A$ and $B$ be the two versions, an edit script from $A$ to $B$
+is a sequence $\delta$ of operations from a fixed set such that
+$\mathit{apply}(\delta, A) = B$. Its cost $c(\delta)$ is the number of operations or the size
+of their encoding.
+
+\textbf{Visualisation.} A visualisation is the pixels on a screen displaying the set of changes,
+optionally including the contents of the files as well. A visualisation does not need to be
+complete. Indeed, the most popular diffing tool, \texttt{git diff}, visualises changes to binary
+files with the sentence \texttt{Binary files differ} and nothing else~\cite{gitattributes}.
+Common visualisation techniques are the use of colours (predominantly red and green) and helper
+characters (commonly ``+'', ``-'' and ``$\sim$'').
 
 \textbf{Mapping.} A mapping $M$ is a set of pairs $(S, T)$, in which $S$ is a multiset of
 elements of $A$ and $T$ a multiset of elements of $B$, and every element of either version
@@ -378,17 +291,16 @@ $T$. In general a pair is $N{:}M$: $N$ elements of one version correspond to $M$
 and no pairing of single elements inside it is preferred over another. An element of $A$ that
 maps to the empty set, $(\{a\}, \emptyset)$, is deleted, and an element of $B$ in a pair
 $(\emptyset, \{b\})$ is inserted; a pair $(\{a\}, \{b\})$ whose two elements differ is an
-update. A mapping and a delta carry the same information up to the order of
+update. A mapping and an edit script carry the same information up to the order of
 execution~\cite{chawathe-1996}.
 
-\textbf{Painting.} A painting is what the reader of a diff sees. For text it is a pair of
-labellings $P = (p_A, p_B)$ that give every byte of each version either no label or one of
-\emph{delete}, \emph{insert}, \emph{update} and \emph{move}. For content that is not text it is a
-set of regions or members with labels together with a \emph{verdict}, a statement of how much a viewer would see of the
-change (Section~\ref{sec:ground-truth}).
+\subsection{Quality and Uniqueness}
+\label{sec:quality}
 
-\textbf{Projection.} A projection $\pi_\theta$ takes a mapping to a painting. Its parameter
-$\theta$ is the reader's preference.
+\textbf{Uniqueness.} Neither an edit script nor a visualisation is unique. For any given pair of
+file sets, there are infinitely many correct and complete edit scripts and infinitely many
+visualisations. Figure~\ref{fig:accounts} shows a few possible visualisations of one small
+change.
 
 \begin{figure}
   \small
@@ -436,194 +348,64 @@ $\theta$ is the reader's preference.
       \Sp\Sp db.commit()
     \end{minipage} \\
   \end{tabular}
-  \caption{A few possible paintings of the change of Figure~\ref{fig:motivation}, on its after side; a
-  shaded span is marked as inserted. The line script also marks three lines of the before side
-  as deleted.}
+  \caption{A few possible visualisations of the change of Figure~\ref{fig:motivation}, on its
+  after side; a shaded span is marked as inserted. The line script also marks three lines of the
+  before side as deleted.}
   \label{fig:accounts}
 \end{figure}
 
-Figure~\ref{fig:accounts} shows a few possible paintings of the change of Figure~\ref{fig:motivation}.
-The line script marks three statements that did not change. The tree script marks five separate tokens, with the space between two of them left
-out. The two paintings follow the conventions of the ground truth of Section~\ref{sec:dataset}: the
-condition is one insertion, under \emph{Extended} together with the indentation of its line, and the
-three statements stay unmarked, because being indented further is all that happened to them.
+\textbf{Edit script quality.} In existing research, edit script quality is commonly measured
+using cost functions whose minimum is a shortest script, that is, one with the smallest number of
+operations. The string-to-string correction algorithm of Wagner and
+Fischer~\cite{wagner-fischer-1974} finds the cheapest sequence of character insertions,
+deletions and changes. Unix \texttt{diff} applies the same idea to lines: Hunt and
+McIlroy~\cite{hunt-mcilroy-1976} compute a longest common subsequence of lines, and Myers'
+$O(ND)$ algorithm~\cite{myers-1986} finds a shortest script in time that scales with the size of
+the script rather than of the inputs. For trees, Tai~\cite{tai-1979} generalises string
+correction to ordered labelled trees, Zhang and Shasha~\cite{zhang-shasha-1989} give the classic
+dynamic-programming algorithm, and RTED~\cite{rted-2011} and APTED~\cite{apted-2015} lower the
+runtime on real trees while keeping the $O(n^3)$ worst case.
 
-\subsection{Tools}
-\label{sec:background-tools}
+\textbf{Visualisation quality.} The quality of a visualisation significantly impacts developer
+workflows~\cite{bacchelli-bird-2013,tao-2012}, but visualisation quality is less researched than
+edit script quality. Studies have observed developers interacting with visualisations and noted
+developer sentiment~\cite{bacchelli-bird-2013,tao-2012,fregnan-2022,rahman-2026}; controlled
+experiments show the presentation affecting review outcomes~\cite{alcocer-2023,herzig-2013,
+barnett-2015,dibiase-2019,baum-2019,goncalves-2022}. Some tool papers explicitly address
+visualisation quality: srcDiff~\cite{decker-2020} decides by rules modelled on how developers
+edit whether two differing elements are one construct changed or one construct replaced, and
+refactoring-aware tools show a detected refactoring~\cite{refactoringminer-2022} as a
+refactoring rather than as deleted and inserted lines~\cite{ge-2017,brito-2021}. Other tool
+papers address visualisation quality implicitly as part of edit script constraints:
+GumTree~\cite{gumtreediff-2014} avoids matching code fragments under a certain size threshold,
+to avoid visualisations developers consider low quality.
 
-\textbf{Unix \texttt{diff}} is the gold standard for text diffs. It treats each file as a
-sequence of lines, computes an edit script between the two sequences with Myers' algorithm, and
-reports it as hunks of deleted and inserted whole lines. GNU \texttt{diff} caps the algorithm's
-cost with a heuristic by default. It has no move operation and no sub-line detail.
-\textbf{\texttt{git diff}} defaults to the \texttt{xdiff} engine, which offers four algorithms:
-Myers, the default; \emph{minimal}, which spends more time to find a shortest script;
-\emph{patience}, which anchors on lines unique to both sides before recursing; and
-\emph{histogram}, a faster generalisation of patience. All four emit the same output form as Unix
-\texttt{diff}. \textbf{Neovim's diff mode} (\texttt{nvim -d}) runs the same \texttt{xdiff} line
-pass and then a second, character-level pass that highlights what changed inside each paired
-line. \textbf{BDiff}~\cite{bdiff} reasons about blocks of lines rather than single lines and
-reports character ranges within changed lines.
+Based on existing research and our own results, we conclude that visualisation quality combines
+objective and subjective elements, making a precise cost function impossible. It is however
+possible to define a \emph{minimal visualisation}: the smallest number of pixels in the visual
+representation of the file whose colour needs to change to indicate all behaviour-altering
+changes. Applied to code files specifically, with the exception of Python and YAML where
+indentation carries meaning, minimal visualisations largely exclude changes to whitespace.
 
-\textbf{GumTree}~\cite{gumtreediff-2014} is a code diff. It works on the AST: it runs a top-down phase that greedily matches large isomorphic
-subtrees, then a bottom-up phase that matches remaining container nodes by a Dice coefficient of
-their already-matched descendants, and a recovery pass that pairs up deleted and inserted
-identical subtrees the first two phases missed. \textbf{difftastic}~\cite{difftastic} and
-\textbf{diffsitter}~\cite{diffsitter} are a newer generation of tools built on
-tree-sitter~\cite{tree-sitter} grammars. Both prioritise a diff a human reads comfortably over an
-exact node-to-node mapping: difftastic reduces the parse tree to an s-expression and aligns it
-with its own structural algorithm, and diffsitter applies a related alignment over a smaller,
-hand-picked set of compiled-in grammars. \textbf{srcDiff}~\cite{decker-2020} diffs the srcML
-markup of C, C++, C\#, Java and Python source, detects moves, and writes one merged document in
-which the text of each side is marked as deleted, inserted or common.
-
-\textbf{Other content.} Git detects binary files, and for a binary file prints if the two
-versions differ and nothing more. diffoscope and pixelmatch are two common tools used to extend
-\texttt{git diff} for binary files.
-
-\section{A Living Ground-Truth Dataset}
-\label{sec:dataset}
-
-This section describes the dataset: the corpus of repositories it is drawn from, how changes were
-sampled, what ground truth each content type carries, the invariants used to test the dataset,
-and how the dataset grows.
-
-\subsection{The project and the corpus}
-\label{sec:project}
-
-The dataset is the test corpus of \textsc{OmniDiff}, our diff tool. Every fixture of the dataset
-is also a regression test of the tool, and a release is gated on the tool's accuracy over all of
-them. It is not frozen for the paper, and
-Section~\ref{sec:growth} shows how it grows.
-
-To understand the environment diffing tools are used in, and to inform design decisions, we built a corpus of \NumFiles{} files
-in \NumLanguages{} languages from two sets of open-source repositories:
+A minimal visualisation is not necessarily the best possible visualisation, because of
+subjective, individual developer preferences. We found the following non-exhaustive list of
+preferences, each of which Table~\ref{tab:settings} shows on a small change that it alone
+decides:
 
 \begin{itemize}
-  \item The Curated list consists of 100 open-source repositories, selected manually from several
-    lists of the most popular repositories and extended by repositories we were already aware of.
-    This biases the list towards active, widely used codebases, with good coverage of many
-    programming languages. This list is used for quick analysis and iterations.
-  \item The Full list consists of \NumRepos{} repositories, created by expanding the Curated
-    list with all repositories present in the Gentoo Linux distribution's package list. It
-    includes codebases of widely different activity, code quality, user base and mix of
-    languages.
+  \item whether the indentation of inserted and deleted lines is painted;
+  \item whether brackets and separators that only shifted are painted as moved;
+  \item whether changed text is painted whole or only at its differing characters;
+  \item whether code that is only re-indented is painted as moved;
+  \item whether code pushed along by an edit beside it is painted as moved;
+  \item whether moves inside reshaped code are painted on both sides;
+  \item whether a renamed name is painted whole or at its differing words;
+  \item whether the space between two painted pieces on a row goes with either piece;
+  \item whether changed spaces at the end of a line are painted.
 \end{itemize}
 
-We cloned each repository to a depth of \CorpusCloneDepth{} commits from every main branch. While
-we cannot guarantee that all repositories remain accessible, the list of repositories, the cloning
-script and all analysis are available from the paper's repository and can be replicated.
-
-We fetched, parsed and measured the corpus on a single machine: an \MachineCpu{} with
-\MachineRamGb{}\,GB of RAM, running \MachineOs{}. The checkouts and the measurement database sit
-on \MachineDiskCount{} \MachineDiskSizeTb{}\,TB \MachineDiskModel{} drives in \MachineDiskArray{}.
-We record this because some results are hardware-bound, notably the wall-clock budget in
-Section~\ref{sec:speed}. The per-tool timing of Section~\ref{sec:tools} and \textsc{OmniDiff}'s
-own fixture timings were taken on a second machine, an \TimingMachineCpu{} with
-\TimingMachineRamGb{}\,GB of RAM running \TimingMachineOs{}, confined to \TimingMachineCores{}
-performance cores so that no tool competed with another for a core.
-
-\subsection{What the repositories hold}
-\label{sec:files}
-
-We categorised the files by extension and content. Only two thirds of all files are code
-(Figure~\ref{fig:tips}). The rest is data, configuration, documentation, and a residual of
-unknown type. Limited manual inspection suggests the remaining unknown files are mostly data.
-
-Restricted to code files, the top row of Figure~\ref{fig:corpus-shape} shows the distribution of
-bytes, lines of code and AST nodes per file. The median code file has \LocPFifty{} lines, the
-99th percentile \LocPNinetyNine{} and the largest \LocMax{}. The node counts are over the
-\ParsedCodeFilesPct{}\% of code files that can be parsed (\ParsedCodeFiles{} of \CodeFiles{}); the
-rest are in a language without a grammar, flagged as generated and not parsed, or empty. Of those
-that parse, the median has \AstPFifty{} AST nodes, the 99th percentile \AstPNinetyNine{} and the
-largest \AstMax{}. Byte size and AST node count are strongly correlated for files within the 99th
-percentile of both, Pearson $r = \CorrelationRTrimmed{}$, which simplifies to $|\text{AST}|
-\approx \text{bytes} / 5$ for quick estimates.
-
-\begin{figure}
-  \centering
-  \includegraphics[width=0.95\linewidth]{figures/tips}
-  \caption{Distribution of file types across open-source repositories.}
-  \label{fig:tips}
-\end{figure}
-
-\begin{figure*}
-  \centering
-  \includegraphics[width=\linewidth]{figures/corpus_shape}
-  \caption{The shape of the corpus: the share of the
-  population at or below the value on the axis, with the median, 90th and 99th percentiles marked
-  on each curve and the maximum in the corner. Top: size of every code file in the corpus, in
-  lines and bytes, and in AST nodes for the code files that parse, which is why the third
-  panel's $n$ is smaller. Bottom: size of every code-file modification in the
-  corpus's recent history, in lines changed per file, lines changed per commit, and the share of
-  the file an edit rewrites. The horizontal axes are logarithmic except the last.}
-  \label{fig:corpus-shape}
-\end{figure*}
-
-\subsection{Sampling changes}
-\label{sec:diff-shape}
-
-\textbf{Code.} From both the Curated and the Full list of repositories, we randomly sampled
-\SampleDiffsPerLanguage{} diffs per language. That gave \SampleCuratedSampled{} diffs from the
-Curated list across \SampleCuratedLanguages{} languages, and \SampleFullSampled{} from the Full
-list across \SampleFullLanguages{} languages. The two language counts differ because the Curated
-list's repositories hold almost no R or Scala code, so those two languages are drawn from the Full
-list only. The Full list's count exceeds \SampleDiffsPerLanguage{} per language because some
-languages were drawn a second time after their first rounds were largely rejected. Every sampled
-diff was manually inspected for sampling errors. At this stage, \SampleRejectedTotal{} diffs were
-rejected, mostly because language detection detected the wrong language: in particular TypeScript
-(\SampleRejectedTypeScript{} rejected) and R (\SampleRejectedR{}) file extensions were used for
-other languages or data. This resulted in a dataset of \SampleCuratedPromoted{} diffs from the
-Curated and \SampleFullPromoted{} diffs from the Full list. As Section~\ref{sec:content} shows, a
-pure random sample is heavily slanted towards small changes. To account for this, the sample was
-augmented by a stratified sample based on the lines of code of the files being changed. The
-strata were 1 to 10 lines, 11 to 30, 31 to 100, 101 to 300, 301 to 1000, 1001 to 3000 and more
-than 3000 lines of code, and the larger of the two sizes was used. In each stratum,
-\SampleStratifiedPerCell{} diffs were randomly sampled per language, and inspected as
-above.\footnote{\label{fn:in-progress}The dataset and this paper are being written in parallel.
-Drawing and solving the stratified sample, and hand-annotating the Defects4J list below, are both
-still in progress, and the ambiguity pass over those two is not finished. Every figure in this
-paper is over the \NumFixtures{} changes solved so far. Every figure that depends on the ambiguity
-pass is a lower bound for those two datasets.}
-
-We further extended the dataset with the AST node-mapping oracle of Alikhanifard and
-Tsantalis~\cite{astdiffbenchmark}, containing the \OracleUnits{} AST mappings for \OracleCases{}
-bug-fixing changes of Defects4J~\cite{defects4j}. The file contents its offsets index into come
-from Falleri and Martinez' replication package~\cite{gumtreesimple}. We solve those same
-\OracleUnits{} diffs, so that our mappings can be compared against an independently authored
-reference on a corpus that other AST-differencing evaluations already
-use.\textsuperscript{\ref{fn:in-progress}}
-
-\textbf{Other content.} From the Full list we sampled \ContentSamplePairs{} changed pairs per content
-family: \ContentSamplePicturesPairs{} pictures, \ContentSampleCursorsPairs{} cursors,
-\ContentSampleFontsPairs{} fonts, \ContentSampleArchivesPairs{} archives,
-\ContentSampleCatalogsPairs{} compiled message catalogs and \ContentSamplePdfsPairs{} PDFs.
-
-\subsection{Ground truth}
-\label{sec:ground-truth}
-
-The annotators are the authors, who each have at least 15 years of
-experience in software development and have reviewed tens of thousands of real-world changes
-in industrial environments.
-
-\textbf{Mappings.} Each code change was solved by hand. Solving a change means writing down, for
-every node of one AST, which nodes of the other AST it corresponds to, or that it has none. Where
-the annotator judged several nodes of one side interchangeable with several of the other, the
-correspondence is recorded as a \emph{multi-map group}, a set of nodes on each side of which any
-consistent pairing is equally correct.
-
-\textbf{Paintings.} For \PresetPainted{} of the changes the annotator additionally painted
-possible renderings: the spans of text a reader should see marked as deleted, inserted, updated or
-moved. A painted change is one of two cases. In the first, it carries a \emph{Minimal} and an
-\emph{Extended} painting, the annotator's finding that the change has a sparse and a generous
-correct rendering; a tool's sparse output is compared with the first and its generous output with
-the second. In the second, it carries a single painting: the change has one right rendering, which
-every preset of a tool has to produce.
-
-The two presets are two values of the reader's preference $\theta$ of
-Section~\ref{sec:definitions}. \textsc{OmniDiff} spells $\theta$ out as nine settings, and
-Table~\ref{tab:settings} shows each on a small change that it alone decides. \emph{Minimal} turns
-every setting off. \emph{Extended} turns on all but the whole-update setting, so each of the other
-eight rows is one thing \emph{Extended} paints that \emph{Minimal} leaves plain.
+We argue that the reader should keep these preferences in mind when comparing any diffing tools
+and algorithms.
 
 \begin{table*}
   \caption{The nine settings of the reader's preference, each shown on a change it alone decides.
@@ -680,69 +462,123 @@ eight rows is one thing \emph{Extended} paints that \emph{Minimal} leaves plain.
   \end{tabular}
 \end{table*}
 
-\textbf{Verdicts.} Content other than code has no AST to map, so its ground truth answers a
-different question: how much did the change change? The annotators judged \ContentAccAllJudged{}
-of the sampled pairs on a six-level scale:
-\begin{itemize}
-  \item \emph{invisible}, where only bytes differ (metadata, a lossless re-encoding);
-  \item \emph{imperceptible}, visible only once a tool highlights it;
-  \item \emph{artifacts}, visible but an effect of compression or resampling;
-  \item \emph{edited}, where a part changed deliberately and the rest stayed the same;
-  \item \emph{redrawn}, where the whole changed and is still a version of the same thing;
-  \item \emph{replaced}, where the after side is not a version of the before side.
-\end{itemize}
-An archive, a font, a PDF, a catalog or a cursor
-of several pictures is judged as a whole and per changed member, \ContentAccVerdicts{} verdicts in
-all.
+\subsection{Algorithms}
+\label{sec:algorithms}
 
-\textbf{Embedded code.} Code also changes inside files of other languages. \EmbeddedFixtures{} of
-the \NumFixtures{} code changes edit code held in a string of the host language, in
-\EmbeddedLanguages{} embedded languages, and their ground truth maps and paints the embedded
-code's own AST separately from the host's.
+Diffing algorithms split into two major groups. \emph{Binary} algorithms can diff any set of
+files, but typically cannot produce visualisations understandable to anyone but highly
+specialised developers: the rsync algorithm~\cite{tridgell-rsync} sends only the parts of a file
+the receiver lacks, VCDIFF~\cite{vcdiff-rfc3284} is a portable format of copy and add
+instructions, bsdiff~\cite{percival-bsdiff} finds approximately matching regions of two
+executables by suffix sorting, and git stores the objects of a packfile as chains of such
+deltas~\cite{git-pack-format}. \emph{Content-aware} algorithms can diff only some types of files,
+but use the file type to produce significantly higher-quality diffs. The content types developers
+encounter during their day-to-day work are measured in Section~\ref{sec:analysis}.
 
-\subsection{Invariants}
-\label{sec:invariants}
+\textbf{Text algorithms.} The string-to-string correction algorithm of Wagner and
+Fischer~\cite{wagner-fischer-1974} finds the cheapest sequence of character insertions,
+deletions and changes that turns one string into another. Unix \texttt{diff} applies the same
+idea to lines: Hunt and McIlroy~\cite{hunt-mcilroy-1976} compute a longest common subsequence of
+lines and report the rest as deleted and inserted. Myers' $O(ND)$
+algorithm~\cite{myers-1986} finds a shortest script in time that scales with the size of the
+script rather than of the inputs, and is used by most line-based tools in use today. Tichy~\cite{tichy-1984}
+extends string correction with block moves, and Heckel~\cite{heckel-1978} anchors a comparison
+on the lines that occur exactly once in both files, which detects blocks that moved. Hunt et
+al.~\cite{hunt-vo-tichy-1998} compare delta algorithms on real releases by size and speed.
 
-A hand-made ground truth of this size is made by several people over months, and its standards
-drift: the same kind of change is painted one way in one fixture and another way in the next. We
-therefore developed \emph{invariants}, properties that the mapping and the paintings of every
-fixture must satisfy, checked by an automated test. There are
-\InvariantCount{} invariants. They were added one at a time, as annotating and reviewing real
-changes turned up fixtures answering one question differently, and each was resolved by the
-annotators.
+\textbf{Code algorithms.} Tai~\cite{tai-1979} generalises string correction to ordered labelled
+trees, with node relabelling, deletion and insertion as the operations. Zhang and
+Shasha~\cite{zhang-shasha-1989} give the classic dynamic-programming algorithm for tree edit
+distance. RTED~\cite{rted-2011} and its successor APTED~\cite{apted-2015} choose a decomposition
+strategy per subproblem, which keeps the $O(n^3)$ worst case and lowers the runtime on real trees.
+Chawathe et al.~\cite{chawathe-1996} split the problem in two: first find a good \emph{matching}
+between the nodes of the two trees, then derive a minimum-cost edit script. Source-code
+differencing follows that split. ChangeDistiller~\cite{changedistiller-2007} adapts the matching
+to abstract syntax trees (ASTs), and GumTree~\cite{gumtreediff-2014} matches large isomorphic
+subtrees top-down and containers bottom-up. Later work shortens the scripts further by finding
+more moves~\cite{mtdiff-2016}, by matching names and partial subtrees~\cite{ijm-2018}, by
+letting unchanged lines constrain the node matching~\cite{matsumoto-2019}, or by replacing
+GumTree's costly recovery phase with a simpler heuristic~\cite{falleri-2024}. Fan et
+al.~\cite{fan-2021} compare three of the algorithms differentially and find that each produces
+inaccurate mappings for a sizeable share of file revisions. On the visualisation side, Yang's
+program comparison tool~\cite{yang-1991} matches two parse trees and pretty-prints both programs
+side by side with the differing parts highlighted. Ldiff~\cite{canfora-ldiff-2009} and
+LHDiff~\cite{asaduzzaman-lhdiff-2013} tell changed lines from added and deleted ones and follow
+lines that moved. srcDiff~\cite{decker-2020} reports deltas that developers judge more
+understandable. ClDiff~\cite{cldiff-2018} groups fine-grained differences into statement-level
+ones, LSdiff~\cite{kim-notkin-2009} summarises systematic changes as rules with exceptions, and
+refactoring-aware review tools show a detected refactoring~\cite{refactoringminer-2022} as a
+refactoring~\cite{ge-2017,brito-2021}.
 
-\input{figures/invariants_table.tex}
+\textbf{Image and container algorithms.} Wang et al.~\cite{ssim-2004} show that a measure of
+structural similarity agrees with human ratings of image quality. Yee's perceptual
+metric~\cite{yee-2004} decides whether two renderings differ \emph{visibly}, for regression
+tests of rendering software, and pixelmatch~\cite{pixelmatch}, written to compare screenshots in
+tests, counts a pixel as changed only when its perceptual colour
+difference~\cite{kotsarenko-2010} passes a threshold and ignores anti-aliased
+pixels~\cite{vysniauskas-2009}. The diffoscope tool~\cite{diffoscope} of the Reproducible
+Builds project~\cite{lamb-reproducible-2022} recursively unpacks archives, transforms binary
+formats into a human-readable form and compares the results.
 
-Table~\ref{tab:invariants} shows the invariants in five families. Three rules concern the \emph{form} of any painting:
-no highlight ends in a row's trailing whitespace, no two painted ranges claim the same byte, and
-a token such as \texttt{<=} or \texttt{private} is painted whole. Ten state what each
-\emph{preset} paints and how the two relate: \emph{Extended} covers everything \emph{Minimal}
-covers; a line that is inserted or deleted whole is painted whole under \emph{Extended};
-\emph{Minimal} never paints a line's indentation; a renamed identifier is painted at its differing
-words under \emph{Minimal} and entire under \emph{Extended}; the space before an insertion inside a
-line goes with the insertion exactly when the insertion changed how many spaces are there; a line
-kept whose indentation changed paints that change under \emph{Extended}; and the two presets never
-disagree about what survived. Ten require the painting to \emph{agree} with the
-mapping: a leaf that the mapping pairs with an identical leaf is never painted deleted on one
-side and inserted on the other, a leaf the mapping deletes has at least one painted byte, and a
-byte painted as moved is never one the mapping leaves unmatched. Four keep \emph{syntactic units}
-together: a \texttt{;} goes with its statement in the mapping and in the painting, a bracket with
-its partner, and the dot of a call with the member called. Five concern the \emph{form of a
-mapping}, for example that two subtrees recorded as identical carry the same tokens.
+\section{A Living Ground-Truth Dataset}
+\label{sec:dataset}
 
-The invariants also repair the ground truth. When the set reached \InvariantRepairRuleCount{} rules, the
-ground truth of all fixtures, including the hand-written regression fixtures that this paper
-does not report on, broke them \InvariantRepairBeforeViolations{} times in
-\InvariantRepairBeforeFixtures{} fixtures. As each invariant is introduced, we queue each
-violation for review by an annotator, which left \InvariantRepairAfterViolations{}
-violations in \InvariantRepairAfterFixtures{} fixtures. Over the \InvariantHumanAllScored{}
-changes this paper reports on, \InvariantHumanAllFixtures{} still carry a violation
-(\InvariantHumanAllViolations{} in all), each recorded in the fixture as a known one, and
-\InvariantHumanAllCleanPct{}\% carry none. The remainder includes cases in which two rules ask for
-different things of the same bytes and cases that await a decision of the annotators.
+We constructed a comprehensive, high-quality dataset of diffs. It is the test corpus of
+\textsc{OmniDiff}, our diff tool, and every fixture of the dataset is also a regression test of
+the tool. The dataset holds \NumFixtures{} real code changes in \NumFixtureLanguages{}
+languages, each with a hand-made node mapping, \PresetPainted{} of them with hand-painted
+visualisations, and \ContentAccAllJudged{} changes to pictures, cursors, fonts, archives,
+compiled message catalogs and PDFs, each judged by hand.
 
-\subsection{Growth}
-\label{sec:growth}
+Content other than code has no AST to map, so its ground truth answers a different question: how
+much did the change change? The annotators judged each sampled pair on a six-level scale:
+\emph{invisible}, where only bytes differ (metadata, a lossless re-encoding); \emph{imperceptible},
+visible only once a tool highlights it; \emph{artefacts}, visible but an effect of compression or
+resampling; \emph{edited}, where a part changed deliberately and the rest stayed the same;
+\emph{redrawn}, where the whole changed and is still a version of the same thing; and
+\emph{replaced}, where the after side is not a version of the before side. An archive, a font, a
+PDF, a catalog or a cursor of several pictures is judged as a whole and per changed member,
+\ContentAccVerdicts{} verdicts in all. Of the \ContentVerdictPairs{} judged pairs,
+\ContentVerdictNothing{} (\ContentVerdictNothingPct{}\%}) show a viewer no deliberate change:
+they are invisible, imperceptible, or hold only artefacts, despite every one having a non-empty
+byte delta.
+
+We fetched, parsed and measured the corpus on a single machine: an \MachineCpu{} with
+\MachineRamGb{}\,GB of RAM, running \MachineOs{}. The per-tool timing of
+Section~\ref{sec:tools} and \textsc{OmniDiff}'s own fixture timings were taken on a second
+machine, an \TimingMachineCpu{} with \TimingMachineRamGb{}\,GB of RAM running
+\TimingMachineOs{}, confined to \TimingMachineCores{} performance cores so that no tool competed
+with another for a core.
+
+The changes were drawn from \NumRepos{} open-source repositories by three sampling methods. The
+Curated list consists of 100 open-source repositories, selected manually from several lists of
+the most popular repositories. The Full list consists of \NumRepos{} repositories, created by
+expanding the Curated list with all repositories present in the Gentoo Linux distribution's
+package list. From both lists we randomly sampled diffs per language, inspected each for sampling
+errors, and augmented the sample with a stratified sample based on the lines of code of the files
+being changed. A fourth part is the Defects4J~\cite{defects4j} changes of the node-mapping oracle
+of Alikhanifard and Tsantalis~\cite{astdiffbenchmark}, solved again by us for comparison with
+prior work. The dataset, the tool used to create it and its entire history are freely available.
+
+We use this dataset in three ways. \textbf{Project design:} we base our algorithm, user
+experience and performance trade-off decisions on a dataset that well represents developers'
+daily experience, which ensures we pass the quality bar required to reach significant usage.
+\textbf{Research:} the dataset allows us to explore what types of diffs developers encounter
+during open-source development. \textbf{Automated test:} each diff in the dataset is diffed on
+every pull request, and often locally during development multiple times per commit.
+
+\subsection{Dataset quality}
+\label{sec:dataset-quality}
+
+The dataset is continuously tested in two ways.
+
+\textbf{Automated tests.} Each dataset entry is one automated test for \textsc{OmniDiff}.
+\textsc{OmniDiff}'s solution is compared to the human solution and must stay within a margin of
+error; performance is also measured and speed regressions are detected. These tests run
+continuously and serve to prevent bugs and regressions in the tool. They also detect any
+systemic error in the dataset: as entries are added and used to develop and refine the tool, any
+drift in standards causes failures in existing tests, which must be fixed by updating the
+existing entries to the new standard.
 
 \begin{figure}
   \centering
@@ -754,49 +590,83 @@ different things of the same bytes and cases that await a decision of the annota
 
 \input{figures/dataset_growth_table.tex}
 
-The dataset grows in three ways. Sampling rounds over the corpus are drawn, inspected and solved,
-as described above. Hand-written fixtures are added as encountered in use, so that the
-dataset accumulates the cases that impact users of the tool.
-
 Figure~\ref{fig:growth} and Table~\ref{tab:growth} show the dataset growth. The first hand
 mapping in the present format was committed in \GrowthFirstMonth{}. The dataset grew at a median
 of \GrowthMedianPerWeek{} new changes per week and at most \GrowthMaxPerWeek{} in one week, to
 \GrowthCodeFixtures{} mapped and \GrowthPaintedFixtures{} painted code changes and
-\GrowthContentFixtures{} judged changes to other content. The dates are those of the first commit
-of a fixture under its current name, so changes to existing fixtures are not counted.
+\GrowthContentFixtures{} judged changes to other content.
 
-\subsection{Cross-validation with existing datasets}
+\textbf{Invariants.} As the dataset grows and the tool evolves, certain patterns that each entry
+must satisfy become obvious. We call these \emph{invariants}, and they are enforced as unit tests
+as part of the continuous integration. There are \InvariantCount{} invariants. They were added
+one at a time, as annotating and reviewing real changes turned up fixtures answering one question
+differently, and each was resolved by the annotators. The invariants have proven very efficient
+at detecting random errors, especially small human errors.
+
+\input{figures/invariants_table.tex}
+
+Table~\ref{tab:invariants} shows the invariants in five families. Three rules concern the
+\emph{form} of any painting: no highlight ends in a row's trailing whitespace, no two painted
+ranges claim the same byte, and a token such as \texttt{<=} or \texttt{private} is painted
+whole. Ten state what each \emph{preset} paints and how the two relate: \emph{Extended} covers
+everything \emph{Minimal} covers; a line that is inserted or deleted whole is painted whole
+under \emph{Extended}; \emph{Minimal} never paints a line's indentation; a renamed identifier is
+painted at its differing words under \emph{Minimal} and entire under \emph{Extended}; and the
+two presets never disagree about what survived. Ten require the painting to \emph{agree} with
+the mapping: a leaf that the mapping pairs with an identical leaf is never painted deleted on one
+side and inserted on the other, a leaf the mapping deletes has at least one painted byte, and a
+byte painted as moved is never one the mapping leaves unmatched. Four keep \emph{syntactic
+units} together: a \texttt{;} goes with its statement in the mapping and in the painting, a
+bracket with its partner, and the dot of a call with the member called. Five concern the
+\emph{form of a mapping}, for example that two subtrees recorded as identical carry the same
+tokens.
+
+The invariants also repair the ground truth. When the set reached \InvariantRepairRuleCount{}
+rules, the ground truth of all fixtures broke them \InvariantRepairBeforeViolations{} times in
+\InvariantRepairBeforeFixtures{} fixtures. As each invariant is introduced, we queue each
+violation for review by an annotator, which left \InvariantRepairAfterViolations{} violations in
+\InvariantRepairAfterFixtures{} fixtures.
+
+\textbf{Long-term mechanisms.} In addition to continuous tests, we have two long-term mechanisms.
+First, when available, LLM tokens are used to review the dataset. To be clear, the LLMs are not
+used to create the data; they only add items to a human review queue. Second, tool users are
+encouraged to file issues with incorrect diffs. While relatively few such reports arrive, each
+one is added as a test case to the dataset, so that the quality of the dataset is permanently
+improved.
+
+\subsection{Cross-validation with an external oracle}
 \label{sec:oracle}
 
 The AST node-mapping oracle of Alikhanifard and Tsantalis~\cite{astdiffbenchmark} records node
-correspondences for \OracleCases{} bug-fixing changes of Defects4J over \OracleUnits{} Java
-compilation units, built by running six tools, inspecting every diff by hand against six stated criteria, and
-resolving disagreements by vote. It was authored by different people, for a different tool, on a
-different AST, before \textsc{OmniDiff} existed.
+correspondences for \OracleCases{} bug-fixing changes of Defects4J~\cite{defects4j} over
+\OracleUnits{} Java compilation units, built by running six tools, inspecting every diff by hand
+against six stated criteria, and resolving disagreements by vote. It was authored by different
+people, for a different tool, on a different AST, before \textsc{OmniDiff} existed.
 
 Their oracle uses Eclipse JDT nodes and ours tree-sitter nodes, so the two can be compared only
 where a character span match is made. \OracleResolutionRate{}\% of records can be compared; the
-remainder are JDT constructs tree-sitter does not model separately,
-chiefly the elements inside a Javadoc comment, which tree-sitter reads as a single token.
+remainder are JDT constructs tree-sitter does not model separately, chiefly the elements inside a
+Javadoc comment, which tree-sitter reads as a single token.
 
 The comparison has been run over the \OracleHumanUnits{} compilation units, and the mappings
-agree to \OracleHumanPrecision{}\%: \OracleHumanDisagreements{}
-disagreeing node pairs out of \OracleHumanMappings{}, and \OracleHumanStatementDisagreements{} of
+agree to \OracleHumanPrecision{}\%: \OracleHumanDisagreements{} disagreeing node pairs out of
+\OracleHumanMappings{}, and \OracleHumanStatementDisagreements{} of
 \OracleHumanStatementMappings{} at statement level.
 
-\section{Content of Real-World Changes}
-\label{sec:content}
+\section{Analysis}
+\label{sec:analysis}
 
-This section measures real-world diffing tool inputs: which content commits change, how large the
-changes are, and whether they can be visualised within one second.
+We analysed the dataset described in Section~\ref{sec:dataset} to determine the requirements a
+modern diffing tool must meet. This section reports that analysis and states each
+requirement as it arises.
 
-\textbf{RQ1.1.} What type of content do real-world changes contain?
+\subsection{What changes}
+\label{sec:what-changes}
 
-Over the \CorpusCloneDepth{} most recent commits of each repository of the Full list, we counted
-\ChangeCensusChanges{} changes. Git treats \ChangeCensusBinaryPct{}\% of them
-(\ChangeCensusBinary{}) as binary. We then classified by bytes each of the
-\ContentCensusChanges{} changed files that the commits' trees still hold, leaving out submodule
-entries.
+We first measured which content changes. Over the \CorpusCloneDepth{} most recent commits of
+each repository of the Full list, we counted \ChangeCensusChanges{} changes. Git treats
+\ChangeCensusBinaryPct{}\% of them (\ChangeCensusBinary{}) as binary. We then classified by
+bytes each of the \ContentCensusChanges{} changed files that the commits' trees still hold.
 
 \begin{table}
   \caption{Changed files over the corpus's recent history, by type.}
@@ -819,51 +689,40 @@ entries.
   \end{tabular}
 \end{table}
 
-Table~\ref{tab:content-census} shows the distribution. Pictures are the most widespread content other than text by far, changed in
-\ContentCensusPicturesRepos{} repositories, followed by archives and PDFs. The \emph{Other} row,
-\ContentCensusLeftPct{}\% of changes, is mostly text in legacy encodings, compiled objects, audio,
-and fonts. Within text, \ChangeCensusCodeOfTextPct{}\% of the changed files were code, and the rest is data,
-configuration and documentation. The share is held down by one kind of file: the
-\ChangeCensusGlifChanges{} changes to \texttt{.glif} glyph sources in \ChangeCensusGlifRepos{} font
-repositories are \ChangeCensusGlifOfTextPct{}\% of all changed text files, and without them code
-is \ChangeCensusCodeOfTextNoGlifPct{}\%.
+Table~\ref{tab:content-census} shows the distribution. Textual content is
+\ContentCensusTextPct{}\% of changed files, and other content is the remainder. Within text,
+\ChangeCensusCodeOfTextPct{}\% of the changed files were code, and the rest is data,
+configuration and documentation. Graphical content---pictures, fonts and cursors---is the second
+most common family, changed in \ContentCensusPicturesRepos{} repositories for pictures alone,
+followed by archives, PDFs and other binary content.
 
-\begin{resultbox}{RA1.1 (Content)}
-  \ContentCensusTextPct{}\% of the \ContentCensusChanges{} changed files hold text, of which code
-  is \ChangeCensusCodeOfTextPct{}\%, and \ContentCensusFamiliesPct{}\% hold pictures, archives, PDFs, fonts, message
-  catalogs or cursors.
-\end{resultbox}
+\begin{figure}
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/tips}
+  \caption{Distribution of file types across open-source repositories.}
+  \label{fig:tips}
+\end{figure}
 
-\textbf{RQ1.2.} How large are real-world changes?
-\label{sec:edit-shape}
+By count, most changes are small. Figure~\ref{fig:corpus-shape} shows the distribution of
+changes by the percentage of file content changed, per type. The median code-file edit changes
+\EditsLinesPerFilePFifty{} lines, or only \EditsChurnPFiftyPct{}\% of the file.
+\EditsFileEditsUnderTenPct{}\% of file edits change ten lines or fewer. The median changed
+picture has only \ContentSizePicturesSharePFiftyPct{}\% of its pixels changed, mostly
+compression and encoding artefacts. The outliers are documents, with the median PDF being
+completely rewritten (\ContentSizePdfsSharePFiftyPct{}\% of its pages changed).
 
-\textbf{Code.} The size of a code change can be counted in lines. Across both
-repository lists we analysed \EditsCommits{} commits, at most \CorpusCloneDepth{} commits deep
-per repository, so that large repositories, notably the Linux kernel, do not skew the results.
-They hold \EditsCodeFileEdits{} code-file edits, of which \EditsModifiedSharePct{}\% were
-modifications; the remainder created or deleted a file and so present no pair of versions to
-compare. To allow for comparison with existing research, the standard \texttt{git diff} was used
-to count changed lines.
-
-The bottom row of Figure~\ref{fig:corpus-shape} shows the sizes of the edits. The median file
-edit changes \EditsLinesPerFilePFifty{} lines and the median commit
-\EditsLinesPerCommitPFifty{}; \EditsFileEditsUnderTenPct{}\% of file edits and
-\EditsCommitsUnderTenPct{}\% of commits change ten lines or fewer, while the 99th percentiles are
-\EditsLinesPerFilePNinetyNine{} and \EditsLinesPerCommitPNinetyNine{} lines. Our results are
-broadly aligned with existing research, among them Arafat and Riehle, who report that 47.5\% of
-all commits touch 10 lines or fewer~\cite{commit-size-distribution-paper}, with the long tail
-stretching to tens of thousands of lines. The median edit rewrites only \EditsChurnPFiftyPct{}\%
-of the file it touches, and \EditsChurnUnderFivePct{}\% of edits rewrite under 5\%. In the 99th
-percentile, an edit rewrites the file entirely (\EditsChurnPNinetyNinePct{}\%).
-
-\textbf{Other content.} A line count has no meaning for other content, so we measure each type
-in its own unit: the pixels of a picture or a cursor, and the members of a container (the entries
-of an archive, the tables and glyphs of a font, the messages of a catalog, the pages of a PDF).
-Table~\ref{tab:content-size} shows the sizes over the \ContentSamplePairs{} sampled pairs of
-Section~\ref{sec:diff-shape}. The types differ widely. The median changed picture has
-\ContentSizePicturesSharePFiftyPct{}\% of its pixels changed, and the median changed font and
-catalog \ContentSizeFontsSharePFiftyPct{}\% and \ContentSizeCatalogsSharePFiftyPct{}\% of their
-members, while the median changed PDF and cursor change entirely.
+\begin{figure*}
+  \centering
+  \includegraphics[width=\linewidth]{figures/corpus_shape}
+  \caption{The shape of the corpus: the share of the
+  population at or below the value on the axis, with the median, 90th and 99th percentiles marked
+  on each curve and the maximum in the corner. Top: size of every code file in the corpus, in
+  lines and bytes, and in AST nodes for the code files that parse. Bottom: size of every
+  code-file modification in the corpus's recent history, in lines changed per file, lines changed
+  per commit, and the share of the file an edit rewrites. The horizontal axes are logarithmic
+  except the last.}
+  \label{fig:corpus-shape}
+\end{figure*}
 
 \begin{table}
   \caption{Size of changes to other content, over the sampled pairs. \emph{File} is the median
@@ -886,136 +745,91 @@ members, while the median changed PDF and cursor change entirely.
   \end{tabular}
 \end{table}
 
-\begin{resultbox}{RA1.2 (Size)}
-  The median code-file edit changes \EditsLinesPerFilePFifty{} lines and rewrites
-  \EditsChurnPFiftyPct{}\% of its file; \EditsFileEditsUnderTenPct{}\% of edits change ten lines
-  or fewer, and at the 99th percentile an edit rewrites its file entirely. The median changed
-  picture has \ContentSizePicturesSharePFiftyPct{}\% of its pixels changed; the median changed
-  PDF changes entirely.
+However, all content types do reach 100\%, and the long tail is substantial: at the 99th
+percentile, a code-file edit rewrites its file entirely (\EditsChurnPNinetyNinePct{}\%).
+
+\begin{resultbox}{Requirement 1 (Shape of changes)}
+  A diffing tool must support both quickly finding small changes in otherwise untouched files
+  and quickly identifying strongly different files that do not share anchor points. The median
+  code-file edit changes \EditsLinesPerFilePFifty{} lines and rewrites
+  \EditsChurnPFiftyPct{}\% of its file; at the 99th percentile an edit rewrites its file
+  entirely.
 \end{resultbox}
 
-A diffing tool therefore has to be good at two jobs: finding a little changed content in an
-otherwise untouched file, which is the overwhelming majority of changes, and staying usable
-when nothing is left to anchor on.
+\subsection{Uniqueness of changes}
+\label{sec:uniqueness}
 
-\textbf{RQ1.3.} What percentage of real-world changes can be visualised within one second?
-\label{sec:speed}
+As Section~\ref{sec:definitions} defines, diff visualisations are not unique: while there are
+theoretically infinitely many visualisations, we measured several dimensions that influence diff
+tooling requirements.
 
-Whether a change can be visualised within an interactive budget depends on its content. A line
-script or a pixel difference is computed in time that is close to linear for typical inputs. Code
-is the content whose delta is expensive: the asymptotic complexity of APTED and Zhang--Shasha is
-$O(n^3)$ for general trees, where $n$ is the number of nodes, although APTED performs considerably
-better on real trees because it is less sensitive to the tree shape.
+Focusing on text content, the authors painted diffs in the dataset. Each character in the
+file was either left unpainted or was painted in one of four colours: red for deleted characters,
+green for added, grey for moved and yellow for updated. The yellow and grey painting pairs
+characters in the before and after text; red can only be before and green only after. These
+paintings are one correct possible visualisation. For each file pair, two visualisations were
+painted: a \emph{minimal} visualisation, where the fewest number of characters consistent with a
+correct visualisation were painted, and an \emph{Extended} painting, where ease of understanding
+was the priority. The Extended painting is somewhat subjective, since any unpainted character can
+always be painted grey; doing so however visually clutters the diff and makes it harder to
+understand.
 
-One second was chosen as a budget because it is where interaction stops feeling immediate.
-Nielsen's response-time limits~\cite{nielsen-usability} put one second at the boundary at which a
-user's flow of thought stays uninterrupted but the delay becomes noticeable; below about 100\,ms
-a response reads as instantaneous. Practitioners rate the reaction time of review tooling as very
-important~\cite{kudrjavets-2023}, and developer satisfaction with code review falls as changes
-wait longer~\cite{meta-review-time-2022}. Developers have had decades to get used to instant
-diffs from line-based tools, so any tool that expects to be adopted has to meet or exceed existing performance.
+\textbf{Visualisation uniqueness.} Of the \PresetPainted{} painted changes,
+\PresetBothFixtures{} (\PresetBothPct{}\%) carry both a \emph{Minimal} and an
+\emph{Extended} painting, the annotator's finding that a reader who wants only what changed and
+a reader who wants its surroundings marked are both right. \PresetSingleFixtures{}
+(\PresetSinglePct{}\%) carry one painting that names no preset: for these a human considers the
+rendering settled, whatever the reader's preference.
 
-We sampled \RqOnePairsAttempted{} real (before, after) file pairs from single-parent commits in
-the corpus, stratified per language and per size bucket, with the buckets defined in
-Section~\ref{sec:diff-shape}: up to \RqOnePerCell{} pairs in each of the \RqOneCells{} cells of
-\RqOneLanguages{} languages and \RqOneBuckets{} buckets. \RqOneFullCells{} cells reached that
-target; the rest hold every pair the corpus had. On each pair, we ran our optimised APTED
-implementation, with a one-second budget enforced by operating-system limits. The computation is
-only the first step of a visualisation, so a pair that exceeds the budget here cannot be
-visualised from its exact delta within one second, whatever the rendering costs.
+\input{figures/preset_table.tex}
+
+We compared the two paintings byte by byte on the \PresetCensusFixtures{} changes that carry
+both. \emph{Minimal} paints \PresetMinimalBytes{} bytes and \emph{Extended}
+\PresetExtendedBytes{}, \PresetExtendedOverMinimal{} times as many. \emph{Extended} never
+leaves unpainted a byte that \emph{Minimal} paints, which is one of the invariants. The two
+paintings are byte-identical on \PresetIdenticalFixtures{} of the changes.
+Table~\ref{tab:presets} shows what the \PresetAddedBytes{} bytes that only \emph{Extended}
+paints hold. \PresetAddedWhitespacePct{}\% of them are whitespace, almost all of it the
+indentation and spacing of inserted and deleted lines. \PresetAddedCodePct{}\% are code: the
+unchanged part of a renamed identifier or a changed number, which \emph{Extended} paints as part
+of the update, and code that moved, which \emph{Extended} marks as moved in more cases than
+\emph{Minimal} does.
 
 \begin{figure*}
   \centering
-  \includegraphics[width=\linewidth]{figures/time_budget}
-  \caption{The one-second budget, read the same way twice. Left: the share of sampled file pairs
-  whose whole-tree APTED computation completes within the time on the axis, per artifact
-  category; the height of each curve at the dashed line is RA1.3, and the pairs the budget killed
-  are the gap to 100\%. Right: wall-clock per diff for every tool configuration of
-  Section~\ref{sec:tools}, every repeated run over every fixture, each timed as a whole process,
-  with \textsc{OmniDiff} drawn dash-dotted; the dotted curve is the tree-sitter parse alone, the floor
-  every AST-aware tool pays first. The dashed line is the same one second in both panels.}
-  \label{fig:time-budget}
+  \includegraphics[width=0.9\linewidth]{figures/preset_difference}
+  \caption{The \emph{Extended} hand painting against the \emph{Minimal} one, over the changes
+  painted both ways. Left: per change, the share of the bytes \emph{Extended} paints that
+  \emph{Minimal} paints as well, as a cumulative distribution. Right: per language with at least
+  fifteen such changes (count in parentheses), all the bytes \emph{Extended} paints: those it
+  alone paints, by what they hold, and in grey those \emph{Minimal} paints too.}
+  \label{fig:presets}
 \end{figure*}
 
-The left panel of Figure~\ref{fig:time-budget} shows, for each artifact category, the share of
-pairs completed as a function of the time allowed. Size decides the outcome: within one second
-the computation finishes for \RqOneCodeThirtyToHundredPct{}\% of code file pairs at 31 to 100
-lines and for \RqOneCodeHundredToThreeHundredPct{}\% at 101 to 300. The shape of the input
-matters as well: scripting languages complete more often than code, and data files less often.
+The majority of differences between the two paintings are on whitespace, and non-whitespace
+differences are almost exclusively moves or updates. The median change has \PresetExtraMedian{}
+bytes that only \emph{Extended} paints, the 90th percentile \PresetExtraPNinety{} and the
+largest \PresetExtraMax{}. Figure~\ref{fig:presets} shows the distribution.
 
-\begin{resultbox}{RA1.3 (Budget)}
-  Only \RqOneCodePct{}\% of code file pairs can be visualised within one second by
-  state-of-the-art tree edit distance algorithms alone.
-\end{resultbox}
+\textbf{Mapping uniqueness.} In addition to painting, the authors manually created an edit script
+for code diffs. Code diffs were parsed using tree-sitter~\cite{tree-sitter}, and the two ASTs
+were mapped to each other. A deterministic algorithm that converts such mappings to optimal edit
+scripts can be found in Chawathe et al.~\cite{chawathe-1996}.
 
-\section{Cost}
-\label{sec:gap}
-
-Section~\ref{sec:background} argues that a delta and a visualisation have different
-requirements. This section measures the distance between them: by how much of a delta reaches the
-reader, by the mappings no delta can express, by the mappings a cost model ranks below the
-cheapest, and by how often neither the delta nor the visualisation of a change is unique.
-
-\textbf{RQ2.1.} How much of a delta reaches the reader?
-
-For code, we count nodes that can be displayed at all. A syntax tree contains two kinds of
-nodes. Some carry text, such as an identifier, an operator, a literal or a comment.
-Others are pure structure: a \texttt{block} whose extent is exactly its children's, an
-\texttt{expression\_statement} wrapping one expression. A rendered diff highlights regions of
-source text, so a structural node does not appear in the output on its own. We call a node
-visible if any byte inside its extent lies outside every one of its children. A tool that maps
-every displayed token correctly and every structural wrapper wrongly produces a diff that is
-correct, and it scores badly on a metric that counts all nodes equally.
-
-For other content, we count the changes that have nothing to show. Every judged pair of
-Section~\ref{sec:ground-truth} differs in its bytes, so each has a non-empty byte delta. Of the
-\ContentVerdictPairs{} pairs, the annotators judged \ContentVerdictInvisible{} invisible,
-\ContentVerdictImperceptible{} imperceptible and \ContentVerdictArtifacts{} to hold only
-artifacts, \ContentVerdictNothing{} in all, and of the \ContentVerdictMembers{} changed members
-of containers that they judged separately, \ContentVerdictMembersNothing{}
-(\ContentVerdictMembersNothingPct{}\%) fall in the same three levels. The remaining pairs are
-\ContentVerdictEdited{} edited, \ContentVerdictRedrawn{} redrawn and \ContentVerdictReplaced{}
-replaced.
-
-\begin{resultbox}{RA2.1 (What reaches the reader)}
-  \InvisibleNodeShare{}\% of the AST nodes in \NumFixtures{} code changes carry no text of their
-  own and cannot appear in a rendered diff. Of \ContentVerdictPairs{} judged changes to other
-  content, all of which differ in their bytes, \ContentVerdictNothingPct{}\% show a viewer no
-  deliberate change.
-\end{resultbox}
-
-The consequence for code is that a rate over all nodes and a rate over visible nodes answer different questions, and any paper reporting
-one should state which. This paper reports both. The consequence for other content is that a
-tool which reports every pair with a non-empty delta as changed fails to capture
-nuance on \ContentVerdictNothingPct{}\% of them.
-
-\textbf{RQ2.2.} What percentage of real-world code changes have a shortest delta that the
-common edit operations (Insert, Delete, Update, Move) cannot express?
-
-The human solvers of Section~\ref{sec:ground-truth} were not able to solve all changes with a
-one-to-one mapping. \AmbiguityListWith{} of \AmbiguityListScored{} solved changes
-(\AmbiguityListPct{}\%) require an $N{:}M$ mapping: one or more nodes from one side map to one or
-more nodes from the other.\footnote{The most common cause of an $N{:}M$ mapping is a refactoring,
-where two or more similar blocks of code are moved into a common function. The preferred solution
-is the one that maps all of them as moved.} That rate is over the \AmbiguityListScored{} changes
-of the Curated and Full lists. The two lists agree within sampling noise, at
-\AmbiguityCuratedPct{}\% of \AmbiguityCuratedTotal{} changes on the Curated list and
-\AmbiguityFullPct{}\% of \AmbiguityFullTotal{} on the Full list
-(Table~\ref{tab:expressibility}). Those two are the datasets whose ambiguity pass is finished, and
-the pooled rate RA2.2 states is over them. The table also carries the Stratified sample
-(\AmbiguityStratifiedPct{}\%) and the Defects4J changes (\AmbiguityDefectsFourJPct{}\%), and a
-rate over all \AmbiguityScored{} changes, but all three are lower bounds: those two passes are
-still running, and a change nobody has reviewed for ambiguity is recorded as having none. The gap
-between \AmbiguityListPct{}\% and \AmbiguityAnyPct{}\% is the distance annotation still has to
-travel, not a difference between the datasets.
+The human AST mapping captured multiple solutions in two ways. First, groups of nodes could be
+matched as an ``any-to-any'' group: in such a mapping, any permutation of individual node matches
+is equally correct and has equal cost. Across the dataset the annotators recorded
+\AmbiguityGroups{} such groups, and \AmbiguityListWith{} of \AmbiguityListScored{} solved
+changes (\AmbiguityListPct{}\%) require an any-to-any mapping that the common edit operations
+(insert, delete, update, move) cannot express.
 
 \begin{table}
-  \caption{Changes whose human-preferred mapping needs an $N{:}M$ site, per dataset of
+  \caption{Changes whose human-preferred mapping needs an any-to-any site, per dataset of
   Section~\ref{sec:dataset} and pooled.}
   \label{tab:expressibility}
   \begin{tabular}{lrrr}
     \toprule
-    Dataset & $n$ & $N{:}M$ changes & Share \\
+    Dataset & $n$ & any-to-any changes & Share \\
     \midrule
     Curated & \AmbiguityCuratedTotal{} & \AmbiguityCuratedWith{} & \AmbiguityCuratedPct{}\% \\
     Full & \AmbiguityFullTotal{} & \AmbiguityFullWith{} & \AmbiguityFullPct{}\% \\
@@ -1034,244 +848,119 @@ travel, not a difference between the datasets.
   \footnotesize\textsuperscript{*}The ambiguity pass over the Stratified and Defects4J changes is
   not finished, so these three figures are lower bounds: a change nobody has reviewed for ambiguity
   is recorded as having none. \emph{Curated + Full} is the rate over the two datasets whose pass is
-  complete, and is the figure RA2.2 states.
+  complete.
 \end{table}
 
-\begin{resultbox}{RA2.2 (Expressibility)}
-  \AmbiguityListPct{}\% of code changes (\AmbiguityListWith{} of \AmbiguityListScored{}) have a
-  human-preferred delta that cannot be expressed using the common edit operations
-  (Insert, Delete, Update, Move).
-\end{resultbox}
+Second, AST mappings contain both visible and invisible nodes. Any node whose children cover its
+entire byte range only provides logical structure to the tree, and if the mapping of the children
+is fixed, the node can be solved arbitrarily and result in the same final diff. We found that
+\InvisibleNodeShare{}\% of all AST nodes do not in fact appear in the diff.
 
-This result influences how tools are scored, because no established tool can produce these
-mappings. The node-level accuracy of Section~\ref{sec:omnidiff} counts a group as correct whenever
-a tool's mapping is any of the pairings the group allows. The line-level comparison of
-Section~\ref{sec:tools} needs one answer per node, so it projects each group through a single
-representative pairing, members paired in source order.
-
-\textbf{RQ2.3.} What percentage of real-world code changes have a human-preferred delta whose
-cost is higher than that of the cheapest delta found?
-
-Tree differencing algorithms look for the cheapest delta, the one with the smallest number of
-operations needed to transform one tree into the other. We computed, for each change, the cost of
-the human mapping and the cost of a mapping found by a state-of-the-art matcher, under unit costs
-for insert, delete and update and a free move. Of the \CostScored{} changes
-compared,\textsuperscript{\ref{fn:in-progress}} the two costs are equal \CostTieFixtures{} times.
-In \CostHumanHigherFixtures{} (\CostHumanHigherPct{}\%) the human solution is strictly costlier.
-The most common reason is that humans treat groups of tokens as one unit, not by their syntax but
-by higher-level logic. A common example is the \texttt{return} keyword: if one function was added
-and another deleted, matching the two \texttt{return}s lowers the tree edit distance, but a human
-finds the match confusing, because the keyword ``belongs'' to the logic of the function that contains
-it. Existing tools address this: GumTree~\cite{gumtreediff-2014} does not match subtrees
-below a threshold size, to avoid such spurious mappings.
-
-\begin{resultbox}{RA2.3 (Cost)}
-  On at least \CostHumanHigherPct{}\% of code changes (\CostHumanHigherFixtures{} of
-  \CostScored{}), the human-authored mapping costs strictly more, under unit costs for insert,
-  delete and update and a free move, than a mapping a tree-differencing algorithm found for the
-  same change.
-\end{resultbox}
-
-Manually examining real-world changes, we found that some have several equally correct
-solutions. Figure~\ref{fig:ambiguous-example} is a motivating example.
-\begin{figure}
-  \small
-  \begin{tabular}{@{}p{0.46\linewidth}@{\hspace{0.04\linewidth}}p{0.46\linewidth}@{}}
-    \textsc{Before} & \textsc{After} \\
-    \midrule
-    \begin{minipage}[t]{\linewidth}
-\begin{verbatim}
-def is_even(x):
-  return x > 0 \
-    and x % 2 == 0
-\end{verbatim}
-    \end{minipage}
-    &
-    \begin{minipage}[t]{\linewidth}
-\begin{verbatim}
-def is_even(x):
-  return isinstance(x, int) \
-    and x > 0 \
-    and x % 2 == 0
-\end{verbatim}
-    \end{minipage} \\
-    \centering
-    \begin{forest}
-      baseline, for tree={font=\ttfamily\scriptsize, inner sep=1.5pt, l sep=5pt, s sep=3pt}
-      [return [bool, draw [cmp] [and] [cmp]]]
-    \end{forest}
-    &
-    \centering
-    \begin{forest}
-      baseline, for tree={font=\ttfamily\scriptsize, inner sep=1.5pt, l sep=5pt, s sep=3pt}
-      [return [bool, draw, dashed [bool, draw, dashed [call] [and] [cmp]] [and] [cmp]]]
-    \end{forest} \\
-  \end{tabular}
-  \caption{A change with no unique correct mapping. The before AST holds one
-  \texttt{boolean\_operator} node (\texttt{bool}, boxed) and the after AST two, one nested in the
-  other (dashed); matching the before node to either costs the same and renders the same.
-  Similarly for \texttt{and}.}
-  \label{fig:ambiguous-example}
-\end{figure}
-The AST of the before snippet contains one \texttt{boolean\_operator} node. The after snippet
-contains two, one a direct child of the other. There is no objective way to determine which of the
-two is added and which one should be matched. The edit distance of both mappings is exactly
-equal, and since \texttt{boolean\_operator} is an internal node with no rendering of its own, both
-also produce the same visualisation, so human judgement cannot break the tie either.
-
-\textbf{RQ2.4.} What percentage of real-world code changes have multiple optimal deltas?
-
-We count a change as admitting several optimal mappings when its ground truth records at least one
-multi-map group (Section~\ref{sec:ground-truth}). Within a group, any one-to-one pairing that
-covers the smaller side is equally correct, and the nodes left over on the other side are deleted
-or inserted. Across the dataset the annotators recorded \AmbiguityGroups{} such groups.
-
-Even without such groups, several solutions can exist. Where the annotator's mapping and a
+Even without any-to-any groups, several solutions can exist. Where the annotator's mapping and a
 matcher's mapping for one change cost exactly the same under the unit cost model and still
 disagree about which nodes pair with which, the cost function cannot separate two different
-answers. That happens on \CostTieDifferentFixtures{} of the \CostScored{} changes compared for
-RQ2.3 (\CostTieDifferentPct{}\%).
+answers. That happens on \CostTieDifferentFixtures{} of the \CostScored{} changes compared
+(\CostTieDifferentPct{}\%).
 
-\begin{resultbox}{RA2.4 (Mapping uniqueness)}
-  In at least \AmbiguityListPct{}\% of code changes (\AmbiguityListWith{} of
-  \AmbiguityListScored{}), humans found that some set of nodes admits several equally correct
-  pairings. Independently of that annotation, on \CostTieDifferentPct{}\% of changes the human
-  and an algorithmic mapping tie on cost while disagreeing on the mapping.
+\begin{resultbox}{Requirement 2 (Uniqueness)}
+  A diffing tool must find multiple correct visualisations and offer users settings, especially
+  related to whitespace and move detection. \PresetBothPct{}\% of painted changes admit both a
+  sparse and a generous correct rendering, \AmbiguityListPct{}\% of code changes have a
+  preferred correspondence the common edit operations cannot express, and
+  \InvisibleNodeShare{}\% of AST nodes never reach the screen.
 \end{resultbox}
 
-\textbf{RQ2.5.} What percentage of real-world code changes have multiple equally correct
-visualisations, and how do those differ?
+\subsection{Speed}
+\label{sec:speed}
 
-Settling the mapping does not settle what the reader sees. Of the \PresetPainted{} painted
-changes, \PresetBothFixtures{} (\PresetBothPct{}\%) carry a \emph{Minimal} and an \emph{Extended}
-painting, the annotator's finding that a reader who wants only what changed and a reader who wants
-its surroundings marked are both right. \PresetSingleFixtures{} (\PresetSinglePct{}\%) carry one
-painting that names no preset: for these a human considers the rendering settled,
-whatever the reader's preference. The remaining \PresetMinimalOnlyFixtures{} changes
-carry only a \emph{Minimal} painting and \PresetExtendedOnlyFixtures{} only an \emph{Extended} one
-so far.
+Section~\ref{sec:tools} goes into more detail, but existing tools can provide correct diffs in
+milliseconds. Research has shown that developers are very sensitive to
+latency~\cite{kudrjavets-2023,meta-review-time-2022}, and Nielsen's response-time
+limits~\cite{nielsen-usability} put one second at the boundary at which a user's flow of thought
+stays uninterrupted but the delay becomes noticeable; below about 100\,ms a response reads as
+instantaneous.
 
-\input{figures/preset_table.tex}
+The primary trade-off between existing tools is that content awareness and higher-quality
+visualisations are slower to compute, especially for code. The fastest exact tree edit
+distance algorithm is APTED~\cite{apted-2015}, with $O(n^3)$ worst-case complexity for general
+trees. We implemented a high-performance APTED implementation and measured how many changes can
+be processed within one second.
+
+We sampled \RqOnePairsAttempted{} real (before, after) file pairs from single-parent commits in
+the corpus, stratified per language and per size bucket. On each pair, we ran our optimised APTED
+implementation, with a one-second budget enforced by operating-system limits.
 
 \begin{figure*}
   \centering
-  \includegraphics[width=0.9\linewidth]{figures/preset_difference}
-  \caption{The \emph{Extended} hand painting against the \emph{Minimal} one, over the changes
-  painted both ways. Left: per change, the share of the bytes \emph{Extended} paints that
-  \emph{Minimal} paints as well, as a cumulative distribution. Right: per language with at least
-  fifteen such changes (count in parentheses), all the bytes \emph{Extended} paints: those it alone
-  paints, by what they hold, and in grey those \emph{Minimal} paints too.}
-  \label{fig:presets}
+  \includegraphics[width=\linewidth]{figures/time_budget}
+  \caption{The one-second budget, read the same way twice. Left: the share of sampled file pairs
+  whose whole-tree APTED computation completes within the time on the axis, per artifact
+  category; the pairs the budget killed are the gap to 100\%. Right: wall-clock per diff for
+  every tool configuration of Section~\ref{sec:tools}, every repeated run over every fixture,
+  each timed as a whole process, with \textsc{OmniDiff} drawn dash-dotted; the dotted curve is
+  the tree-sitter parse alone, the floor every AST-aware tool pays first. The dashed line is the
+  same one second in both panels.}
+  \label{fig:time-budget}
 \end{figure*}
 
-We compared the two paintings byte by byte on the \PresetCensusFixtures{} changes that carry
-both.\footnote{One change with two paintings is left out: its paintings are two alternatives
-that name no preset.} \emph{Minimal} paints \PresetMinimalBytes{} bytes and \emph{Extended}
-\PresetExtendedBytes{}, \PresetExtendedOverMinimal{} times as many. \emph{Extended} never leaves
-unpainted a byte that \emph{Minimal} paints (\PresetMinimalOnlyBytes{} such bytes), which is one of
-the invariants, and the two give \PresetRelabelledBytes{} bytes different labels. The two paintings
-are byte-identical on \PresetIdenticalFixtures{} of the changes, as expected: an annotator who
-would paint both alike records a single painting instead. Table~\ref{tab:presets} shows what the
-\PresetAddedBytes{} bytes that only \emph{Extended} paints hold. \PresetAddedWhitespacePct{}\% of
-them are whitespace, almost all of it the indentation and spacing of inserted and deleted lines.
-\PresetAddedCodePct{}\% are code: the unchanged part of a renamed identifier or a changed number,
-which \emph{Extended} paints as part of the update, and code that moved, which \emph{Extended} marks
-as moved in more cases than \emph{Minimal} does.
+The left panel of Figure~\ref{fig:time-budget} shows, for each artefact category, the share of
+pairs completed as a function of the time allowed. Size decides the outcome: within one second
+the computation finishes for \RqOneCodeThirtyToHundredPct{}\% of code file pairs at 31 to 100
+lines and for \RqOneCodeHundredToThreeHundredPct{}\% at 101 to 300.
 
-The difference is small for most changes and large for a few. The median change has
-\PresetExtraMedian{} bytes that only \emph{Extended} paints, the 90th percentile
-\PresetExtraPNinety{} and the largest \PresetExtraMax{}. The left panel of
-Figure~\ref{fig:presets} shows the distribution relative to the size of the painting: in the
-median change, \emph{Minimal} paints \PresetKeptMedianPct{}\% of the bytes \emph{Extended} paints.
-The right panel shows that the share differs by language, and that what is added differs as
-well: mostly whitespace in C\#, Java, Python, Rust, C++ and Go, mostly code in shell scripts and
-CSS. We conjecture
-that in those two a changed word or value is short and the unchanged remainder that \emph{Extended}
-paints with it is long by comparison.
+We found that only \RqOneCodePct{}\% of code file pairs can be visualised within one second
+without adding pre- and post-processing or heuristics.
 
-\begin{resultbox}{RA2.5 (Visualisation uniqueness)}
-  Of the \PresetPainted{} painted changes, \PresetBothFixtures{} (\PresetBothPct{}\%) admit a
-  sparse and a generous correct rendering, and \PresetSingleFixtures{} (\PresetSinglePct{}\%)
-  have exactly one optimal rendering. Where both exist, the generous one paints
-  \PresetExtendedOverMinimal{} times the bytes, \PresetAddedWhitespacePct{}\% of which is
-  whitespace.
+\begin{resultbox}{Requirement 3 (Speed)}
+  A diffing tool must process \SpeedTargetPctFull{}\% of files in under \SpeedTargetMs{}\,ms and \SpeedTargetPctFast{}\% of files in under \SpeedTargetMsFast{}\,ms.
+  Only \RqOneCodePct{}\% of code file pairs can be visualised within one second by
+  exact tree edit distance alone; the remaining pairs need pre- and post-processing
+  or heuristics to meet the budget.
 \end{resultbox}
 
 \section{State of the Art}
 \label{sec:tools}
 
-This section measures what established tools do with real changes: what they show for each type
-of content, and, for code, how accurately and how fast.
+This section benchmarks established tools against the human ground truth: what they show for each
+type of content, and, for code, how accurately and how fast.
 
-%% RQ3.1-RQ3.3 are stated here, next to the measurements that answer them. Section 1 names them
-%% by group; keep the wording in step.
-\textbf{RQ3.1.} What do established tools show for each type of content?
+\textbf{Coverage.} For text, \texttt{diff} and \texttt{git diff} show a line script, and they do
+so for every text file, whatever it holds. For the \ChangeCensusBinaryPct{}\% of changed files
+that git judges binary, git shows that the two versions differ and nothing else, unless a user has
+configured a converter for the format. The AST-aware tools read code in the languages they have a
+grammar for: of the \UnixDiffFixtures{} code changes of the comparison below, diffsitter's
+compiled-in grammar set processes \DiffsitterFixtures{}, GumTree's generator set
+\GumTreeFixtures{}, difftastic's \DifftasticFixtures{}, and srcDiff, which parses five
+languages, \SrcDiffFixtures{}. diffoscope unpacks containers and compares what is inside them as
+text or as bytes, and pixelmatch counts the pixels of two pictures that differ visibly. None of
+the tools we know of states for a changed picture, font or archive how much of the change a viewer
+would see.
 
-For text, \texttt{diff} and \texttt{git diff} show a line script, and they do so for every text
-file, whatever it holds. For the \ChangeCensusBinaryPct{}\% of changed files that git judges
-binary (RA1.1), git shows that the two versions differ and nothing else, unless a user has
-configured a converter for the format. The tools that go further each cover a part of the
-content. The AST-aware tools read code in the languages they have a grammar for: of the
-\UnixDiffFixtures{} code changes of the comparison below, diffsitter's compiled-in grammar set
-processes \DiffsitterFixtures{}, GumTree's generator set \GumTreeFixtures{}, difftastic's
-\DifftasticFixtures{}, and srcDiff, which parses five languages, \SrcDiffFixtures{}. diffoscope
-unpacks containers and compares what is inside them as text or as bytes, and pixelmatch counts
-the pixels of two pictures that differ visibly. None of the tools we know of states for a
-changed picture, font or archive how much of the change a viewer would see, which is what the
-verdicts of Section~\ref{sec:ground-truth} record, so we could score no established tool against
-them.
-
-\begin{resultbox}{RA3.1 (Coverage)}
-  Git shows a line script for the \ChangeCensusTextPct{}\% of changed files it reads as text and
-  only a notice for the \ChangeCensusBinaryPct{}\% it judges binary. Of four AST-aware tools, the
-  broadest reads \DifftasticFixtures{} of \UnixDiffFixtures{} sampled code changes and the
-  narrowest \SrcDiffFixtures{}.
-\end{resultbox}
-
-\textbf{RQ3.2.} How accurately do current state-of-the-art diffing tools find the
-human-preferred visualisation?
-
-\textbf{RQ3.3.} How fast are they?
-
-\textbf{Comparison tools.} We measure eight established tools, all introduced in
-Section~\ref{sec:background-tools}, on \UnixDiffFixtures{} of the code changes of
-Section~\ref{sec:dataset}.\textsuperscript{\ref{fn:in-progress}} \texttt{git diff} is measured
-under each of its four algorithms, Myers, minimal, patience and histogram, giving eleven
-configurations in all. Five configurations report at line granularity only: Unix \texttt{diff}
-and the four \texttt{git} algorithms. Six report sub-line detail: BDiff~\cite{bdiff}, Neovim's
-diff mode, and the four AST-aware tools, GumTree (\GumTreeVersion{})~\cite{gumtreediff-2014},
-difftastic~\cite{difftastic}, diffsitter~\cite{diffsitter} and srcDiff~\cite{decker-2020}. Our
-own tool's figures are reported in Section~\ref{sec:omnidiff}, on the same basis and against the
-same ground truth.
+\textbf{Comparison tools.} We measure eight established tools on \UnixDiffFixtures{} of the code
+changes of Section~\ref{sec:dataset}. \texttt{git diff} is measured under each of its four
+algorithms, Myers, minimal, patience and histogram, giving eleven configurations in all. Five
+configurations report at line granularity only: Unix \texttt{diff} and the four \texttt{git}
+algorithms. Six report sub-line detail: BDiff~\cite{bdiff}, Neovim's diff mode, and the four
+AST-aware tools, GumTree (\GumTreeVersion{})~\cite{gumtreediff-2014},
+difftastic~\cite{difftastic}, diffsitter~\cite{diffsitter} and srcDiff~\cite{decker-2020}.
 
 \textbf{Line-level agreement.} None of the eleven configurations reports a node mapping or a
 painting in a form that can be compared directly, so we compare them on source lines against the
 human visualisation: the lines the hand painting touches, a line counting as changed when any of
 its bytes is painted, over the \UnixDiffPaintingLineFixtures{} changes that carry a painting.
 Where a change has a \emph{Minimal} and an \emph{Extended} painting, a tool agrees when it agrees
-with either. Because the tools cover different subsets of the changes (RA3.1), percentages are
-used.
+with either.
 
-We report agreement per change rather than pooled over lines in
-Table~\ref{tab:painting-line-buckets}. \emph{Perfect} means zero mismatched lines. $\ge$99\% is
-``a developer has to look twice''; 95--99\% is ``a developer has to check''. Below 95\% the tool
-is no longer usable.
+\input{figures/benchmark_other_painting_lines.tex}
 
-\begin{resultbox}{RA3.2 (Tool accuracy)}
 srcDiff shows \SrcDiffPaintingLinePerfectPct{}\% of the painted code changes it parses with the
 same lines as the hand painting, but it parses five languages; no tool that parses most of the
 changes does so for much more than two thirds of them, the best being difftastic at
 \DifftasticPaintingLinePerfectPct{}\%.
-\end{resultbox}
-
-\input{figures/benchmark_other_painting_lines.tex}
 
 \textbf{Byte-level agreement.} A line is a coarse unit: a tool that marks a whole line agrees with
 a painting that marks one word of it. Table~\ref{tab:painting-bytes} compares each tool's changed
-bytes with the bytes the hand painting paints, against each painting of a change separately. A
-line-only tool is almost never exact against a \emph{Minimal} painting, which leaves the unchanged
-part of a line unpainted; against \emph{Extended} it does better, and the sub-line tools do better
-still on the changes with one rendering.
+bytes with the bytes the hand painting paints, against each painting of a change separately.
 
 \input{figures/benchmark_other_painting_bytes.tex}
 
@@ -1279,35 +968,26 @@ still on the changes with one rendering.
 mapping touches covers every change, painted or not, \UnixDiffFixtures{} in all. There too srcDiff
 is the most accurate established tool on the changes it parses, at \SrcDiffPerfectPct{}\%, and
 no tool that parses most of them reaches more than \DifftasticPerfectPct{}\%
-(Table~\ref{tab:agreement-buckets}), and
-Figure~\ref{fig:agreement-by-dataset} splits it by the dataset each change was sampled from.
+(Table~\ref{tab:agreement-buckets}).
 
 \input{figures/benchmark_other_buckets_combined.tex}
 
 \begin{figure*}
   \centering
   \includegraphics[width=\linewidth]{figures/benchmark_other_buckets_by_dataset}
-  \caption{The line-level agreement with the human mapping of Table~\ref{tab:agreement-buckets}, split by the dataset
-  of Section~\ref{sec:dataset} each fixture was drawn from, with the pooled reading on the right.
-  Each bar is one configuration over the fixtures it supports ($n$ beside the bar); the segments
-  are the four agreement buckets, and the Perfect segment carries its share.}
+  \caption{The line-level agreement with the human mapping of Table~\ref{tab:agreement-buckets},
+  split by the dataset of Section~\ref{sec:dataset} each fixture was drawn from, with the pooled
+  reading on the right. Each bar is one configuration over the fixtures it supports ($n$ beside
+  the bar); the segments are the four agreement buckets, and the Perfect segment carries its
+  share.}
   \label{fig:agreement-by-dataset}
 \end{figure*}
 
-The split by dataset in Figure~\ref{fig:agreement-by-dataset} orders the datasets almost the same
-way for every configuration: each scores its own best on either the Stratified sample or the
-Defects4J changes, and all five line-granularity configurations do best on Defects4J. Bug fixes are short,
-localised edits, which is the shape a line-based diff recovers most reliably, so the ordering is a
-property of the datasets rather than of any tool.
-
 \textbf{Cost.} Table~\ref{tab:speed-vs-others} shows wall-clock percentiles, sorted fastest to
 slowest by median. Each tool is measured over the changes it supports rather than over one common
-subset, so the populations behind these rows differ: the text-based tools draw on every change,
-while an AST tool draws only on the languages its grammars cover. Two tools are reported twice:
-GumTree once invoked as a fresh process per change, the realistic cost of a single command-line
-invocation, and once run inside one persistent JVM across all changes, isolating JVM startup from
-GumTree's own matching cost; and BDiff likewise per process and inside one persistent Python
-interpreter, for the same reason.
+subset. Two tools are reported twice: GumTree once invoked as a fresh process per change and once
+run inside one persistent JVM across all changes; and BDiff likewise per process and inside one
+persistent Python interpreter.
 
 \begin{table}
   \caption{Wall-clock time percentiles for the eleven tool configurations, milliseconds, sorted
@@ -1339,180 +1019,80 @@ interpreter, for the same reason.
   \end{tabular}
 \end{table}
 
-\begin{resultbox}{RA3.3 (Tool cost)}
 The eleven configurations span more than two orders of magnitude at the median, from Unix
 \texttt{diff}'s \SpeedUnixDiffPFifty{}\,ms to BDiff's \SpeedBDiffColdPFifty{}\,ms per
-invocation. At the 99th percentile the same range runs from \SpeedUnixDiffPNinetyNine{}\,ms to
-\SpeedGumTreeColdPNinetyNine{}\,ms, three orders of magnitude apart.
-\end{resultbox}
-
-We report both a cold and a warm figure for GumTree and BDiff because they answer different
-questions: the cold number is what a developer running a diff from the command line waits for,
-and the warm number is the matching cost once process startup is amortised away. Every timing
-number in this paper is the result of repeated runs rather than a single measurement. Each tool
-is run \TimingRepeats{} times on every change, and the percentiles are taken over every
-individual run pooled across changes rather than over per-change means: the repeat count is
-uniform, so no change is over-weighted.
+invocation. Every timing number is the result of repeated runs rather than a single measurement:
+each tool is run \TimingRepeats{} times on every change.
 
 \section{\textsc{OmniDiff}}
 \label{sec:omnidiff}
 
-This section is the paper's tool contribution. \textsc{OmniDiff} is developed in the open. On
-\ProjectStatsDate{} its repository, created in \ProjectCreated{}, had \ProjectStars{} GitHub stars. Developers star a repository to show appreciation and to bookmark
-it~\cite{borges-stars-2018}, so we report the count as a signal of interest, not of use.
-\textsc{OmniDiff} recognises the content of a pair from its bytes (Section~\ref{sec:omnidiff-recognition}),
-diffs code with a grammar by mapping its AST and projecting the mapping to a painting, and any
-other text line by line (Section~\ref{sec:omnidiff-code}), and diffs binary content by one of
-two content engines (Section~\ref{sec:omnidiff-content}). Table~\ref{tab:findings-to-design}
-shows what each empirical result decided in its design, and Section~\ref{sec:omnidiff-evaluation}
-evaluates the tool against the same ground truth and on the same basis as the tools of
-Section~\ref{sec:tools}.
+This section presents \textsc{OmniDiff}, the paper's tool contribution, and evaluates it against
+the same ground truth and on the same basis as the tools of Section~\ref{sec:tools}.
+\textsc{OmniDiff} is developed in the open. On \ProjectStatsDate{} its repository, created in
+\ProjectCreated{}, had \ProjectStars{} GitHub stars. Developers star a repository to show
+appreciation and to bookmark it~\cite{borges-stars-2018}, so we report the count as a signal of
+interest, not of use.
 
-\begin{table}
-  \caption{What each empirical result decided in \textsc{OmniDiff}'s design.}
-  \label{tab:findings-to-design}
-  \small
-  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.44\linewidth}>{\raggedright\arraybackslash}p{0.52\linewidth}@{}}
-    \toprule
-    Finding & Consequence \\
-    \midrule
-    \ChangeCensusBinaryPct{}\% of changed files are binary to git, and pictures change in
-      \ContentCensusPicturesRepos{} repositories (RA1.1)
-      & Content is recognised by its bytes and diffed by what it holds \\ \addlinespace
-    The median edit rewrites \EditsChurnPFiftyPct{}\% of its file (RA1.2)
-      & Phase 1 settles the unchanged majority by hashing before any edit-distance computation
-        runs \\ \addlinespace
-    \InvisibleNodeShare{}\% of nodes never reach the screen, and \ContentVerdictNothingPct{}\%
-      of content changes show nothing deliberate (RA2.1)
-      & Accuracy is reported on visible nodes and painted bytes; every content change is named
-        by how much of it a viewer sees \\ \addlinespace
-    \AmbiguityListPct{}\% of code changes have no expressible optimum and
-      \CostTieDifferentPct{}\% tie at different mappings (RA2.2, RA2.4)
-      & The phase order is the tie-break: the earliest phase to claim a node wins, and the
-        closing step marks what no phase claimed \\ \addlinespace
-    On \CostHumanHigherPct{}\% of changes the human mapping costs more than the cheapest one
-      (RA2.3)
-      & Phases 2 and 3 encode reader preferences that cost more than the optimum: comments and
-        modifiers follow their node, names beat cost, diagnostics are held back \\ \addlinespace
-    \PresetBothPct{}\% of painted changes have a sparse and a generous rendering (RA2.5)
-      & Two render presets, \emph{Minimal} and \emph{Extended}, over one mapping \\ \addlinespace
-    Whole-tree APTED finishes within one second for only \RqOneCodePct{}\% of code pairs (RA1.3)
-      & APTED runs only inside one already-matched pair (Phase 3), never over the whole tree \\ \addlinespace
-    No established tool that parses most code changes shows more than
-      \DifftasticPaintingLinePerfectPct{}\% of them as the hand painting does (RA3.2)
-      & The bar the evaluation has to clear, on the same basis \\ \addlinespace
-    Files reach \AstMax{} nodes (Section~\ref{sec:files})
-      & The Robust target below \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+\subsection{Pipelining}
+\label{sec:omnidiff-pipelining}
 
-\textsc{OmniDiff} has two targets:
+\textsc{OmniDiff} recognises the content of a pair from its bytes, diffs code with a grammar by
+mapping its AST and projecting the mapping to a painting, diffs any other text line by line, and
+diffs binary content by one of two content engines.
 
-\begin{itemize}
-  \item \textbf{Robust:} \textsc{OmniDiff} must handle every file up to the measured maximum,
-    \AstMax{} AST nodes, with headroom above that number.
-  \item \textbf{Fast:} \textsc{OmniDiff} must compute a diff in under \SpeedTargetMs{}\,ms for
-    \SpeedTargetPct{}\% of real-world changes.
-\end{itemize}
+\textbf{Recognising content.} A content kind is recognised from the file's bytes. A pair is diffed
+as one kind or not at all, and a pair that does not decode is reported as any other binary pair
+rather than as an error. Text in one of \NumSupportedLanguages{} languages with a tree-sitter
+grammar~\cite{tree-sitter} is diffed as code; any other text is diffed line by line, with the
+changed part of a paired line marked.
 
-\subsection{Recognising content}
-\label{sec:omnidiff-recognition}
+\textbf{Code: mapping.} For code, \textsc{OmniDiff} first computes a mapping and then projects it
+to a painting. It matches two ASTs in \NumPhasesWord{} phases. Each phase either resolves part of
+the mapping directly or narrows the residual left for the next phase.
 
-A content kind is recognised from the file's bytes. A pair is diffed as one kind or not at all, and a pair that does not decode is reported as any
-other binary pair rather than as an error, so that, run as git's external diff, one bad file does
-not abandon every file after it. Text needs no such recognition, but two kinds of it are widened:
-XML formats such as SVG are parsed with the XML grammar, and text in UTF-16 or UTF-32 with a byte
-order mark is decoded and diffed as text rather than as binary. Text in one of
-\NumSupportedLanguages{} languages with a tree-sitter grammar~\cite{tree-sitter} is diffed as
-code; any other text is diffed line by line, with the changed part of a paired line marked.
-
-\subsection{Text and code}
-\label{sec:omnidiff-code}
-
-For code, \textsc{OmniDiff} first computes a mapping and then projects it to a painting, the two
-steps of Section~\ref{sec:definitions}. It matches two ASTs in \NumPhasesWord{} phases. Each
-phase either resolves part of the mapping directly or narrows the residual left for the next
-phase. Later phases only ever see nodes earlier phases left unmatched. A sixth step closes the
-mapping, recording the deletion or insertion implied by whatever every phase above left
-undecided.
-
-\textbf{Phase 1, hash-based descent.} \textsc{OmniDiff} matches subtrees by two hash variants, in
+\emph{Phase 1, hash-based descent.} \textsc{OmniDiff} matches subtrees by two hash variants, in
 order: byte-identical subtrees, then same-shape subtrees with any leaf value. This phase is
-motivated directly by RA1.2: since most commits touch a small fraction of a file's lines, most
-of a typical file's AST is byte-identical between before and after. Resolving that identical
-majority with cheap hashing, before any tree-edit-distance computation runs at all, avoids paying
-$O(n^3)$ on content that never changed.
+motivated directly by Requirement 1: since most commits touch a small fraction of a file's lines,
+most of a typical file's AST is byte-identical between before and after.
 
-\textbf{Phase 2, contextual exact matching.} Comments and modifiers (attributes, decorators) that
+\emph{Phase 2, contextual exact matching.} Comments and modifiers (attributes, decorators) that
 immediately precede an already-matched node, and diagnostic statements (logging calls, assertions,
-panics) that are byte-identical on both sides, get matched directly. Neither is reachable by
-phase 1's structural hashing: comments and modifiers are not part of the hashed AST shape, and
-diagnostic statements are held back deliberately, so that matching one does not fragment a larger
-match around it. These are the preferences RA2.3 measures: each of them can cost more than the
-cheapest mapping.
+panics) that are byte-identical on both sides, get matched directly.
 
-\textbf{Phase 3, syntax-aware subtree matching.} This phase generalises three matching strategies:
-matching by fully-resolved name (handling overloads and duplicate names across scopes), a greedy
-cost-estimate matcher for containers with no name structure, such as an \texttt{if} block or a
-loop body, and an overlap matcher pairing import statements that share a base path. Before any of
-these run, large flat subtrees, such as a macro's token list or a big flat argument list, are
-pre-matched directly with Myers' algorithm~\cite{myers-1986}, since a flat sequence has no tree
-structure worth exploiting. Each accepted pair is then handed to APTED~\cite{apted-2015}, scoped
-to that pair alone, to compute its exact internal edit script. This is RA1.3 applied: the exact
-computation is affordable inside one matched pair, and only there.
+\emph{Phase 3, syntax-aware subtree matching.} This phase generalises three matching strategies:
+matching by fully-resolved name, a greedy cost-estimate matcher for containers with no name
+structure, and an overlap matcher pairing import statements that share a base path. Each accepted
+pair is then handed to APTED~\cite{apted-2015}, scoped to that pair alone. This is Requirement 3
+applied: the exact computation is affordable inside one matched pair, and only there.
 
-\textbf{Phase 4, residual alignment.} Whatever remains unmatched after phases 1 through 3 is
+\emph{Phase 4, residual alignment.} Whatever remains unmatched after phases 1 through 3 is
 resolved by a Myers-LCS alignment~\cite{myers-1986} over the residual forest, bracketed by two
-passes of strict bottom-up propagation: a node whose children all match the children of exactly
-one node on the other side is matched to it, which shrinks the residual, and is run again
-afterward so that pockets the alignment just resolved can still bubble up to their now-complete
-ancestors.
+passes of strict bottom-up propagation.
 
-\textbf{Phase 5, move-detection recovery.} The final matching pass. Ordered tree edit distance
-cannot express a subtree that relocated across a matched boundary as anything but a delete plus
-an insert. This phase, adapted directly from GumTree's recovery-mappings
-phase~\cite{gumtreediff-2014}, pairs up whole subtrees left fully deleted on one side and fully
-inserted on the other, when they are byte-identical and large enough to rule out coincidence.
+\emph{Phase 5, move-detection recovery.} The final matching pass, adapted directly from GumTree's
+recovery-mappings phase~\cite{gumtreediff-2014}, pairs up whole subtrees left fully deleted on one
+side and fully inserted on the other, when they are byte-identical and large enough to rule out
+coincidence.
 
-\textbf{Projection.} The renderer turns the mapping into a painting taking into account user
+\emph{Projection.} The renderer turns the mapping into a painting taking into account user
 preferences: it decides which whitespace, separators and brackets go with a change, whether a
 relocated node is shown as moved or left unmarked as a pure reindent, and how much of a changed
-word to mark.
+word to mark. These are the preferences of Section~\ref{sec:definitions}.
 
-\textbf{Code inside strings.} After the five phases, every matched pair of host strings that
-changed is examined for code of another language. Where the string's context names a language
-(a sibling \texttt{"path"} naming a file, a YAML \texttt{run:} key, a \texttt{css} template tag)
-and both sides parse without an error, the decoded strings are diffed by the whole pipeline as
-files of their own, and the result is painted back onto the host file through a map from each
-decoded byte to its source. A changed string whose language is not detected is still diffed as
-text, line by line, so two edits far apart in one long string are painted apart rather than as
-one span from the first change to the last.
-
-\subsection{Other content}
-\label{sec:omnidiff-content}
-
-A picture is pixels. Which pixels changed is decided by pixelmatch's
+\textbf{Other content.} A picture is pixels. Which pixels changed is decided by pixelmatch's
 perceptual test~\cite{pixelmatch}, so that re-encoding noise is not reported as change; changed
-pixels close to each other are grouped into one region, and the frames of an animation are aligned
-the way a text diff aligns lines. Everything else is a container of named members: an archive's
-files, a font's glyphs, a PDF's pages, a catalog's messages, a cursor theme's sizes. Members match
-by key and are hashed by what they show, so only a changed member is decoded, and it is diffed by
-what it holds, a picture in a zip as a picture. A glyph is keyed by the character it draws
-and hashed by its outline and advance width, so a font re-hinted or re-wrapped as WOFF2 has no
-changed glyph. A PDF page is keyed by its number and drawn as a picture, a message by what it
-translates, and a Java class file in a jar is listed as its fields and methods and what each
-method's bytecode refers to, which diffs as text.
+pixels close to each other are grouped into one region. Everything else is a container of named
+members: an archive's files, a font's glyphs, a PDF's pages, a catalog's messages, a cursor
+theme's sizes. Members match by key and are hashed by what they show, so only a changed member is
+decoded, and it is diffed by what it holds.
 
-\textbf{Verdicts.} Each change, and each changed member of a container, is evaluated by one of
-the six levels of Section~\ref{sec:ground-truth}.
+\subsection{Measurement}
+\label{sec:omnidiff-measurement}
 
-\subsection{Evaluation}
-\label{sec:omnidiff-evaluation}
-
-\textbf{Coverage of content.} Of the \ContentCensusChanges{} changed files of RA1.1,
-\textsc{OmniDiff} diffs \ContentCensusShownPct{}\% by their content; for comparison, git diffs
-\ChangeCensusTextPct{}\% as text.
+\textbf{Coverage of content.} Of the \ContentCensusChanges{} changed files of
+Section~\ref{sec:what-changes}, \textsc{OmniDiff} diffs \ContentCensusShownPct{}\% by their
+content; for comparison, git diffs \ChangeCensusTextPct{}\% as text.
 
 \begin{table}
   \caption{\textsc{OmniDiff} against the code ground truth, per change. \emph{Exact}: no visible
@@ -1534,72 +1114,43 @@ the six levels of Section~\ref{sec:ground-truth}.
   \end{tabular}
 \end{table}
 
-\textbf{Code: mapping.} Against the human mapping, \textsc{OmniDiff} maps \NodeAccuracyPct{}\% of
-AST nodes correctly (\NodeMismatches{} mismatches of \NodesTotal{}), and
-\VisibleNodeAccuracyPct{}\% of the \VisibleNodeShare{}\% of nodes that are visible
-(\VisibleNodeMismatches{} in \VisibleNodesTotal{}). Per change,
-Table~\ref{tab:omnidiff-accuracy} shows that it maps every visible node as the human did on
-\MappingZeroVisiblePct{}\% of the \MappingFixtures{} changes (\MappingZeroVisible{}).
+\textbf{Code: mapping.} Against the human mapping, \textsc{OmniDiff} maps
+\NodeAccuracyPct{}\% of AST nodes correctly (\NodeMismatches{} mismatches of \NodesTotal{}),
+and \VisibleNodeAccuracyPct{}\% of the \VisibleNodeShare{}\% of nodes that are visible.
+Per change, Table~\ref{tab:omnidiff-accuracy} shows that it maps every visible node as the human
+did on \MappingZeroVisiblePct{}\% of the \MappingFixtures{} changes.
 
-\textbf{Code: painting.} The painting is compared byte by byte with the hand painting, in the
-cases of Section~\ref{sec:ground-truth}; where a change has one rendering, both presets
-have to produce it, and a byte counts as wrong when either does not.
-Table~\ref{tab:omnidiff-accuracy} shows the result. \textsc{OmniDiff} paints every byte as the
-human did on \PaintingMinimalZeroPct{}\% of the changes under \emph{Minimal}, on
-\PaintingExtendedZeroPct{}\% under \emph{Extended}, and on \PaintingSingleZeroPct{}\% of the changes
-with one rendering. The last column separates the two steps: given the human mapping instead of its
-own, the renderer is exact on \PaintingMinimalIdealZeroPct{}\%, \PaintingExtendedIdealZeroPct{}\%
-and \PaintingSingleIdealZeroPct{}\%.
-
-\textbf{Code: invariants.} We also hold \textsc{OmniDiff}'s output against the
-\InvariantLabelCount{} invariants that can be checked on a painting's labels alone, on the
-\InvariantFixtures{} painted changes whose two files parse and that hold no embedded code. Its
-rendering of its own mapping breaks one of them on \InvariantLabelToolRenderedFixturesPct{}\% of
-the changes, and its rendering of the human mapping on
-\InvariantLabelHumanRenderedFixturesPct{}\%. The hand paintings break one on
-\InvariantLabelHumanFixturesPct{}\%.
+\textbf{Code: painting.} The painting is compared byte by byte with the hand painting.
+\textsc{OmniDiff} paints every byte as the human did on \PaintingMinimalZeroPct{}\% of the
+changes under \emph{Minimal}, on \PaintingExtendedZeroPct{}\% under \emph{Extended}, and on
+\PaintingSingleZeroPct{}\% of the changes with one rendering.
 
 \textbf{Code: comparison with established tools.} On the line-level basis of
-Section~\ref{sec:tools}, against the hand painting on its \OmniDiffPaintingLineFixtures{} painted
-changes, \textsc{OmniDiff} shows \OmniDiffPaintingLinePerfectPct{}\% of them with the same lines,
-against \DifftasticPaintingLinePerfectPct{}\% for the best established tool that parses most of
-them. Against the lines the human mapping touches, over all \OmniDiffFixtures{} changes, it marks
+Section~\ref{sec:tools}, against the hand painting, \textsc{OmniDiff} shows
+\OmniDiffPaintingLinePerfectPct{}\% of the painted changes with the same lines, against
+\DifftasticPaintingLinePerfectPct{}\% for the best established tool that parses most of them.
+Against the lines the human mapping touches, over all \OmniDiffFixtures{} changes, it marks
 \OmniDiffLineMismatches{} lines differently, a rate of \OmniDiffLineRate{}\%, the lowest of any
-tool measured. Table~\ref{tab:omnidiff-by-dataset} splits the result by
-dataset.
+tool measured.
 
 \input{figures/benchmark_omnidiff_by_dataset.tex}
 
 \textbf{Code: robustness.} Run over the \RobustnessFixtures{} fixtures with a
-\RobustnessTimeoutSeconds{}-second budget per fixture and no cap on tree size,
-\textsc{OmniDiff} completes all of them. The largest fixture holds \RobustnessMaxNodes{}
-AST nodes per side, the slowest takes \RobustnessSlowestMs{}\,ms, and peak heap use is
-\RobustnessPeakMemoryMb{}\,MB. The same measurement over the whole Full corpus reaches the files
-the fixtures do not. Every modified code file in the corpus's recent history
-(Section~\ref{sec:content}), \RobustnessFullAttempted{} pairs across
+\RobustnessTimeoutSeconds{}-second budget per fixture and no cap on tree size, \textsc{OmniDiff}
+completes all of them. The largest fixture holds \RobustnessMaxNodes{} AST nodes per side, the
+slowest takes \RobustnessSlowestMs{}\,ms, and peak heap use is \RobustnessPeakMemoryMb{}\,MB.
+The same measurement over the whole Full corpus reaches the files the fixtures do not: every
+modified code file in the corpus's recent history, \RobustnessFullAttempted{} pairs across
 \RobustnessFullLanguages{} languages, was diffed with no node cap under a
-\RobustnessFullTimeoutSeconds{}-second budget and a \RobustnessFullMemoryCapGb{}\,GB memory cap
-per process. \textsc{OmniDiff} completes \RobustnessFullCompletedPct{}\% of them with
-\RobustnessFullPanicked{} panics, at a median of \RobustnessFullPFiftyMs{}\,ms and a 99th
-percentile of \RobustnessFullPNinetyNineMs{}\,ms; the largest completed pair holds
-\RobustnessFullMaxSideNodes{} AST nodes on each side, against the \AstMax{} of the largest file
-in the corpus that the Robust target names. The remainder is \RobustnessFullTimedOut{} pairs past
-the budget and \RobustnessFullKilled{} past the memory cap. The killed pairs are commits of
-\RobustnessFullKilledFiles{} distinct files, all but one of them generated parser tables,
-minified bundles or embedded binary data; the exception is one commit of a 40,000-line
-single-header C++ library. Given \RobustnessFullBigMemoryCapGb{}\,GB and a five-minute budget, one
-commit of each memory-killed file was tried again: \RobustnessFullKilledFilesCompletedUnderBigCap{}
-completed, one needed more memory, and the rest ran past even that five-minute budget.
+\RobustnessFullTimeoutSeconds{}-second budget. \textsc{OmniDiff} completes
+\RobustnessFullCompletedPct{}\% of them with \RobustnessFullPanicked{} panics, at a median of
+\RobustnessFullPFiftyMs{}\,ms and a 99th percentile of \RobustnessFullPNinetyNineMs{}\,ms.
 
 \textbf{Code: speed.} Over the \OmniDiffFixtures{} changes of the tool comparison,
 \textsc{OmniDiff}'s median wall-clock time is \SpeedOmniDiffPFifty{}\,ms, its 90th percentile
 \SpeedOmniDiffPNinety{}\,ms and its 99th percentile \SpeedOmniDiffPNinetyNine{}\,ms, parse
 included. The right panel of Figure~\ref{fig:time-budget} places that curve among the eleven
-configurations of Table~\ref{tab:speed-vs-others}: at the median it sits among the line-based
-tools, with Unix \texttt{diff}, \texttt{nvim -d} and diffsitter faster and the four \texttt{git}
-configurations about as fast, and besides diffsitter, over the \DiffsitterFixtures{}
-changes its grammars cover, it is the only AST-aware curve that reaches 100\% before the budget
-line.
+configurations of Table~\ref{tab:speed-vs-others}.
 
 \begin{table}
   \caption{Speed and accuracy per content family. Speed is milliseconds per sampled pair,
@@ -1625,130 +1176,25 @@ line.
   \end{tabular}
 \end{table}
 
-\textbf{Other content: speed.} Table~\ref{tab:content} shows speed and accuracy per content
-family. Speed is timed over \ContentSpeedPairs{} pairs sampled from the Full list, on the hardware
-described in Section~\ref{sec:project}, one diff per pair from the bytes in memory, decoding included:
-unpacking an archive, drawing a font's glyphs or a PDF's pages. Pictures, catalogs and cursors meet
-the target, with \ContentSpeedPicturesUnderSecondPct{}\% of pictures under one second.
-Archives, fonts and PDFs do not: \ContentSpeedArchivesUnderSecondPct{}\% of archives,
-\ContentSpeedFontsUnderSecondPct{}\% of fonts and \ContentSpeedPdfsUnderSecondPct{}\% of PDFs
-finish within one second. Over all families, \ContentSpeedUnderSecondPct{}\% of pairs finish
-within one second.
-
-\textbf{Other content: accuracy.} \textsc{OmniDiff}'s verdicts equal every human verdict on
-\ContentAccAllPerfectPct{}\% of the \ContentAccAllJudged{} judged changes
-(\ContentAccAllPerfect{}), and are all within one level on \ContentAccAllNearPerfectPct{}\%.
-Pictures, the largest set, are the weakest, at \ContentAccPicturesPerfectPct{}\% perfect. We
-conjecture that most of that gap lies in the picture engine's thresholds between imperceptible,
-artifacts, edited and redrawn, which are set by hand and not yet fitted to the judged pictures.
-
-\section{Threats to Validity}
-\label{sec:threats}
-
-\textbf{Construct validity.} The invariants were written by the people who made the paintings,
-and the paintings were then repaired to obey them (Section~\ref{sec:invariants}). The low rate
-at which the hand paintings break them is therefore partly by construction, and the comparison
-of Section~\ref{sec:omnidiff-evaluation} measures the distance of a rendering from this convention
-of visualisation, not from every possible one.
-
-Every rate this paper reports about ambiguity is a floor rather than an estimate. A multi-map
-group exists where an annotator noticed that two pairings were equally correct and recorded it; a
-change whose alternative mapping nobody saw is filed as unique. The same holds for the paintings:
-a change with a single painting is one for which the annotator saw one rendering. RA2.4's second
-reading, cost ties at differing mappings, needs no annotation to detect and exists for that
-reason. We score RA2.2 and RA2.4 over the \AmbiguityListScored{} changes whose ambiguity pass is
-complete rather than over all \NumFixtures{}. That pass covers the Curated and Full lists in
-full, so for those two lists the bound is one on annotator attention rather than one on coverage.
-The Stratified sample (\AmbiguityStratifiedWith{} of \AmbiguityStratifiedTotal{} changes) runs
-far under the rate the two finished lists show, which is an annotation gap rather than a finding
-about those changes; Table~\ref{tab:expressibility} prints its row and the \emph{All} row under
-that caveat.
-
-Because no whole-file exact computation is affordable at these sizes (RA1.3), RA2.3 compares the
-cost of the human mapping to that of a heuristic computation rather than to a proven optimum. Its
-rate is therefore a lower bound.
-
-Section~\ref{sec:tools} scores tools at the line level because that is the only granularity all
-eleven configurations share. A line-level projection of a node mapping discards detail that the
-AST-aware tools compute and the line-based ones never had, which if anything favours the
-line-based tools. It also means the paintings never enter that comparison, so RA2.5's error term
-sits in those tables unremoved.
-
-The content ground truth is a verdict, not a painting. A matching verdict says that
-\textsc{OmniDiff} judged how much a change changed as the annotator did, not that it found where:
-the regions and members it reports are not scored, except that a member the annotator judged has
-to be among them. The six levels are also coarser than a node mapping, so a perfect content
-verdict and a perfect code rendering are not the same achievement.
-
-\textbf{Internal validity.} Every tool, \textsc{OmniDiff} included, is timed as a whole process,
-so each pays its own process start. For GumTree and BDiff that start dominates, and we report
-both cold and warm figures so that a reader can see how large it is. Per-tool mean runtimes are
-additionally distorted by run order, whichever tool runs first per change absorbing cold-cache
-cost; to minimise this effect we quote percentiles rather than means throughout, and every timing
-number is the result of repeated runs.
-
-Every figure over the dataset is at one state of the dataset and the tool: the \NumFixtures{}
-changes solved so far and the current version. The fixture timings were taken on a different
-machine from the corpus measurements (Section~\ref{sec:project}), so the two are not compared
-with each other in absolute terms.
-
-The ground truth is authored by the same people who built \textsc{OmniDiff}, which is a real risk
-of bias in its favour. Three things limit it: the mappings are authored against the change itself
-in a dedicated annotation tool with no tool output shown, the full annotation history is published
-with the dataset so that any individual mapping can be inspected and disputed, and
-Section~\ref{sec:oracle} compares our annotation against ground truth authored by other people,
-for a different tool, before this one existed. That last check is the only one of the three that
-does not depend on our own discipline, and it is the reason the dataset was extended with
-Defects4J at all. The paintings and the content verdicts have no such check: they are made by the
-same people, and we know of no external ground truth for how a code change should be painted or
-for how much a change to a picture, a font or an archive changed. The tool is also in real use,
-and its users file issues; no issue about a painting has been filed to date.
-
-The content timings are a single run per pair, where every code timing is repeated, so a content
-percentile carries the noise of one measurement.
-
-\textbf{External validity.} The fixtures are deliberately not a fully random sample of real
-commits. They concentrate hard, structurally interesting changes, because easy ones exercise
-nothing worth measuring, so every tail figure in this paper is a stress reading rather than an
-estimate of what a developer waits for on a typical commit. Every accuracy result is also
-reported per dataset (Figure~\ref{fig:agreement-by-dataset},
-Table~\ref{tab:omnidiff-by-dataset}), so a reader can separate the two random samples, the
-stratified one, and the Defects4J bug fixes from each other. The Defects4J units solved so far
-are how far annotation has reached, not a draw, and they run shorter than the ones still
-unsolved.
-
-The painted subset is not randomly drawn either: painting is manual, and which changes have been
-painted is an artifact of the order the annotators worked in. It runs to shorter changes than the
-dataset as a whole, so the rates of RA2.5 may move in either direction as painting
-reaches larger changes. A living dataset also means that the figures of this paper describe one
-day of it; the scripts that produce them are published with it and re-run on any later state.
-
-The project's popularity says nothing about the quality of its ground truth, and its growth from
-user reports is so far one content type (Section~\ref{sec:growth}).
-
-Finally, the largest fixture holds \RobustnessMaxNodes{} AST nodes, well short of the Robust
-target's \AstMax{}. The target is exercised only by the whole-corpus run of
-Section~\ref{sec:omnidiff-evaluation}, whose budget and memory cap were applied with eight
-processes sharing the machine, so a pair near either limit may have crossed it for want of a core
-rather than of an algorithm. Re-running the timeouts on a quiet machine moved two of them into the
-completed set and no more, and the memory kills recur across every commit of the same files, so
-neither limit looks like an artefact of the sharing.
-
-The judged content changes are fewer and less evenly spread than the code ones. They are the
-sampled pairs annotation has reached so far, not a draw from them, and the families differ widely
-in size: \ContentAccPicturesJudged{} pictures but \ContentAccPdfsJudged{} PDFs. We measured no
-established tool on content (RA3.1), so the content results of Section~\ref{sec:omnidiff} have
-no counterpart among the established tools.
+\textbf{Other content: speed and accuracy.} Table~\ref{tab:content} shows speed and accuracy per
+content family. Pictures, catalogs and cursors meet the one-second target, with
+\ContentSpeedPicturesUnderSecondPct{}\% of pictures under one second. Archives, fonts and PDFs do
+not: \ContentSpeedArchivesUnderSecondPct{}\% of archives, \ContentSpeedFontsUnderSecondPct{}\%
+of fonts and \ContentSpeedPdfsUnderSecondPct{}\% of PDFs finish within one second.
+\textsc{OmniDiff}'s verdicts equal every human verdict on \ContentAccAllPerfectPct{}\% of the
+\ContentAccAllJudged{} judged changes, and are all within one level on
+\ContentAccAllNearPerfectPct{}\%.
 
 \section{Related Work}
 \label{sec:related}
 
-\textbf{Deltas and their quality.} Section~\ref{sec:deltas} reviews the work on edit scripts.
-What it shares is its criterion: a script is better when it is shorter, whether through block
-moves~\cite{tichy-1984}, through more detected moves~\cite{mtdiff-2016}, or through more
-compact tree scripts~\cite{ijm-2018,matsumoto-2019,falleri-2024}. This paper does not propose a better delta.
-It measures, on changes with a human answer, how far the best delta is from what a reader should
-be shown (RA2.1--RA2.5), and it finds that the distance is not closed by a better mapping alone.
+\textbf{Edit scripts and their quality.} Section~\ref{sec:background} reviews the work on edit
+scripts. What it shares is its criterion: a script is better when it is shorter, whether through
+block moves~\cite{tichy-1984}, through more detected moves~\cite{mtdiff-2016}, or through more
+compact tree scripts~\cite{ijm-2018,matsumoto-2019,falleri-2024}. This paper does not propose a
+better edit script. It measures, on changes with a human answer, how far the best script is from
+what a reader should be shown, and it finds that the distance is not closed by a better mapping
+alone.
 
 \textbf{Visualisations and their quality.} The work closest in intent is the work that judges a
 diff by its reader. srcDiff~\cite{decker-2020} argues that a delta should follow how developers
@@ -1760,44 +1206,34 @@ independent of any tool (the invariants), a ground truth of the visualisation it
 paintings), and the observation that the same distinction governs content that is not code,
 where perceptual image comparison~\cite{ssim-2004,yee-2004} has made it for pictures already.
 
-\textbf{Tree-diffing tools.} Section~\ref{sec:background-tools} describes what each of the tools
+\textbf{Tree-diffing tools.} Section~\ref{sec:background} describes what each of the tools
 compared here does; what matters for positioning this work is where each one's goal differs from
 ours. GumTree~\cite{gumtreediff-2014} remains the reference point, and \textsc{OmniDiff}'s
 move-recovery phase adapts its recovery-mappings heuristic directly: the difference is that
-GumTree targets research use, with broad language and backend flexibility that stays valuable
-well beyond what RA3.2's single dataset measures, while \textsc{OmniDiff} narrows to a
-tree-sitter-only frontend and spends the saved generality on production targets.
+GumTree targets research use, with broad language and backend flexibility, while \textsc{OmniDiff}
+narrows to a tree-sitter-only frontend and spends the saved generality on production targets.
 difftastic~\cite{difftastic} and diffsitter~\cite{diffsitter} share that parsing layer but
 optimise for a diff a human reads comfortably rather than for fidelity of the underlying node
-mapping, so RA3.2 measures them against an objective they did not choose. Against all of them,
-Unix \texttt{diff} and \texttt{git diff}~\cite{myers-1986} remain the baseline: on our dataset
-Unix \texttt{diff} is the fastest measured, and at the line level they show
-\UnixDiffPaintingLinePerfectPct{}\% of the painted changes as the hand painting does, against
-\DifftasticPaintingLinePerfectPct{}\% for difftastic. BDiff's~\cite{bdiff} block awareness does not
-improve that metric, and neither does the choice among \texttt{git}'s four
-algorithms~\cite{nugroho-histogram}.
+mapping. Against all of them, Unix \texttt{diff} and \texttt{git diff}~\cite{myers-1986} remain
+the baseline: on our dataset Unix \texttt{diff} is the fastest measured, and at the line level
+they show \UnixDiffPaintingLinePerfectPct{}\% of the painted changes as the hand painting does,
+against \DifftasticPaintingLinePerfectPct{}\% for difftastic.
 
 \textbf{Ground truth and its ambiguity.} GumTree's own evaluation, and most that followed it,
 score a tool against a single reference mapping per change, and the oracle of Alikhanifard and
-Tsantalis~\cite{astdiffbenchmark} is the most carefully built of these. RA2.2, RA2.4 and RA2.5 are
-an argument that this default understates what a ground truth can be asked: on the changes where
-the correspondence is not one-to-one, where several mappings are equally correct, or where several
-renderings are, a fixed reference records a correct answer as wrong. The dataset here departs from
-the default in three ways---a multi-map group, which records an $N{:}M$ site and admits any
-consistent one-to-one pairing of it; paintings in two presets, with the single painting as the
-recorded finding that a change has one rendering; and invariants that hold all of it to one
-convention---and all three were added because annotating real changes forced them, not by design.
-We are not aware of a code-diffing ground truth that records any of the three.
+Tsantalis~\cite{astdiffbenchmark} is the most carefully built of these. The dataset here departs
+from the default in three ways---an any-to-any group, which records a site where several pairings
+are equally correct; paintings in two presets, with the single painting as the recorded finding
+that a change has one rendering; and invariants that hold all of it to one convention---and all
+three were added because annotating real changes forced them, not by design.
 
 \textbf{Empirical studies.} Dyer et al.~\cite{ast-api-1} and L\"{a}mmel et al.~\cite{ast-api-2}
 mine AST nodes at scale to study API usage; Arafat and
 Riehle~\cite{commit-size-distribution-paper} measure the commit-size distribution of open-source
-software, the distribution \textsc{OmniDiff}'s Fast target is stated against; and
-Defects4J~\cite{defects4j} collects real, reproducible bug fixes from open-source Java projects,
-each a before/after file pair, and has since served as the file-pair corpus behind most
-evaluations of AST differencing on Java. This paper's empirical study differs from these in
-purpose rather than method: it measures what commits change, by content, and how large the
-changes are, in order to set and then evaluate the targets of a diffing tool.
+software; and Defects4J~\cite{defects4j} collects real, reproducible bug fixes from open-source
+Java projects. This paper's empirical study differs from these in purpose rather than method: it
+measures what commits change, by content, and how large the changes are, in order to set and then
+evaluate the targets of a diffing tool.
 
 \textbf{Diffing content other than code.} \textsc{OmniDiff}'s container engine takes the model of
 diffoscope~\cite{diffoscope}, a file as members, each compared by what it is, and applies it to a
@@ -1807,32 +1243,82 @@ whose hash changed and names each change by how much of it a reader would see, s
 archive or a re-hinted font shows as unchanged. Git's \texttt{textconv}~\cite{gitattributes}
 reaches the same formats through a converter per format that a user configures by path pattern;
 \textsc{OmniDiff} recognises the format by its bytes, with no configuration, and diffs a picture
-as pixels rather than as text. Its picture engine uses pixelmatch's perceptual
-test~\cite{pixelmatch} per pixel and adds what a diff needs beyond a count of changed pixels:
-where the changed regions are, and how the frames of an animation align. We are not aware of a
-ground truth for content diffs that records how much a change changed; the judged changes
-published with this paper are one.
+as pixels rather than as text.
+
+\section{Threats to Validity}
+\label{sec:threats}
+
+\textbf{Construct validity.} The invariants were written by the people who made the paintings,
+and the paintings were then repaired to obey them (Section~\ref{sec:dataset}). The low rate at
+which the hand paintings break them is therefore partly by construction, and the comparison of
+Section~\ref{sec:omnidiff} measures the distance of a rendering from this convention of
+visualisation, not from every possible one.
+
+Every rate this paper reports about ambiguity is a floor rather than an estimate. An any-to-any
+group exists where an annotator noticed that two pairings were equally correct and recorded it; a
+change whose alternative mapping nobody saw is filed as unique. The same holds for the paintings:
+a change with a single painting is one for which the annotator saw one rendering.
+
+The content ground truth is a verdict, not a painting. A matching verdict says that
+\textsc{OmniDiff} judged how much a change changed as the annotator did, not that it found where:
+the regions and members it reports are not scored, except that a member the annotator judged has
+to be among them. The six levels are also coarser than a node mapping, so a perfect content
+verdict and a perfect code rendering are not the same achievement.
+
+\textbf{Internal validity.} Every tool, \textsc{OmniDiff} included, is timed as a whole process,
+so each pays its own process start. For GumTree and BDiff that start dominates, and we report
+both cold and warm figures so that a reader can see how large it is. Every timing number is the
+result of repeated runs rather than a single measurement.
+
+Every figure over the dataset is at one state of the dataset and the tool: the \NumFixtures{}
+changes solved so far and the current version. The fixture timings were taken on a different
+machine from the corpus measurements (Section~\ref{sec:dataset}), so the two are not compared
+with each other in absolute terms.
+
+The ground truth is authored by the same people who built \textsc{OmniDiff}, which is a real risk
+of bias in its favour. Three things limit it: the mappings are authored against the change itself
+in a dedicated annotation tool with no tool output shown, the full annotation history is published
+with the dataset so that any individual mapping can be inspected and disputed, and
+Section~\ref{sec:oracle} compares our annotation against ground truth authored by other people,
+for a different tool, before this one existed. The paintings and the content verdicts have no such
+check: they are made by the same people, and we know of no external ground truth for how a code
+change should be painted or for how much a change to a picture, a font or an archive changed.
+
+\textbf{External validity.} The fixtures are deliberately not a fully random sample of real
+commits. They concentrate hard, structurally interesting changes, because easy ones exercise
+nothing worth measuring, so every tail figure in this paper is a stress reading rather than an
+estimate of what a developer waits for on a typical commit. The painted subset is not randomly
+drawn either: painting is manual, and which changes have been painted is an artifact of the order
+the annotators worked in.
+
+The judged content changes are fewer and less evenly spread than the code ones. They are the
+sampled pairs annotation has reached so far, not a draw from them, and the families differ widely
+in size: \ContentAccPicturesJudged{} pictures but \ContentAccPdfsJudged{} PDFs.
 
 \section{Conclusions}
 \label{sec:conclusion}
 
-This paper separated the delta of a change, which a machine executes, from its visualisation,
-which a human reads, and measured the distance between the two on a living ground-truth dataset
-of changes to code and to six families of other content. The distance is large for every content
-type we measured. Git shows \ChangeCensusBinaryPct{}\% of the files commits change only as
-differing (RA1.1), and \ContentVerdictNothingPct{}\% of judged changes to such content have a
-byte delta and nothing deliberate to show (RA2.1). For code, on
-\AmbiguityListPct{}\% of changes the preferred correspondence cannot be expressed with the four
-standard operations at all (RA2.2), and on \CostHumanHigherPct{}\% the cheapest mapping is not
-the one humans prefer (RA2.3). Neither the mapping nor its rendering is unique (RA2.4, RA2.5).
-Established tools meet developers' speed requirements, the line-based ones within tens of
-milliseconds (RA3.3), and fall short of the human-preferred rendering: no established tool that
-parses most code changes shows much more than two thirds of them as the hand painting does
-(RA3.2).
-\textsc{OmniDiff} diffs \ContentCensusShownPct{}\% of changed files as text or by their content,
-which leaves \ContentCensusLeftPct{}\% that a reader sees only as differing bytes, at a speed
-that meets its target for pictures, catalogs and cursors and not yet for archives, fonts and
-PDFs.
+This paper separated the edit script of a change, which a machine executes, from its
+visualisation, which a human reads, and measured the distance between the two on a living
+ground-truth dataset of changes to code and to six families of other content. We derived three
+requirements for a modern diffing tool. First, it must support both quickly finding
+small changes in otherwise untouched files and quickly identifying strongly different files: the
+median code-file edit changes \EditsLinesPerFilePFifty{} lines and rewrites
+\EditsChurnPFiftyPct{}\% of its file, but the long tail reaches entire rewrites. Second, it must
+find multiple correct visualisations and offer users settings: \PresetBothPct{}\% of painted
+changes admit both a sparse and a generous correct rendering, and \AmbiguityListPct{}\% of code
+changes have a preferred correspondence the common edit operations cannot express. Third, it must
+process \SpeedTargetPctFull{}\% of files within \SpeedTargetMs{}\,ms and \SpeedTargetPctFast{}\%
+within \SpeedTargetMsFast{}\,ms: only \RqOneCodePct{}\% of
+code file pairs can be visualised within one second by exact tree edit distance alone.
+
+\textsc{OmniDiff} meets these requirements. It diffs \ContentCensusShownPct{}\% of changed files
+as text or by their content, maps \NodeAccuracyPct{}\% of AST nodes as the human did, paints
+every byte as the human did on \PaintingMinimalZeroPct{}\% of changes under \emph{Minimal} and
+\PaintingExtendedZeroPct{}\% under \emph{Extended}, and shows
+\OmniDiffPaintingLinePerfectPct{}\% of painted changes with the same lines as the hand painting,
+against \DifftasticPaintingLinePerfectPct{}\% for the best established tool that parses most of
+them.
 
 Based on the results reported in this paper, we recommend the following:
 
@@ -1845,8 +1331,6 @@ Based on the results reported in this paper, we recommend the following:
     them on every answer; they find the ground truth's own errors as well as a tool's.
   \item Record more than one correct answer where there is more than one, in the mapping and in
     the rendering, and record explicitly where there is exactly one.
-  \item Report accuracy on what reaches the reader: visible nodes and painted bytes for code, and
-    how much of a change is visible for other content.
   \item Diff a file by what it holds. \ChangeCensusBinaryPct{}\% of changed files are binary
     to git, and for those files a notice that the bytes differ is the whole of today's standard
     diff.

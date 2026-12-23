@@ -185,6 +185,11 @@ TARGETS = {
     "SpeedTargetMs": "1000",
     # 99.99 until the 2026-09-25 review of the paper cut it to 99.
     "SpeedTargetPct": "99",
+    # The two-threshold speed target from the paper's requirements analysis: nearly all files
+    # within one second, and the large majority within the 100 ms that reads as instantaneous.
+    "SpeedTargetMsFast": "100",
+    "SpeedTargetPctFast": "90",
+    "SpeedTargetPctFull": "99.9",
     # Clone depth the corpus under /var/tmp/research/full/ was fetched at, per commit from each
     # branch tip (`make fetch MODE=full DEPTH=50`). Not a measurement - a parameter of how the
     # corpus was built - but it belongs in the paper: it bounds how far back RQ1's commit sampling

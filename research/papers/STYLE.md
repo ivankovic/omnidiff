@@ -125,10 +125,12 @@ convention — do not imitate it.
 
 Every sampled paper (post-2018) follows the same skeleton, in this order:
 
-1. **Abstract.** One paragraph. States the problem, the approach in one sentence, then the
+1. **Abstract.** One or more paragraphs. States the problem, the approach in one sentence, then the
    headline empirical result with an actual number ("processes about 30% of all diffs across
    Google", "512 responses, received from surveying 3000 developers"). Never closes on a vague
-   claim without a figure attached somewhere in the paragraph.
+   claim without a figure attached somewhere in the paragraph. Multi-paragraph abstracts are
+   acceptable when the paper has distinct contributions (tool, dataset, empirical study) that each
+   warrant their own summary.
 2. **Introduction.** Establishes the problem, cites 1-3 sources that motivate why it matters, then
    states what this paper does. Ends with a **bulleted list of contributions**, 3-5 items, each one
    sentence, each starting "It demonstrates...", "It details...", "It reports...", or "We
