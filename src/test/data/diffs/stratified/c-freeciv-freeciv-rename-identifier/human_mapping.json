@@ -5454,32 +5454,21 @@
           "operation": "Delete",
           "before": [
             {
+              "start_row": 1577,
+              "start_column": 28,
+              "end_row": 1577,
+              "end_column": 29
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
               "start_row": 1946,
-              "start_column": 39,
+              "start_column": 38,
               "end_row": 1946,
               "end_column": 45
-            }
-          ]
-        },
-        {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 1577,
-              "start_column": 35,
-              "end_row": 1577,
-              "end_column": 36
-            }
-          ]
-        },
-        {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 1946,
-              "start_column": 45,
-              "end_row": 1946,
-              "end_column": 46
             }
           ]
         }
