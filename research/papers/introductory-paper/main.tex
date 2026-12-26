@@ -112,36 +112,31 @@
 
 \begin{abstract}
 Diffing, the process of comparing two sets of files and computing the set of changes that,
-applied to one set, produce the other, underlies version control and code review. A diffing tool
+applied to one set, produce the other, underlies modern version control and modern code review. A diffing tool
 produces two artifacts: an \emph{edit script}, a machine-readable set of changes that can be
 applied automatically, and a \emph{visualisation}, the pixels on a screen that a human reads to
-understand what changed. Neither is unique, and the distance between them shapes every diffing
-tool's design.
+understand what changed. Neither is unique, and the quality of the visualisation strongly
+influences developer performance.
 
-We present \textsc{OmniDiff}, a content-aware diff tool that recognises the content of a file
-from its bytes and diffs it by what it holds: text line by line, code by mapping its syntax tree,
-and pictures, archives, fonts, PDFs, catalogs and cursors by their own structure. It is open
+We present \textsc{OmniDiff}, a content-aware diff tool that diffs text, code, pictures,
+archives, fonts, PDFs, catalogs and cursors. It is open
 source, and its repository has \ProjectStars{} GitHub stars.
 
-As part of the project, we built a living ground-truth dataset of \NumFixtures{} real code
-changes in \NumFixtureLanguages{} languages with a human-authored node mapping,
-\PresetPainted{} of them with human-painted visualisations, and \ContentAccAllJudged{}
+As part of the project, we built a living ground-truth dataset of real code
+changes in \NumFixtureLanguages{} languages, \PresetPainted{} with human-painted visualisations, and \ContentAccAllJudged{}
 changes to pictures, cursors, fonts, archives, message catalogs and PDFs judged by hand. The
 dataset is the tool's test corpus: every entry is an automated test, and \InvariantCount{}
-machine-checked invariants hold its hand-made answers to a high standard.
+invariants hold its hand-made answers to a continuously evolving standard.
 
 Analysing this dataset, we derive three requirements for a modern diffing tool.
 First, it must support both quickly finding small changes in otherwise untouched files and
 quickly identifying strongly different files: the median code-file edit changes
 \EditsLinesPerFilePFifty{} lines and rewrites \EditsChurnPFiftyPct{}\% of its file, but the
-long tail reaches entire rewrites. Second, it must find multiple correct visualisations and
+long tail contains full rewrites. Second, it must find multiple correct visualisations and
 offer users settings: \PresetBothPct{}\% of painted changes admit both a sparse and a
 generous correct rendering, and \AmbiguityListPct{}\% of code changes have a preferred
 correspondence that the common edit operations (insert, delete, update, move) cannot express.
-Third, it must process \SpeedTargetPctFull{}\% of files within \SpeedTargetMs{}\,ms and \SpeedTargetPctFast{}\% within \SpeedTargetMsFast{}\,ms: only
-\RqOneCodePct{}\% of code file pairs can be visualised within one second by exact
-tree edit distance alone. Of eight established diffing tools, none that parses most code changes
-shows more than \DifftasticPaintingLinePerfectPct{}\% of them as the human visualisation does.
+Third, it must process \SpeedTargetPctFull{}\% of files within \SpeedTargetMs{}\,ms and \SpeedTargetPctFast{}\% within \SpeedTargetMsFast{}\,ms.
 \end{abstract}
 
 \maketitle
@@ -539,7 +534,7 @@ resampling; \emph{edited}, where a part changed deliberately and the rest stayed
 \emph{replaced}, where the after side is not a version of the before side. An archive, a font, a
 PDF, a catalog or a cursor of several pictures is judged as a whole and per changed member,
 \ContentAccVerdicts{} verdicts in all. Of the \ContentVerdictPairs{} judged pairs,
-\ContentVerdictNothing{} (\ContentVerdictNothingPct{}\%}) show a viewer no deliberate change:
+\ContentVerdictNothing{} (\ContentVerdictNothingPct{}\%) show a viewer no deliberate change:
 they are invisible, imperceptible, or hold only artefacts, despite every one having a non-empty
 byte delta.
 

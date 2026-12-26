@@ -254,14 +254,15 @@ TIMING_MACHINE = {
 }
 
 
-# The project the dataset is the test corpus of, read off github.com/ivankovic/omnidiff with
-# `gh api repos/ivankovic/omnidiff` on 2026-11-10. Authored: a refresh means reading them again
+# The project the dataset is the test corpus of, read off github.com/ivankovic/omnidiff
+# on 2026-12-25 (stars ~1.6k, forks 39; the review of 2026-12-25 hand-wrote "1600" over the
+# abstract's 1,313). Authored: a refresh means reading them again
 # and changing ProjectStatsDate with them. The repository's creation date is from the same call;
 # the release channels are the ones the Installation section of docs/README.md lists.
 PROJECT = {
-    "ProjectStars": "1{,}313",
-    "ProjectForks": "35",
-    "ProjectStatsDate": "10 November 2026",
+    "ProjectStars": "1{,}600",
+    "ProjectForks": "39",
+    "ProjectStatsDate": "25 December 2026",
     "ProjectCreated": "October 2025",
     "ProjectVersion": "0.4.0",
 }
