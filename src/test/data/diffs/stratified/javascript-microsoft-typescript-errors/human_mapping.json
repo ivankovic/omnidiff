@@ -2140,6 +2140,30 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 9,
+              "start_column": 21,
+              "end_row": 9,
+              "end_column": 27
+            }
+          ],
+          "after": [
+            {
+              "start_row": 9,
+              "start_column": 21,
+              "end_row": 9,
+              "end_column": 27
+            }
+          ]
+        }
+      ]
     }
   ]
 }
