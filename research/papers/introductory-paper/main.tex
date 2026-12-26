@@ -174,19 +174,20 @@ def save(rec):
   \label{fig:motivation}
 \end{figure}
 
-Diffing is the process of comparing two sets of files and computing the set of changes that,
-applied to one set, produce the other. It underlies modern version control and modern code
-review: every commit, every pull request, every code review is a diff that a developer reads.
+Diffing is the process of comparing two sets of files and computing the set of changes that
+applied to one set of files produces the other. It underlies version control and modern code
+review. However, the term ``code review'' is somewhat missleading. In practice, the files a commit
+changes hold many types of content: text of every kind (code, data, configuration and documentation),
+pictures, archives, PDFs, fonts, message catalogs, cursors and more.
 
-The files a commit changes hold many types of content: text of every kind (code, data,
-configuration and documentation), pictures, archives, PDFs, fonts, message catalogs and cursors.
 The diffing tools in use today are primarily text oriented: the edit script is computed between
 the two sequences of lines, and the visualisation is that script shown with minimal colouring. A
-binary file is commonly reported as \texttt{Binary files differ} and nothing
+binary file is commonly reported as a simple ``\texttt{Binary files differ}'' message and nothing
 more~\cite{gitattributes}.
 
-Code review is where developers read the diff to see what changed and what stayed the same. The
-quality of the visualisation directly shapes the ease and quality of the review. Reviewers name
+Diff visualisation is the central element of modern code review. Millions of developers interact with
+it multiple times per day on centralized platforms such as GitHub or GitLab. The quality of the
+visualisation directly shapes the ease and quality of the review. Reviewers name
 understanding the change as the main challenge of code
 review~\cite{bacchelli-bird-2013}, and ask for tools that show a change's structure rather than
 its text delta~\cite{tao-2012}. Controlled experiments show the presentation affecting the
@@ -197,10 +198,8 @@ finds more bugs than the split view of the same diff~\cite{alcocer-2023}. A chan
 into its separate concerns is reviewed with fewer wrongly reported issues than the same change
 tangled~\cite{herzig-2013,barnett-2015,dibiase-2019}. A reviewer's working-memory capacity
 predicts whether they find a \emph{delocalised} defect, one whose parts the diff shows far
-apart~\cite{baum-2019,goncalves-2022}.
-
-The cost of a diff that is hard to read is paid in time and in quality. At Google, useful
-comments fall and review latency rises with the size of a change~\cite{sadowski-2018}, and
+apart~\cite{baum-2019,goncalves-2022}. The cost of a diff that is hard to read is paid in time and in
+quality. At Google, useful comments fall and review latency rises with the size of a change~\cite{sadowski-2018}, and
 Mozilla's contributors name size-related factors as the largest driver of review
 latency~\cite{kononenko-2016}. Components with low review participation ship more post-release
 defects~\cite{mcintosh-2016}. Practitioners rate the reaction time of review tooling as very
@@ -211,13 +210,38 @@ than as deleted and inserted lines, reviewers report lower cognitive effort and 
 lines~\cite{ge-2017,brito-2021}, and syntactic deltas modelled on how developers edit are judged
 more understandable than the cheapest tree edit~\cite{decker-2020}.
 
-The tools available today cover different parts of this space. Unix \texttt{diff} and
+The impact of machine generated code on the review process is not yet researched enough for conclusive
+results. However the increase in the mass of code being generated has further emphasised the concerns
+on adequacy of existing diffing tools.
+
+The tools available today cover different parts of the code review space. Unix \texttt{diff} and
 \texttt{git diff} treat every file as a sequence of lines. AST-aware tools such as
 GumTree~\cite{gumtreediff-2014}, difftastic~\cite{difftastic}, diffsitter~\cite{diffsitter}
 and srcDiff~\cite{decker-2020} parse code in the languages they have a grammar for. diffoscope~\cite{diffoscope}
 unpacks archives and compares their members. pixelmatch~\cite{pixelmatch} counts the pixels of
-two pictures that differ visibly. None of them covers all the content a commit changes, and none
-states for a changed picture, font or archive how much of the change a viewer would see.
+two pictures that differ visibly. None of them covers all types of content developers change.
+
+This paper makes the following contributions:
+
+\begin{itemize}
+  \item \textbf{Theory:} It summarises the existing research on diffing algorithms and
+    refines the theory of diffing to cover all types content commits change, not only text and
+    code, defining diffing, edit script, visualisation and mapping for content in general
+    (Section~\ref{sec:background}).
+  \item \textbf{Dataset:} It presents a living ground-truth dataset: \NumFixtures{} real-world
+    code changes in \NumFixtureLanguages{} languages, each with a hand-made node mapping,
+    \PresetPainted{} of them with hand-painted visualisations, and \ContentAccAllJudged{}
+    changes to pictures, cursors, fonts, archives, compiled message catalogs and PDFs, each
+    judged by hand. The dataset is continuously tested. Every entry in the dataset is used as a unit
+    test for the \textsc{OmniDiff} tool, and the dataset itself is automatically tested in the CI/CD
+    infrastructure against \InvariantCount{} invariants designed to enforce a common standard across
+    the dataset. (Section~\ref{sec:dataset}).
+  \item \textbf{Tool:} It presents \textsc{OmniDiff}, a tool that diffs text, code and six
+    types of other content, built from the requirements derived from the dataset.
+    (Section~\ref{sec:omnidiff}).
+  \item \textbf{Benchmark:} It reports a quantified comparison of eight established diffing
+    tools and \textsc{OmniDiff} against the human ground truth.
+\end{itemize}
 
 The remainder of this paper is structured as follows. Section~\ref{sec:background} defines the
 terms this paper uses and reviews the algorithms that compute edit scripts and visualisations.
@@ -228,35 +252,13 @@ Section~\ref{sec:omnidiff} presents \textsc{OmniDiff} and evaluates it against t
 truth. Section~\ref{sec:related} positions this work against prior research.
 Section~\ref{sec:threats} discusses threats to validity. Section~\ref{sec:conclusion} concludes.
 
-This paper makes the following contributions:
-
-\begin{itemize}
-  \item \textbf{Background:} It summarises the existing research on diffing algorithms and
-    refines the theory of diffing to cover all content a commit changes, not only text and
-    code, defining diffing, edit script, visualisation and mapping for content in general
-    (Section~\ref{sec:background}).
-  \item \textbf{Dataset:} It presents a living ground-truth dataset: \NumFixtures{} real-world
-    code changes in \NumFixtureLanguages{} languages, each with a hand-made node mapping,
-    \PresetPainted{} of them with hand-painted visualisations, and \ContentAccAllJudged{}
-    changes to pictures, cursors, fonts, archives, compiled message catalogs and PDFs, each
-    judged by hand. The dataset is continuously tested: every entry is an automated test of the
-    tool, and \InvariantCount{} invariants hold the ground truth to one convention
-    (Section~\ref{sec:dataset}).
-  \item \textbf{Tool:} It presents \textsc{OmniDiff}, a tool that diffs text, code and six
-    families of other content, built from the requirements the dataset analysis derives
-    (Section~\ref{sec:omnidiff}).
-  \item \textbf{Benchmark:} It reports a quantified comparison of eight established diffing
-    tools and \textsc{OmniDiff} against the human ground truth, on the same changes and on the
-    same basis (Sections~\ref{sec:tools} and~\ref{sec:omnidiff}).
-\end{itemize}
-
 \section{Background and Definitions}
 \label{sec:background}
 
 This section defines the terms this paper uses and reviews the algorithms that compute edit
-scripts and visualisations. Some terms re-use definitions from existing research where those
-definitions suffice; where the existing literature is limited, most often because it excludes
-content that is not text, this paper extends them.
+scripts and visualisations. While we tried to re-use established definitions, the existing literature
+is often limited because it excludes non-textual content. In this paper, we present universal definitions
+that are applicable to the majority of content developers encounter day-to-day.
 
 \subsection{Definitions}
 \label{sec:definitions}
