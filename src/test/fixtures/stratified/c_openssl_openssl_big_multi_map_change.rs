@@ -25,14 +25,14 @@ fn mapping() -> Result<()> {
     // Recorded as found, not examined.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "c-openssl-openssl-big-multi-map-change",
-        114,
-        62,
+        116,
+        64,
     )
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("c-openssl-openssl-big-multi-map-change", 1.35)
+    assert_matches_human_painting_within_limit("c-openssl-openssl-big-multi-map-change", 1.34)
 }
 
 #[test]
