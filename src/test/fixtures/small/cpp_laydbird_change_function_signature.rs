@@ -38,5 +38,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("cpp-laydbird-change-function-signature", 0.66)
+    assert_matches_human_painting_within_limit("cpp-laydbird-change-function-signature", 0.64)
 }

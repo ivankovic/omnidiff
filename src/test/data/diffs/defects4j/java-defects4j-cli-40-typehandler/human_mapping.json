@@ -2009,7 +2009,7 @@
           ]
         },
         {
-          "operation": "Delete",
+          "operation": "Match",
           "before": [
             {
               "start_row": 102,
@@ -2017,10 +2017,7 @@
               "end_row": 102,
               "end_column": 12
             }
-          ]
-        },
-        {
-          "operation": "Insert",
+          ],
           "after": [
             {
               "start_row": 102,

@@ -24,10 +24,8 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 fn mapping() -> Result<()> {
     // A 3:3 any-one-to-one group of `binary_expression`s where omnidiff realizes two pairs, an
     // under-match rather than an N:M floor; plus an inserted `parenthesized_expression`. Invisible.
-    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
+    test::helper::human_mapping::assert_matches_human_mapping(
         "java-defects4j-closure-67-analyzeprototypeproperties",
-        3,
-        0,
     )
 }
 
@@ -35,7 +33,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "java-defects4j-closure-67-analyzeprototypeproperties",
-        0.00,
+        0.0,
     )
 }
 
