@@ -12245,6 +12245,136 @@ fn a_review_item_jumps_to_its_lines() {
     );
 }
 
+/// Enter on a review item whose note names a preset opens the text view in that mode, not
+/// whatever mode was last selected.
+#[test]
+fn a_review_item_naming_a_preset_opens_that_mode() {
+    let source = "fn f() {\n    let x = 1;\n}\n";
+    let code = Code::from_string(source, &Language::Rust);
+    let root = code.ast.as_ref().unwrap().root_node();
+
+    let cases = [
+        (
+            "case\tb2\tMinimal: the indent is unpainted",
+            OmnidiffMode::Minimal,
+        ),
+        (
+            "case\tb2\tExtended: the indent is unpainted",
+            OmnidiffMode::Extended,
+        ),
+        (
+            "case\tb2\tminimal: the indent is unpainted",
+            OmnidiffMode::Minimal,
+        ),
+        (
+            "case\tb2\textended: the indent is unpainted",
+            OmnidiffMode::Extended,
+        ),
+        (
+            "case\tb2\tagent repair: Minimal: `set_size`->`set_ratio`",
+            OmnidiffMode::Minimal,
+        ),
+        (
+            "case\tb2\tExtended + Minimal: an edit near here is not painted",
+            OmnidiffMode::Minimal,
+        ),
+        (
+            "case\tb2\textended + minimal: an edit near here is not painted",
+            OmnidiffMode::Minimal,
+        ),
+    ];
+
+    for (line, expected_mode) in cases {
+        let items = review::parse_queue(line);
+        let entries = review::review_entries(&items, "case", &code, &code);
+        assert_eq!(entries.len(), 1, "line: {line}");
+        let entry = &entries[0];
+
+        let mut app = App::new(
+            "case".to_string(),
+            CaseOrigin::Diffs,
+            root.id(),
+            root.id(),
+            HumanMapping::default(),
+        );
+        // Start from the opposite mode to prove the entry's mention wins.
+        app.omnidiff_mode = match expected_mode {
+            OmnidiffMode::Minimal => OmnidiffMode::Extended,
+            OmnidiffMode::Extended => OmnidiffMode::Minimal,
+        };
+
+        action_focus_violation(&mut app, entry, &code, &code);
+        assert_eq!(
+            app.omnidiff_mode, expected_mode,
+            "line: {line}, status: {:?}",
+            app.status
+        );
+        assert!(matches!(app.modal, Some(Modal::TextView { .. })));
+    }
+}
+
+/// Enter on a review item whose note names no preset leaves the current mode alone.
+#[test]
+fn a_review_item_without_a_preset_keeps_the_current_mode() {
+    let source = "fn f() {\n    let x = 1;\n}\n";
+    let code = Code::from_string(source, &Language::Rust);
+    let items = review::parse_queue("case\tb2\tjust a note with no preset name\n");
+    let entries = review::review_entries(&items, "case", &code, &code);
+    let entry = &entries[0];
+
+    let root = code.ast.as_ref().unwrap().root_node();
+    let mut app = App::new(
+        "case".to_string(),
+        CaseOrigin::Diffs,
+        root.id(),
+        root.id(),
+        HumanMapping::default(),
+    );
+    app.omnidiff_mode = OmnidiffMode::Extended;
+
+    action_focus_violation(&mut app, entry, &code, &code);
+    assert_eq!(app.omnidiff_mode, OmnidiffMode::Extended);
+}
+
+/// An invariant violation whose painting is named for a preset opens that mode.
+#[test]
+fn an_invariant_violation_opens_its_paintings_mode() {
+    let source = "fn f() {\n    let x = 1;\n}\n";
+    let code = Code::from_string(source, &Language::Rust);
+    let root = code.ast.as_ref().unwrap().root_node();
+
+    let entry = InvariantEntry {
+        violation: human_mapping::invariants::GroundTruthViolation {
+            invariant: 1,
+            painting: Some("Minimal".to_string()),
+            message: "painting 'Minimal' before row 1 ends on whitespace".to_string(),
+            sites: vec![human_mapping::invariants::ViolationSite {
+                side: 0,
+                span: HumanTextSpan {
+                    start_row: 1,
+                    start_column: 4,
+                    end_row: 1,
+                    end_column: 14,
+                },
+            }],
+        },
+        details: vec![],
+        review: None,
+    };
+
+    let mut app = App::new(
+        "case".to_string(),
+        CaseOrigin::Diffs,
+        root.id(),
+        root.id(),
+        HumanMapping::default(),
+    );
+    app.omnidiff_mode = OmnidiffMode::Extended;
+
+    action_focus_violation(&mut app, &entry, &code, &code);
+    assert_eq!(app.omnidiff_mode, OmnidiffMode::Minimal);
+}
+
 /// A case the queue does not name has nothing queued - a known 0, not an unscanned `?`.
 #[test]
 fn the_review_filter_keeps_only_queued_cases() {

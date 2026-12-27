@@ -714,9 +714,38 @@ pub(crate) fn site_detail(
     line
 }
 
+/// The `OmnidiffMode` an invariant-list entry names, if any. An invariant violation names its
+/// painting in `violation.painting`; a review-queue item has no painting, so its note is searched
+/// for the preset words, case-insensitively. Returns `None` when neither names a preset, so the
+/// caller leaves the current mode alone.
+fn mode_mentioned_in_entry(entry: &InvariantEntry) -> Option<OmnidiffMode> {
+    if let Some(painting) = &entry.violation.painting {
+        if human_mapping::invariants::designates_minimal(painting) {
+            return Some(OmnidiffMode::Minimal);
+        }
+        if human_mapping::invariants::designates_extended(painting) {
+            return Some(OmnidiffMode::Extended);
+        }
+    }
+    let message = &entry.violation.message;
+    let words: Vec<&str> = message
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    if words.iter().any(|w| w.eq_ignore_ascii_case("minimal")) {
+        return Some(OmnidiffMode::Minimal);
+    }
+    if words.iter().any(|w| w.eq_ignore_ascii_case("extended")) {
+        return Some(OmnidiffMode::Extended);
+    }
+    None
+}
+
 /// `Enter` in the `y` popup: moves every side the violation names, the AST panel onto the site's
 /// node (via `reveal_node`) and the text cursor onto its first byte, then opens the text view.
-/// Focus follows the *first* site, the before side when a rule names both.
+/// Focus follows the *first* site, the before side when a rule names both. When the entry names
+/// a painting preset (`Minimal`/`Extended`), the text view opens in that mode rather than
+/// whatever mode was last selected.
 pub(crate) fn action_focus_violation(
     app: &mut App,
     entry: &InvariantEntry,
@@ -728,6 +757,12 @@ pub(crate) fn action_focus_violation(
         app.status = Some("This violation has nowhere to jump to".to_string());
         return;
     };
+    if let Some(mode) = mode_mentioned_in_entry(entry)
+        && mode != app.omnidiff_mode
+    {
+        app.omnidiff_mode = mode;
+        app.algo_text_spans = None;
+    }
     let mut state = TextPaintState {
         side: first.side,
         ..Default::default()
