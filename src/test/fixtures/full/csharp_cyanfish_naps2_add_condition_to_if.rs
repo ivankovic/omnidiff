@@ -33,5 +33,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("csharp-cyanfish-naps2-add-condition-to-if", 0.01)
+    assert_matches_human_painting_within_limit("csharp-cyanfish-naps2-add-condition-to-if", 0.0)
 }

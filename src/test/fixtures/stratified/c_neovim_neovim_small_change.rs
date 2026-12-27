@@ -28,7 +28,7 @@ fn mapping() -> Result<()> {
 #[test]
 fn painting() -> Result<()> {
     // `EXTENDED` sets the limit.
-    assert_matches_human_painting_within_limit("c-neovim-neovim-small-change", 59.1)
+    assert_matches_human_painting_within_limit("c-neovim-neovim-small-change", 20.78)
 }
 
 #[test]
