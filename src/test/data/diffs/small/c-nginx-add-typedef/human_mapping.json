@@ -56437,65 +56437,6 @@
       ]
     },
     {
-      "operation": "match_but_not_identical",
-      "before_path": [
-        "function_definition:8",
-        "compound_statement:1",
-        "declaration:1",
-        "init_declarator:1",
-        "pointer_declarator:1"
-      ],
-      "after_path": [
-        "function_definition:8",
-        "compound_statement:1",
-        "declaration:1",
-        "init_declarator:1",
-        "pointer_declarator:1"
-      ]
-    },
-    {
-      "operation": "identical",
-      "before_path": [
-        "function_definition:8",
-        "compound_statement:1",
-        "declaration:1",
-        "init_declarator:1",
-        "pointer_declarator:1",
-        "*:1"
-      ],
-      "after_path": [
-        "function_definition:8",
-        "compound_statement:1",
-        "declaration:1",
-        "init_declarator:1",
-        "pointer_declarator:1",
-        "*:1"
-      ]
-    },
-    {
-      "operation": "insert",
-      "after_path": [
-        "function_definition:8",
-        "compound_statement:1",
-        "declaration:1",
-        "init_declarator:1",
-        "pointer_declarator:1",
-        "pointer_declarator:1"
-      ]
-    },
-    {
-      "operation": "insert",
-      "after_path": [
-        "function_definition:8",
-        "compound_statement:1",
-        "declaration:1",
-        "init_declarator:1",
-        "pointer_declarator:1",
-        "pointer_declarator:1",
-        "*:1"
-      ]
-    },
-    {
       "operation": "identical",
       "before_path": [
         "function_definition:8",
@@ -71364,6 +71305,65 @@
         "field_expression:1",
         "field_identifier:1"
       ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "function_definition:8",
+        "compound_statement:1",
+        "declaration:1",
+        "init_declarator:1",
+        "pointer_declarator:1"
+      ]
+    },
+    {
+      "operation": "insert",
+      "after_path": [
+        "function_definition:8",
+        "compound_statement:1",
+        "declaration:1",
+        "init_declarator:1",
+        "pointer_declarator:1",
+        "*:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:8",
+        "compound_statement:1",
+        "declaration:1",
+        "init_declarator:1",
+        "pointer_declarator:1"
+      ],
+      "after_path": [
+        "function_definition:8",
+        "compound_statement:1",
+        "declaration:1",
+        "init_declarator:1",
+        "pointer_declarator:1",
+        "pointer_declarator:1"
+      ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "function_definition:8",
+        "compound_statement:1",
+        "declaration:1",
+        "init_declarator:1",
+        "pointer_declarator:1",
+        "*:1"
+      ],
+      "after_path": [
+        "function_definition:8",
+        "compound_statement:1",
+        "declaration:1",
+        "init_declarator:1",
+        "pointer_declarator:1",
+        "pointer_declarator:1",
+        "*:1"
+      ]
     }
   ],
   "text_mappings": [
@@ -71796,6 +71796,17 @@
               "end_column": 27
             }
           ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 483,
+              "start_column": 17,
+              "end_row": 483,
+              "end_column": 18
+            }
+          ]
         }
       ]
     },
@@ -71891,17 +71902,6 @@
               "start_column": 55,
               "end_row": 280,
               "end_column": 56
-            }
-          ]
-        },
-        {
-          "operation": "Insert",
-          "after": [
-            {
-              "start_row": 483,
-              "start_column": 17,
-              "end_row": 483,
-              "end_column": 18
             }
           ]
         },
@@ -72297,6 +72297,17 @@
               "start_column": 28,
               "end_row": 546,
               "end_column": 35
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 483,
+              "start_column": 17,
+              "end_row": 483,
+              "end_column": 18
             }
           ]
         }

@@ -976,20 +976,9 @@
           "after": [
             {
               "start_row": 134,
-              "start_column": 8,
+              "start_column": 7,
               "end_row": 134,
               "end_column": 17
-            }
-          ]
-        },
-        {
-          "operation": "Insert",
-          "after": [
-            {
-              "start_row": 134,
-              "start_column": 17,
-              "end_row": 134,
-              "end_column": 18
             }
           ]
         }

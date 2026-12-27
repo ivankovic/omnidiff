@@ -2834,28 +2834,6 @@
           ]
         },
         {
-          "operation": "Insert",
-          "after": [
-            {
-              "start_row": 146,
-              "start_column": 0,
-              "end_row": 146,
-              "end_column": 16
-            }
-          ]
-        },
-        {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 145,
-              "start_column": 0,
-              "end_row": 145,
-              "end_column": 16
-            }
-          ]
-        },
-        {
           "operation": "Match",
           "before": [
             {
@@ -2871,6 +2849,25 @@
               "start_column": 27,
               "end_row": 146,
               "end_column": 28
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 145,
+              "start_column": 0,
+              "end_row": 145,
+              "end_column": 16
+            }
+          ],
+          "after": [
+            {
+              "start_row": 146,
+              "start_column": 0,
+              "end_row": 146,
+              "end_column": 16
             }
           ]
         }

@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "php-wordpress-wordpress-one-line-file-with-real-insert-and-update",
-        37.48,
+        37.05,
     )
 }
 

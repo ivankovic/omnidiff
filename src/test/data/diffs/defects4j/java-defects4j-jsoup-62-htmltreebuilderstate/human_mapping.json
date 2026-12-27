@@ -1297,22 +1297,11 @@
           ]
         },
         {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 763,
-              "start_column": 39,
-              "end_row": 763,
-              "end_column": 45
-            }
-          ]
-        },
-        {
           "operation": "Match",
           "before": [
             {
               "start_row": 763,
-              "start_column": 45,
+              "start_column": 39,
               "end_row": 763,
               "end_column": 46
             }

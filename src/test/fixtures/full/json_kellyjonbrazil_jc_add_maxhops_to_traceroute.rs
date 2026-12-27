@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "json-kellyjonbrazil-jc-add-maxhops-to-traceroute",
-        85.54,
+        0.0,
     )
 }

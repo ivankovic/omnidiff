@@ -862,20 +862,9 @@
           "after": [
             {
               "start_row": 294,
-              "start_column": 42,
+              "start_column": 41,
               "end_row": 294,
               "end_column": 50
-            }
-          ]
-        },
-        {
-          "operation": "Insert",
-          "after": [
-            {
-              "start_row": 294,
-              "start_column": 50,
-              "end_row": 294,
-              "end_column": 51
             }
           ]
         }

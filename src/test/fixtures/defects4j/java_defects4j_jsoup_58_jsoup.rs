@@ -27,7 +27,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("java-defects4j-jsoup-58-jsoup", 0.04)
+    assert_matches_human_painting_within_limit("java-defects4j-jsoup-58-jsoup", 0.0)
 }
 
 #[test]

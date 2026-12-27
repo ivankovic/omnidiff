@@ -204,7 +204,7 @@
   ],
   "text_mappings": [
     {
-      "name": "Only one solution",
+      "name": "Minimal",
       "entries": [
         {
           "operation": "Match",
@@ -213,7 +213,7 @@
               "start_row": 6,
               "start_column": 23,
               "end_row": 6,
-              "end_column": 55
+              "end_column": 45
             }
           ],
           "after": [
@@ -221,7 +221,69 @@
               "start_row": 6,
               "start_column": 23,
               "end_row": 6,
+              "end_column": 40
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 6,
+              "start_column": 46,
+              "end_row": 6,
+              "end_column": 55
+            }
+          ],
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 41,
+              "end_row": 6,
               "end_column": 58
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Extended",
+      "entries": [
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 6,
+              "start_column": 23,
+              "end_row": 6,
+              "end_column": 45
+            }
+          ],
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 23,
+              "end_row": 6,
+              "end_column": 40
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 6,
+              "start_column": 45,
+              "end_row": 6,
+              "end_column": 60
+            }
+          ],
+          "after": [
+            {
+              "start_row": 6,
+              "start_column": 40,
+              "end_row": 6,
+              "end_column": 63
             }
           ]
         }

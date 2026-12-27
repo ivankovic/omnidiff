@@ -27,7 +27,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("python-ansible-ansible-small-rename", 0.24)
+    assert_matches_human_painting_within_limit("python-ansible-ansible-small-rename", 0.07)
 }
 
 #[test]

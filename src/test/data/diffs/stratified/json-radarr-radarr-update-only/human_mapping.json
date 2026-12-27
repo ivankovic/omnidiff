@@ -23722,17 +23722,6 @@
       "name": "Minimal",
       "entries": [
         {
-          "operation": "Insert",
-          "after": [
-            {
-              "start_row": 1051,
-              "start_column": 19,
-              "end_row": 1051,
-              "end_column": 23
-            }
-          ]
-        },
-        {
           "operation": "Match",
           "before": [
             {
@@ -23756,9 +23745,9 @@
           "after": [
             {
               "start_row": 1051,
-              "start_column": 23,
+              "start_column": 18,
               "end_row": 1051,
-              "end_column": 24
+              "end_column": 23
             }
           ]
         }

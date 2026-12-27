@@ -1127,29 +1127,6 @@
       ]
     },
     {
-      "operation": "update",
-      "before_path": [
-        "class_declaration:1",
-        "class_body:1",
-        "class_declaration:1",
-        "class_body:1",
-        "field_declaration:2",
-        "generic_type:1",
-        "type_arguments:1",
-        "type_identifier:1"
-      ],
-      "after_path": [
-        "class_declaration:1",
-        "class_body:1",
-        "class_declaration:1",
-        "class_body:1",
-        "field_declaration:4",
-        "generic_type:1",
-        "type_arguments:1",
-        "type_identifier:1"
-      ]
-    },
-    {
       "operation": "insert",
       "after_path": [
         "class_declaration:1",
@@ -1233,19 +1210,6 @@
         "generic_type:1",
         "type_arguments:1",
         ">:1"
-      ]
-    },
-    {
-      "operation": "delete",
-      "before_path": [
-        "class_declaration:1",
-        "class_body:1",
-        "class_declaration:1",
-        "class_body:1",
-        "field_declaration:2",
-        "generic_type:1",
-        "type_arguments:1",
-        "type_identifier:2"
       ]
     },
     {
@@ -21502,6 +21466,42 @@
         "class_body:1",
         "}:1"
       ]
+    },
+    {
+      "operation": "identical",
+      "before_path": [
+        "class_declaration:1",
+        "class_body:1",
+        "class_declaration:1",
+        "class_body:1",
+        "field_declaration:2",
+        "generic_type:1",
+        "type_arguments:1",
+        "type_identifier:2"
+      ],
+      "after_path": [
+        "class_declaration:1",
+        "class_body:1",
+        "class_declaration:1",
+        "class_body:1",
+        "field_declaration:4",
+        "generic_type:1",
+        "type_arguments:1",
+        "type_identifier:1"
+      ]
+    },
+    {
+      "operation": "delete",
+      "before_path": [
+        "class_declaration:1",
+        "class_body:1",
+        "class_declaration:1",
+        "class_body:1",
+        "field_declaration:2",
+        "generic_type:1",
+        "type_arguments:1",
+        "type_identifier:1"
+      ]
     }
   ],
   "text_mappings": [
@@ -21579,36 +21579,6 @@
               "start_column": 4,
               "end_row": 243,
               "end_column": 78
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 243,
-              "start_column": 16,
-              "end_row": 243,
-              "end_column": 19
-            }
-          ],
-          "after": [
-            {
-              "start_row": 246,
-              "start_column": 16,
-              "end_row": 246,
-              "end_column": 22
-            }
-          ]
-        },
-        {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 243,
-              "start_column": 21,
-              "end_row": 243,
-              "end_column": 27
             }
           ]
         },
@@ -22820,6 +22790,36 @@
               "end_column": 56
             }
           ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 243,
+              "start_column": 21,
+              "end_row": 243,
+              "end_column": 27
+            }
+          ],
+          "after": [
+            {
+              "start_row": 246,
+              "start_column": 16,
+              "end_row": 246,
+              "end_column": 22
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 243,
+              "start_column": 16,
+              "end_row": 243,
+              "end_column": 19
+            }
+          ]
         }
       ]
     },
@@ -22897,36 +22897,6 @@
               "start_column": 0,
               "end_row": 243,
               "end_column": 78
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
-              "start_row": 243,
-              "start_column": 16,
-              "end_row": 243,
-              "end_column": 19
-            }
-          ],
-          "after": [
-            {
-              "start_row": 246,
-              "start_column": 16,
-              "end_row": 246,
-              "end_column": 22
-            }
-          ]
-        },
-        {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 243,
-              "start_column": 21,
-              "end_row": 243,
-              "end_column": 27
             }
           ]
         },
@@ -24494,6 +24464,36 @@
               "start_column": 0,
               "end_row": 342,
               "end_column": 4
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 243,
+              "start_column": 16,
+              "end_row": 243,
+              "end_column": 19
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 243,
+              "start_column": 21,
+              "end_row": 243,
+              "end_column": 27
+            }
+          ],
+          "after": [
+            {
+              "start_row": 246,
+              "start_column": 16,
+              "end_row": 246,
+              "end_column": 22
             }
           ]
         }

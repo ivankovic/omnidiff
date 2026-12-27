@@ -29,7 +29,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("sql-citusdata-citus-modify-column-name", 0.05)
+    assert_matches_human_painting_within_limit("sql-citusdata-citus-modify-column-name", 0.01)
 }
 
 #[test]

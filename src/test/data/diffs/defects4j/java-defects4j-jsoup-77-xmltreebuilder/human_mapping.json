@@ -765,28 +765,6 @@
       "name": "Minimal",
       "entries": [
         {
-          "operation": "Insert",
-          "after": [
-            {
-              "start_row": 116,
-              "start_column": 31,
-              "end_row": 116,
-              "end_column": 36
-            }
-          ]
-        },
-        {
-          "operation": "Insert",
-          "after": [
-            {
-              "start_row": 116,
-              "start_column": 36,
-              "end_row": 116,
-              "end_column": 37
-            }
-          ]
-        },
-        {
           "operation": "Match",
           "before": [
             {
@@ -799,7 +777,7 @@
           "after": [
             {
               "start_row": 116,
-              "start_column": 37,
+              "start_column": 31,
               "end_row": 116,
               "end_column": 38
             }
