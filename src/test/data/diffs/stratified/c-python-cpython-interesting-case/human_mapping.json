@@ -5350,17 +5350,6 @@
           ]
         },
         {
-          "operation": "Delete",
-          "before": [
-            {
-              "start_row": 54,
-              "start_column": 36,
-              "end_row": 54,
-              "end_column": 37
-            }
-          ]
-        },
-        {
           "operation": "Insert",
           "after": [
             {
@@ -5368,6 +5357,17 @@
               "start_column": 45,
               "end_row": 89,
               "end_column": 46
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
+          "before": [
+            {
+              "start_row": 54,
+              "start_column": 29,
+              "end_row": 54,
+              "end_column": 30
             }
           ]
         }

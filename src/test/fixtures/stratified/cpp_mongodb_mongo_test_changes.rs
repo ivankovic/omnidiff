@@ -32,7 +32,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("cpp-mongodb-mongo-test-changes", 3.59)
+    assert_matches_human_painting_within_limit("cpp-mongodb-mongo-test-changes", 3.54)
 }
 
 #[test]

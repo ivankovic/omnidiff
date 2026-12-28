@@ -34,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "cpp-nzbgetcom-nzbget-interesting-case-of-qualified-identifiers",
-        20.37,
+        17.38,
     )
 }
 

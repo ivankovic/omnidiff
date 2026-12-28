@@ -27,7 +27,7 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("cpp-nextcloud-desktop-small-change", 0.08)
+    assert_matches_human_painting_within_limit("cpp-nextcloud-desktop-small-change", 0.01)
 }
 
 #[test]

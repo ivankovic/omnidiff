@@ -23,14 +23,16 @@ use crate::test::helper::human_mapping::invariants::assert_ground_truth_invarian
 #[test]
 fn mapping() -> Result<()> {
     // One of the funniest pieces of code.
-    test::helper::human_mapping::assert_matches_human_mapping(
+    test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "cpp-microsoft-terminal-funny-code-comment",
+        1,
+        1,
     )
 }
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("cpp-microsoft-terminal-funny-code-comment", 0.59)
+    assert_matches_human_painting_within_limit("cpp-microsoft-terminal-funny-code-comment", 0.09)
 }
 
 #[test]

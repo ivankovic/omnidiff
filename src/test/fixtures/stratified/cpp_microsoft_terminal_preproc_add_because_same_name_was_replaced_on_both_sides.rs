@@ -31,7 +31,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "cpp-microsoft-terminal-preproc-add-because-same-name-was-replaced-on-both-sides",
-        0.02,
+        0.0,
     )
 }
 

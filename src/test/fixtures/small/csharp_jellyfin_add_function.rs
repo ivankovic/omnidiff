@@ -36,5 +36,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("csharp-jellyfin-add-function", 2.25)
+    assert_matches_human_painting_within_limit("csharp-jellyfin-add-function", 2.17)
 }
