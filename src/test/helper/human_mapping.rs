@@ -6612,4 +6612,5 @@ mod tests {
 
     mod embedded;
     mod exploratory;
+    mod settings_rules_census;
 }

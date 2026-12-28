@@ -143,8 +143,15 @@
 //!     share at either end unpainted.
 //! 39. [`list_heads_take_their_blank`] - in an `Extended` painting, a list's new head, inserted
 //!     or deleted right after its opening bracket up to a `,`, takes the blank after the `,`.
+//! 40. [`blanks_after_added_words_stay`] - in an `Extended` painting, a word added or removed
+//!     mid-row between a blank and kept text leaves the blank after it unpainted (30 judges only
+//!     the blank before an edit).
+//! 41. [`member_dots_wait_for_earlier_paint`] - in an `Extended` painting, the `.` before an
+//!     updated member stays unpainted when nothing visible earlier on its row is painted.
+//! 42. [`sigils_stay_when_their_names_change`] - a colour's `#`, an interpolation's `${`/`}`, and a
+//!     partly kept name's `$` stay unpainted when only what follows them changed.
 //!
-//! 37 to 39 come from the `settings-example-*` fixtures, the painting standard
+//! 37 to 42 come from the `settings-example-*` fixtures, the painting standard
 //! (`research/data/quality/settings_example_painting_rules.md`); older fixtures that predate it
 //! record their violations as known ones.
 //!
@@ -6945,13 +6952,289 @@ fn list_heads_take_their_blank(
     violations
 }
 
-/// Invariants 37 and 39 over every painting named for `Extended`, and 38 over every painting.
+/// Which bytes of `code` lie inside a node whose kind, or an ancestor's, contains one of
+/// `needles` - a string, a comment. A per-byte mask rather than [`string_ranges`]' sorted list,
+/// so nested ranges need no care.
+fn bytes_inside_kinds(code: &Code, needles: &[&str]) -> Vec<bool> {
+    let mut inside = vec![false; code.contents.len()];
+    let Some(tree) = code.ast.as_ref() else {
+        return inside;
+    };
+    let mut stack = vec![tree.root_node()];
+    while let Some(node) = stack.pop() {
+        if needles.iter().any(|needle| node.kind().contains(needle)) {
+            let range = node.byte_range();
+            for byte in &mut inside
+                [range.start.min(code.contents.len())..range.end.min(code.contents.len())]
+            {
+                *byte = true;
+            }
+            continue;
+        }
+        let mut cursor = node.walk();
+        stack.extend(node.children(&mut cursor));
+    }
+    inside
+}
+
+/// Node kinds whose bytes are a literal's content, not code: strings and template strings,
+/// heredocs, XML character data, HTML attribute values.
+const LITERAL_KINDS: &[&str] = &[
+    "string",
+    "template",
+    "heredoc",
+    "char_data",
+    "attribute_value",
+];
+
+fn is_word_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_'
+}
+
+/// **Invariant 40.** In a painting named for `Extended`, a word added or removed in the middle of
+/// a row, between a blank and kept text, leaves the blank after it unpainted: the blank before it
+/// is the word's (`let largest` -> `let mut biggest` paints ` mut`), so the one after belongs to
+/// what follows (`settings-example-rust`, `-bash`, `-swift`; rule 5.3 of
+/// `research/data/quality/settings_example_painting_rules.md`). Invariant 30 judges the spacing
+/// *before* an edit only. Literals and comments are left to invariant 31, where an added piece
+/// with a blank of its own is a word of its own (rule 2.8).
+fn blanks_after_added_words_stay(
+    painting: &str,
+    labels: &PaintedLabels,
+    before: &Code,
+    after: &Code,
+) -> Vec<GroundTruthViolation> {
+    let mut violations = Vec::new();
+    for (side, code) in [(0usize, before), (1usize, after)] {
+        let edit = if side == 0 {
+            TextLabel::Delete
+        } else {
+            TextLabel::Insert
+        };
+        let skipped = bytes_inside_kinds(code, &[LITERAL_KINDS, &["comment"]].concat());
+        for (row, start, line) in rows_of(&code.contents) {
+            let bytes = line.as_bytes();
+            let label = |i: usize| labels[side].get(start + i).copied().flatten();
+            let mut i = 0;
+            while i < bytes.len() {
+                if label(i) != Some(edit) {
+                    i += 1;
+                    continue;
+                }
+                let end = (i..bytes.len())
+                    .find(|&j| label(j) != Some(edit))
+                    .unwrap_or(bytes.len());
+                let first = (i..end).find(|&j| bytes[j] != b' ');
+                let last = (i..end).rev().find(|&j| bytes[j] != b' ');
+                if let (Some(first), Some(last)) = (first, last) {
+                    let mid_row = first >= 1
+                        && bytes[first - 1] == b' '
+                        && bytes[..first - 1].iter().any(|b| !b.is_ascii_whitespace());
+                    let blank = last + 1;
+                    let kept_after = bytes.get(blank) == Some(&b' ')
+                        && bytes
+                            .get(blank + 1)
+                            .is_some_and(|&b| !b.is_ascii_whitespace())
+                        && label(blank + 1).is_none();
+                    if mid_row
+                        && kept_after
+                        && is_word_byte(bytes[last])
+                        && label(blank) == Some(edit)
+                        && !skipped[start + first]
+                    {
+                        violations.push(GroundTruthViolation::new(
+                            40,
+                            Some(painting),
+                            format!(
+                                "painting '{painting}' {} row {} paints the blank after the {} \
+                                 word {:?} with it; the blank before is the word's, the one after \
+                                 belongs to the kept text that follows: {line:?}",
+                                side_name(side),
+                                row + 1,
+                                label_word(Some(edit)),
+                                &line[first..=last],
+                            ),
+                            vec![site_on_row(side, row, blank, blank + 1)],
+                        ));
+                    }
+                }
+                i = end.max(i + 1);
+            }
+        }
+    }
+    violations
+}
+
+/// **Invariant 41.** In a painting named for `Extended`, the `.` before an updated member stays
+/// unpainted when nothing visible earlier on its row is painted: `s.Label()` -> `s.Name()` leaves
+/// the `.` (`settings-example-go`, `-sql`; rule 5.1). Only this half of rule 5.1 is checked: a
+/// `.` that joins an update after earlier paint has too few cases outside the settings examples
+/// to judge, and the blank part of the rule needs the tree. Numbers (`1.5`), literals and comments
+/// are not member accesses and are skipped.
+fn member_dots_wait_for_earlier_paint(
+    painting: &str,
+    labels: &PaintedLabels,
+    before: &Code,
+    after: &Code,
+) -> Vec<GroundTruthViolation> {
+    let mut violations = Vec::new();
+    for (side, code) in [(0usize, before), (1usize, after)] {
+        let skipped = bytes_inside_kinds(code, &[LITERAL_KINDS, &["comment"]].concat());
+        for (row, start, line) in rows_of(&code.contents) {
+            let bytes = line.as_bytes();
+            let label = |i: usize| labels[side].get(start + i).copied().flatten();
+            for dot in 1..bytes.len().saturating_sub(1) {
+                let (previous, next) = (bytes[dot - 1], bytes[dot + 1]);
+                let member_access = bytes[dot] == b'.'
+                    && (is_word_byte(previous) || matches!(previous, b')' | b']'))
+                    && is_word_byte(next)
+                    && !(previous.is_ascii_digit() && next.is_ascii_digit());
+                if !member_access
+                    || label(dot + 1) != Some(TextLabel::Update)
+                    || label(dot - 1).is_some()
+                    || label(dot).is_none()
+                    || skipped[start + dot]
+                {
+                    continue;
+                }
+                let earlier_paint =
+                    (0..dot).any(|i| label(i).is_some() && !bytes[i].is_ascii_whitespace());
+                if !earlier_paint {
+                    violations.push(GroundTruthViolation::new(
+                        41,
+                        Some(painting),
+                        format!(
+                            "painting '{painting}' {} row {} paints the `.` before the updated \
+                             member at column {} with nothing painted earlier on its row; it \
+                             stays unpainted: {line:?}",
+                            side_name(side),
+                            row + 1,
+                            dot + 1,
+                        ),
+                        vec![site_on_row(side, row, dot, dot + 1)],
+                    ));
+                }
+            }
+        }
+    }
+    violations
+}
+
+/// **Invariant 42.** In every painting, a sigil stays unpainted when only the name or digits after
+/// it change: a colour's `#` (`#444` -> `#333` updates `444` -> `333`, `settings-example-css`; rule
+/// 2.6), an interpolation's `${`/`}` (`${total}` -> `${totalArea}` updates the name inside,
+/// `settings-example-javascript`), and inside a literal a bare `$` whose name is partly kept
+/// (`$total` -> `$total_area` adds `_area`, `settings-example-bash`; rule 2.9).
+///
+/// The first two read the painting's entries, not its labels: an update whose spans are a colour,
+/// or an interpolation, *on both sides* and include the sigil is the violation. A value replaced
+/// by a colour (`guibg=none` -> `guibg=#292b35`) is a different edit, and its `#` is the new
+/// text's. A bare name changed whole may take its `$` along, as `Extended` paints a renamed
+/// variable entire.
+fn sigils_stay_when_their_names_change(
+    named: &NamedTextMapping,
+    before: &Code,
+    after: &Code,
+) -> Result<Vec<GroundTruthViolation>> {
+    let painting = named.name.as_str();
+    let mut violations = Vec::new();
+    let colour = |text: &str| {
+        text.strip_prefix('#').is_some_and(|digits| {
+            matches!(digits.len(), 3 | 4 | 6 | 8) && digits.bytes().all(|b| b.is_ascii_hexdigit())
+        })
+    };
+    let interpolation = |text: &str| {
+        text.strip_prefix("${")
+            .and_then(|rest| rest.strip_suffix('}'))
+            .is_some_and(|name| !name.is_empty() && name.bytes().all(is_word_byte))
+    };
+    for entry in &named.mapping.entries {
+        let ([before_span], [after_span]) = (&entry.before[..], &entry.after[..]) else {
+            continue;
+        };
+        if entry.verdict(&before.contents, &after.contents)? != super::HumanTextVerdict::Update {
+            continue;
+        }
+        let (Some(before_text), Some(after_text)) = (
+            super::span_text(&before.contents, *before_span),
+            super::span_text(&after.contents, *after_span),
+        ) else {
+            continue;
+        };
+        let what = if colour(before_text) && colour(after_text) {
+            "a colour's `#` with its digits"
+        } else if interpolation(before_text) && interpolation(after_text) {
+            "an interpolation's `${`/`}` with the name inside"
+        } else {
+            continue;
+        };
+        let site = |side: usize, span: HumanTextSpan| ViolationSite { side, span };
+        violations.push(GroundTruthViolation::new(
+            42,
+            Some(painting),
+            format!(
+                "painting '{painting}' updates {before_text:?} -> {after_text:?} (before row {}), \
+                 painting {what}; only what follows the sigil changed, and the sigil stays \
+                 unpainted",
+                before_span.start_row + 1,
+            ),
+            vec![site(0, *before_span), site(1, *after_span)],
+        ));
+    }
+
+    let labels = painted_labels(named, before, after)?;
+    for (side, code) in [(0usize, before), (1usize, after)] {
+        let literals = bytes_inside_kinds(code, LITERAL_KINDS);
+        for (row, start, line) in rows_of(&code.contents) {
+            let bytes = line.as_bytes();
+            let label = |i: usize| labels[side].get(start + i).copied().flatten();
+            for at in 1..bytes.len() {
+                if bytes[at] != b'$'
+                    || bytes.get(at + 1) == Some(&b'{')
+                    || !literals[start + at]
+                    || label(at - 1).is_some()
+                    || label(at).is_none()
+                {
+                    continue;
+                }
+                let end = (at + 1..bytes.len())
+                    .find(|&j| !is_word_byte(bytes[j]))
+                    .unwrap_or(bytes.len());
+                let name = at + 1..end;
+                if !name.is_empty()
+                    && name.clone().any(|j| label(j).is_some())
+                    && name.clone().any(|j| label(j).is_none())
+                    && label(end).is_none()
+                {
+                    violations.push(GroundTruthViolation::new(
+                        42,
+                        Some(painting),
+                        format!(
+                            "painting '{painting}' {} row {} paints the `$` of {:?}, whose name \
+                             is partly kept; the `$` stays unpainted: {line:?}",
+                            side_name(side),
+                            row + 1,
+                            &line[at..end],
+                        ),
+                        vec![site_on_row(side, row, at, at + 1)],
+                    ));
+                }
+            }
+        }
+    }
+    Ok(violations)
+}
+
+/// Invariants 37, 39, 40 and 41 over every painting named for `Extended`, and 38 and 42 over every painting.
 fn settings_example_standard_violations(
     mapping: &super::HumanMapping,
     before: &Code,
     after: &Code,
 ) -> Result<Vec<GroundTruthViolation>> {
     let mut violations = digit_runs_are_painted_whole(mapping, before, after);
+    for named in &mapping.text_mappings {
+        violations.extend(sigils_stay_when_their_names_change(named, before, after)?);
+    }
     if mapping.text_mappings.len() < 2 {
         return Ok(violations);
     }
@@ -6962,6 +7245,12 @@ fn settings_example_standard_violations(
             painting, &labels, before, after,
         ));
         violations.extend(list_heads_take_their_blank(
+            painting, &labels, before, after,
+        ));
+        violations.extend(blanks_after_added_words_stay(
+            painting, &labels, before, after,
+        ));
+        violations.extend(member_dots_wait_for_earlier_paint(
             painting, &labels, before, after,
         ));
     }
@@ -7960,6 +8249,134 @@ mod tests {
         assert_eq!(reported[0].sites, vec![site_on_row(1, 0, 11, 12)]);
         painted[1][11] = Some(TextLabel::Insert);
         assert!(list_heads_take_their_blank("Extended", &painted, &before, &after).is_empty());
+    }
+
+    #[test]
+    fn the_blank_after_an_added_word_stays_unpainted() {
+        // `let x` -> `let mut x`: ` mut` is the word with its blank; the blank after it is `x`'s.
+        let (before, after) = (rust("let x = a;\n"), rust("let mut x = a;\n"));
+        let mut painted = labels(before.contents.len(), after.contents.len());
+        painted[1][3..7].fill(Some(TextLabel::Insert));
+        assert!(blanks_after_added_words_stay("Extended", &painted, &before, &after).is_empty());
+        painted[1][7] = Some(TextLabel::Insert);
+        let reported = blanks_after_added_words_stay("Extended", &painted, &before, &after);
+        assert_eq!(reported.len(), 1, "got {reported:#?}");
+        assert_eq!(reported[0].invariant, 40);
+        assert_eq!(reported[0].sites, vec![site_on_row(1, 0, 7, 8)]);
+    }
+
+    #[test]
+    fn an_added_word_in_a_string_may_take_the_blank_after_it() {
+        // `"a b"` -> `"a new b"`: inside a literal, rule 2.8 decides, not invariant 40.
+        let (before, after) = (rust("let s = \"a b\";\n"), rust("let s = \"a new b\";\n"));
+        let mut painted = labels(before.contents.len(), after.contents.len());
+        painted[1][11..15].fill(Some(TextLabel::Insert));
+        assert!(blanks_after_added_words_stay("Extended", &painted, &before, &after).is_empty());
+    }
+
+    #[test]
+    fn a_member_dot_waits_for_earlier_paint() {
+        // `s.label()` -> `s.name()` with nothing else on the row painted leaves the `.`.
+        let (before, after) = (rust("let v = s.label();\n"), rust("let v = s.name();\n"));
+        let mut painted = labels(before.contents.len(), after.contents.len());
+        painted[0][10..15].fill(Some(TextLabel::Update));
+        painted[1][10..14].fill(Some(TextLabel::Update));
+        assert!(
+            member_dots_wait_for_earlier_paint("Extended", &painted, &before, &after).is_empty()
+        );
+        painted[1][9] = Some(TextLabel::Update);
+        let reported = member_dots_wait_for_earlier_paint("Extended", &painted, &before, &after);
+        assert_eq!(reported.len(), 1, "got {reported:#?}");
+        assert_eq!(reported[0].invariant, 41);
+        assert_eq!(reported[0].sites, vec![site_on_row(1, 0, 9, 10)]);
+        // With `v` updated earlier on the row, the `.` may join the update (rule 5.1).
+        painted[1][4] = Some(TextLabel::Update);
+        assert!(
+            member_dots_wait_for_earlier_paint("Extended", &painted, &before, &after).is_empty()
+        );
+    }
+
+    #[test]
+    fn a_colours_hash_stays_when_its_digits_change() {
+        let (before, after) = (rust("let c = \"#444\";\n"), rust("let c = \"#333\";\n"));
+        let digits = painted(vec![(
+            "Minimal",
+            vec![updated_between(span(0, 10, 0, 13), span(0, 10, 0, 13))],
+        )]);
+        assert!(
+            sigils_stay_when_their_names_change(&digits.text_mappings[0], &before, &after)
+                .unwrap()
+                .is_empty()
+        );
+        let with_hash = painted(vec![(
+            "Minimal",
+            vec![updated_between(span(0, 9, 0, 13), span(0, 9, 0, 13))],
+        )]);
+        let reported =
+            sigils_stay_when_their_names_change(&with_hash.text_mappings[0], &before, &after)
+                .unwrap();
+        assert_eq!(reported.len(), 1, "got {reported:#?}");
+        assert_eq!(reported[0].invariant, 42);
+    }
+
+    #[test]
+    fn a_value_replaced_by_a_colour_takes_its_hash() {
+        // `none` -> `#292b35` (vimscript-protesilaos-tempus-themes-vim-change-two-values) is not a
+        // colour whose digits changed.
+        let (before, after) = (rust("let c = \"none\";\n"), rust("let c = \"#292b35\";\n"));
+        let replaced = painted(vec![(
+            "Minimal",
+            vec![updated_between(span(0, 9, 0, 13), span(0, 9, 0, 16))],
+        )]);
+        assert!(
+            sigils_stay_when_their_names_change(&replaced.text_mappings[0], &before, &after)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_partly_kept_names_dollar_stays() {
+        // `"$total"` -> `"$total_area"`: `_area` is added, and the `$` is not painted.
+        let (before, after) = (
+            rust("let s = \"$total\";\n"),
+            rust("let s = \"$total_area\";\n"),
+        );
+        let added = painted(vec![(
+            "Minimal",
+            vec![HumanTextEntry {
+                operation: HumanTextOperation::Insert,
+                before: vec![],
+                after: vec![span(0, 15, 0, 20)],
+            }],
+        )]);
+        assert!(
+            sigils_stay_when_their_names_change(&added.text_mappings[0], &before, &after)
+                .unwrap()
+                .is_empty()
+        );
+        let with_dollar = painted(vec![(
+            "Minimal",
+            vec![
+                HumanTextEntry {
+                    operation: HumanTextOperation::Insert,
+                    before: vec![],
+                    after: vec![span(0, 15, 0, 20)],
+                },
+                HumanTextEntry {
+                    operation: HumanTextOperation::Match,
+                    before: vec![span(0, 9, 0, 10)],
+                    after: vec![span(0, 9, 0, 10)],
+                },
+            ],
+        )]);
+        let reported =
+            sigils_stay_when_their_names_change(&with_dollar.text_mappings[0], &before, &after)
+                .unwrap();
+        // Only the after side's name is partly painted; the before side's `$` is not judged.
+        assert_eq!(reported.len(), 1, "got {reported:#?}");
+        assert_eq!(reported[0].invariant, 42);
+        assert_eq!(reported[0].sites, vec![site_on_row(1, 0, 9, 10)]);
     }
 
     /// Label vectors rather than a built mapping: a synthetic pair contrived to make `TextDiff`

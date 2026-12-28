@@ -107,7 +107,7 @@ These shape the node mapping, so both presets see them.
 The invariants (`src/test/helper/human_mapping/invariants.rs`, numbered in its module doc) check
 each fixture's human data against itself. Where a rule holds across the corpus closely enough to
 be checked, it is an invariant, and fixtures painted before this standard record their breaks as
-known violations in their stubs. As of 2026-12-22 (counts over every fixture with a painting;
+known violations in their stubs. As of 2026-12-22, 40-42 added 2026-12-28 (counts over every fixture with a painting;
 "old" means not a settings example):
 
 | Rule | Invariant | Status |
@@ -115,16 +115,19 @@ known violations in their stubs. As of 2026-12-22 (counts over every fixture wit
 | 3.1, 3.4 (`Extended`) | **37** `kept_text_between_edits_is_moved` | New. Holds in every settings example. 17 old fixtures break it 51 times; rows wider than 120 bytes are not judged, since the renderer stops there too (`MAX_ROW_FOR_MOVES_BETWEEN`). The changeset `go-three-files-nothing-crossing` breaks it once (`Pop() string` -> `Pop() (string, bool)` leaves `string` unpainted) and has no known-violation count. |
 | 2.3 | **38** `digit_runs_are_painted_whole` | New. A run that changed length is painted whole in every painting (19 of 19 in the corpus). Under `Minimal`, a run of the same length keeps the digits both sides share at an end: 4 of 4 settings cases. Old fixtures break it 6 times in 4 fixtures (`2021` -> `2023`, `13` -> `16`, `216` -> `208`, `88` -> `80`, `04` -> `09`, `23333` -> `20000`). |
 | 5.5 (`Extended`) | **39** `list_heads_take_their_blank` | New. 11 of 11 in settings, 2 of 4 in old fixtures. Under `Minimal` the blank stays unpainted (12 and 17), which 30 already holds. |
+| 5.3, blank after (`Extended`) | **40** `blanks_after_added_words_stay` | New (2026-12-28). Holds in every painting: 0 violations in the corpus. Literals and comments are left to 31 (rule 2.8). |
+| 5.1, first-on-row half (`Extended`) | **41** `member_dots_wait_for_earlier_paint` | New (2026-12-28). 114 of 118 corpus cases; 4 known violations in 2 old fixtures (`rust-tursodatabase-turso-unwrap-to-expect`, `swift-swiftlang-swift-actual-logic-change`). |
+| 2.6, 2.9 | **42** `sigils_stay_when_their_names_change` | New (2026-12-28). `#` and `${`/`}` are read from the painting's entries (an update whose spans are a colour, or an interpolation, on both sides), so a value replaced by a colour is not judged. 1 known violation (`css-wordpress-wordpress-change-simple-values-to-vars`); no corpus case of 2.9 outside the settings examples. |
 | 4.1 | 3 `delimiter_pairs_agree` | Covered. |
 | 4.3 | 25, 26 (terminators) | Covered. |
-| 2.1, 2.2, 2.4-2.11 (`Extended`) | 31 `changed_parts_are_painted_whole`, 16 (identifier updates by preset), 19 (tokens whole) | Covered. |
+| 2.1, 2.2, 2.4, 2.5, 2.7, 2.8, 2.10, 2.11 (`Extended`) | 31 `changed_parts_are_painted_whole`, 16 (identifier updates by preset), 19 (tokens whole) | Covered for identifiers (16) and for words in comments and literals (31); 31 does not judge other code tokens, which is why 2.6 and 2.9 got 42. |
 | 2.12 | 12 `edited_leaves_are_painted` | Partly: 12 asks for paint on one side, the rule says which. |
-| 5.2-5.4, 5.6 (`Extended`) | 5 (no unpainted whitespace between painted pieces), 30 (spaces before edits follow their count) | Covered. Lone paintings are exempt. |
+| 5.2-5.4, 5.6 (`Extended`) | 5 (no unpainted whitespace between painted pieces), 30 (spaces before edits follow their count) | Covered. Lone paintings are exempt. 30 lines rows up by a line diff, so a row whose identical twin anchors elsewhere is not judged (`java-defects4j-cli-22-posixparser` before row 146 leaves the blank before a deleted ` if (..)`). 30 allows both answers where the other side has a move in the slot; the settings take the blank (3 of 3), old fixtures mostly leave it (16 of 22). |
 | 5.7 | Structural: a `Match` pairs whole spans. | Nothing to check. |
 | 6.1 | 36 `block_openers_paint_their_indentation` | Covered. |
 | 6.2, 3.6, 3.7 | 32 `reindented_lines_paint_their_indentation_change` | Covered. |
 | 6.3-6.5, `Minimal` side | 6 (`Minimal` never paints leading whitespace) | Covered. |
-| 5.1 | None | Measured and kept as a rule only. The `.` part holds in every settings case (4 joined after earlier paint, 2 left when first on the row), but in old fixtures only about 70% (61/42 and 42/102). The blank part depends on what the earlier paint is and on the partner's side, which needs the tree. |
+| 5.1, rest | None | The `.` joining after earlier paint has 4 corpus cases (all agree), too few to check. The blank part depends on what the earlier paint is and on the partner's side, which needs the tree. |
 | 6.3-6.5, `Extended` side | None | Folded rows paint their indentation in all 68 settings cases, but finding a fold needs an alignment the human data does not give byte for byte. In old fixtures the heuristic splits 27/25, mostly on reflowed comments that are not folds. |
 | 6.6 | None | 4 of 4 settings and 5 of 6 old cases paint the `\`; too few to judge. |
 | 1.x | None | Node pairing. The invariants read the mapping only where the painting depends on it (14, 15, 33). |

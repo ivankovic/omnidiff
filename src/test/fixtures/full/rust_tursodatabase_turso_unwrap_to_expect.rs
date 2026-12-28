@@ -16,7 +16,7 @@
  */
 use crate::test;
 use crate::test::helper::human_mapping::assert_matches_human_painting_within_limit;
-use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants;
+use crate::test::helper::human_mapping::invariants::assert_ground_truth_invariants_with_known_violations;
 use anyhow::Result;
 
 #[test]
@@ -28,7 +28,13 @@ fn mapping() -> Result<()> {
 
 #[test]
 fn invariants() -> Result<()> {
-    assert_ground_truth_invariants("rust-tursodatabase-turso-unwrap-to-expect")
+    // Invariant 41, 2 time(s): painted before the settings-example standard (awaiting a repaint):
+    //   before rows 75 and 83: `.unwrap()` -> `.expect(..)` paints the `.` with the update though
+    //     nothing earlier on the row is painted (`s.Label()` -> `s.Name()` leaves it)
+    assert_ground_truth_invariants_with_known_violations(
+        "rust-tursodatabase-turso-unwrap-to-expect",
+        2,
+    )
 }
 
 #[test]
