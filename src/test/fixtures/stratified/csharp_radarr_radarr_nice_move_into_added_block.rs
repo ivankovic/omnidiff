@@ -34,7 +34,7 @@ fn mapping() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "csharp-radarr-radarr-nice-move-into-added-block",
-        12.82,
+        12.79,
     )
 }
 

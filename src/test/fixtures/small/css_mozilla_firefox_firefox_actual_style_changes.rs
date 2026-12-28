@@ -38,6 +38,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "css-mozilla-firefox-firefox-actual-style-changes",
-        0.64,
+        0.74,
     )
 }

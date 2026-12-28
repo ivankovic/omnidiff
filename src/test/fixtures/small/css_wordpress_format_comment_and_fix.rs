@@ -33,5 +33,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("css-wordpress-format-comment-and-fix", 14.31)
+    assert_matches_human_painting_within_limit("css-wordpress-format-comment-and-fix", 12.12)
 }

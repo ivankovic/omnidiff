@@ -3772,6 +3772,28 @@
               "end_column": 78
             }
           ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 245,
+              "start_column": 44,
+              "end_row": 245,
+              "end_column": 46
+            }
+          ]
+        },
+        {
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 245,
+              "start_column": 59,
+              "end_row": 245,
+              "end_column": 61
+            }
+          ]
         }
       ]
     },
