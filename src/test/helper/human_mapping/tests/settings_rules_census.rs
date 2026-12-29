@@ -35,7 +35,9 @@ fn review_queue() -> HashMap<String, HashSet<(usize, usize)>> {
                 Some(b'a') => 1,
                 _ => continue,
             };
-            if let Ok(row) = site[1..].parse::<usize>() {
+            // A site may qualify its file (`b3:queue/pop.go`); the census counts rows only.
+            let row = site[1..].split(':').next().unwrap_or_default();
+            if let Ok(row) = row.parse::<usize>() {
                 entry.insert((side, row.saturating_sub(1)));
             }
         }

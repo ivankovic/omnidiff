@@ -386,9 +386,10 @@ CHANGESETS     A whole commit, or two whole folders: every file of both sides,
                  cursors. Enter opens the pair view on the two cursor files,
                  related or not. For a pair without trees (a picture, a binary)
                  Enter or e asks for a verdict instead: 0-5 a level, c can't
-                 judge. L the leftover pool, V validate and list the violations
-                 (Enter opens the pair one names, at the place), s save, q quit
-                 (twice with unsaved work).
+                 judge. L the leftover pool, V validate and list the violations,
+                 y the violations and the review items of every file (Enter opens
+                 the pair one names, at the place; x drops a review item), s save,
+                 q quit (twice with unsaved work).
                  o and O open the two pickers from the board, and } / { go to the
                  next / previous case of the o listing, changesets included;
                  unsaved work is asked about first (save, discard, cancel). In

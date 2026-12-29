@@ -1540,6 +1540,121 @@ fn violations_are_listed_and_enter_opens_the_pair_one_names() {
     );
 }
 
+/// The board's `y`: the single-file list's equivalent for a changeset - what `validate` found
+/// over every file, then the review-queue items. Enter opens the pair a row names, at the place.
+#[test]
+fn y_on_the_board_lists_the_violations_of_every_file() {
+    let mut driver = Driver::scratch("rust-function-moved-intact", true, false);
+    // Unpainted, the function that left geometry.rs is a removed leaf nobody painted.
+    driver.app.changeset.as_mut().unwrap().truth.text_mappings[0]
+        .entries
+        .clear();
+    driver.keys("y");
+    assert!(
+        matches!(
+            driver.session().overlay,
+            Some(Overlay::InvariantList { selected: 0, .. })
+        ),
+        "y should open the invariant list"
+    );
+    let screen = driver.screen(220, 30);
+    assert!(
+        screen
+            .contains("[single_file_invariants_hold_per_pair] src/geometry.rs -> src/geometry.rs"),
+        "{screen}"
+    );
+    // Esc closes the list back to the board, and y opens it again.
+    driver.keys("\x1b");
+    assert!(driver.session().overlay.is_none());
+    driver.keys("y");
+    driver.keys("\n");
+    assert!(
+        driver
+            .app
+            .display_name()
+            .contains("before src/geometry.rs -> after src/geometry.rs")
+    );
+    let Some(Modal::TextView { state }) = &driver.app.modal else {
+        panic!("the violation's place opens in the text view");
+    };
+    assert_eq!(state.cursor[BEFORE].0, 9, "the row the violation names");
+}
+
+/// A review item on the board's `y` list names the file its sites qualify, and Enter opens that
+/// file's pair at the row; an item no site qualifies names no file, so Enter says so.
+#[test]
+fn y_review_items_name_their_file_and_enter_opens_its_pair() {
+    let mut driver = Driver::scratch("rust-function-moved-intact", true, false);
+    let items = crate::review::parse_queue(
+        "rust-function-moved-intact\tb3:src/geometry.rs a3:src/geometry.rs\tlook here\n\
+         rust-function-moved-intact\tb3 a3\tno file named\n\
+         rust-function-moved-intact\tb2:src/nope.rs\tno such file\n\
+         other-case\tb1:src/geometry.rs\tnot this changeset\n",
+    );
+    let entries = review_list_entries(driver.session(), &items);
+    assert_eq!(entries.len(), 3, "{entries:?}");
+    assert_eq!(
+        entries[0].line,
+        "R before src/geometry.rs:3, after src/geometry.rs:3 — look here"
+    );
+    let Some(request) = &entries[0].open else {
+        panic!("a qualified item opens its pair: {entries:?}");
+    };
+    assert_eq!(request.before, "src/geometry.rs");
+    assert_eq!(request.after, "src/geometry.rs");
+    assert_eq!(request.sites.len(), 2, "{request:?}");
+    assert_eq!(request.sites[0].0, BEFORE);
+    assert_eq!(
+        request.sites[0].1.start_row, 2,
+        "1-based line 3, 0-based row 2"
+    );
+    assert_eq!(request.sites[1].0, AFTER);
+    assert_eq!(request.sites[1].1.start_row, 2);
+    assert_eq!(
+        entries[1].line,
+        "R before row 3 (no file named), after row 3 (no file named) — no file named"
+    );
+    assert!(entries[1].open.is_none(), "{entries:?}");
+    assert!(entries[2].open.is_none(), "no relation names src/nope.rs");
+
+    // Enter on the qualified row opens its pair at the row.
+    driver.app.changeset.as_mut().unwrap().overlay = Some(Overlay::InvariantList {
+        entries,
+        selected: 0,
+    });
+    driver.keys("\n");
+    assert!(
+        driver
+            .app
+            .display_name()
+            .contains("before src/geometry.rs -> after src/geometry.rs")
+    );
+    let Some(Modal::TextView { state }) = &driver.app.modal else {
+        panic!("the item's place opens in the text view");
+    };
+    assert_eq!(state.cursor[BEFORE].0, 2);
+    assert_eq!(state.cursor[AFTER].0, 2);
+
+    // Enter on a row that names no file says so and stays on the board.
+    driver.keys("\x1b\x1b");
+    assert!(
+        driver.codes.is_none(),
+        "Esc closes the text view, then the pair"
+    );
+    let entries = review_list_entries(driver.session(), &items);
+    driver.app.changeset.as_mut().unwrap().overlay = Some(Overlay::InvariantList {
+        entries,
+        selected: 1,
+    });
+    driver.keys("\n");
+    assert!(driver.codes.is_none());
+    assert!(
+        driver.status().contains("names no file of this changeset"),
+        "{}",
+        driver.status()
+    );
+}
+
 #[test]
 fn the_pair_view_goes_back_to_the_board_and_saves_the_whole_changeset() {
     let mut driver = Driver::scratch("go-three-files-nothing-crossing", false, false);

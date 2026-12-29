@@ -12182,18 +12182,54 @@ fn the_review_queue_reads_cases_sites_and_notes_and_skips_what_does_not_parse() 
          \n\
          cli-28\tb290 a290\tbreak -> continue\n\
          cli-40\tx3\tnot a site\n\
+         cli-41\tb3:src/a.rs a4:src/b.rs\tqualified sites\n\
          zed\ta1\n",
     );
-    assert_eq!(items.len(), 2, "{items:#?}");
+    assert_eq!(items.len(), 3, "{items:#?}");
     assert_eq!(items[0].case, "cli-28");
     assert_eq!(
         items[0].sites,
-        vec![(0, 289), (1, 289)],
+        vec![
+            review::ReviewSite {
+                side: 0,
+                row: 289,
+                file: None
+            },
+            review::ReviewSite {
+                side: 1,
+                row: 289,
+                file: None
+            },
+        ],
         "1-based lines, 0-based rows"
     );
     assert_eq!(items[0].note, "break -> continue");
-    assert_eq!(items[1].sites, vec![(1, 0)]);
-    assert_eq!(items[1].note, "", "the note is optional");
+    assert_eq!(
+        items[1].sites,
+        vec![
+            review::ReviewSite {
+                side: 0,
+                row: 2,
+                file: Some("src/a.rs".to_string())
+            },
+            review::ReviewSite {
+                side: 1,
+                row: 3,
+                file: Some("src/b.rs".to_string())
+            },
+        ],
+        "a site may qualify the file its line is in"
+    );
+    assert_eq!(items[1].note, "qualified sites");
+    assert_eq!(
+        items[2].sites,
+        vec![review::ReviewSite {
+            side: 1,
+            row: 0,
+            file: None
+        }]
+    );
+    assert_eq!(items[2].note, "", "the note is optional");
 }
 
 #[test]

@@ -295,6 +295,11 @@ pub(crate) enum Overlay {
     Violations {
         selected: usize,
     },
+    /// The board's `y`: what `validate` found, then the changeset's review-queue items.
+    InvariantList {
+        entries: Vec<ListEntry>,
+        selected: usize,
+    },
     /// The verdict prompt for `truth.files[relation]`.
     Verdict {
         relation: usize,
@@ -302,6 +307,89 @@ pub(crate) enum Overlay {
     Help {
         scroll: u16,
     },
+}
+
+/// One row of the board's `y` list: a violation `validate` found, or a review-queue item.
+#[derive(Debug)]
+pub(crate) struct ListEntry {
+    /// The row as drawn.
+    pub(crate) line: String,
+    /// The pair Enter opens, landing on its sites; `None` when the row names no pair of files.
+    pub(crate) open: Option<PairRequest>,
+    /// The item's line in `review_queue.tsv`, which `x` drops; `None` for a violation.
+    pub(crate) review: Option<String>,
+}
+
+/// The queue's items for this changeset as `y` rows, each naming the file its sites are in.
+/// Enter opens the pair the first file-qualifying site names, landing on the sites that name
+/// that pair's files; an item no site qualifies names no file, so Enter says so rather than
+/// guessing which of the changeset's files the row is in.
+pub(crate) fn review_list_entries(
+    session: &Session,
+    items: &[crate::review::ReviewItem],
+) -> Vec<ListEntry> {
+    items
+        .iter()
+        .filter(|item| item.case == session.name)
+        .map(|item| {
+            let sites = item
+                .sites
+                .iter()
+                .map(|site| match &site.file {
+                    Some(file) => format!("{} {file}:{}", SIDES[site.side], site.row + 1),
+                    None => format!("{} row {} (no file named)", SIDES[site.side], site.row + 1),
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            ListEntry {
+                line: format!("R {sites} — {}", item.note),
+                open: open_pair_for_item(session, item),
+                review: Some(item.line.clone()),
+            }
+        })
+        .collect()
+}
+
+/// The pair a review item's sites name: the first relation holding the first file-qualifying
+/// site's file on that site's side, both ends present. The jump sites are the ones naming that
+/// pair's files; a site past the end of its file is dropped, as in `review::review_entries`.
+fn open_pair_for_item(session: &Session, item: &crate::review::ReviewItem) -> Option<PairRequest> {
+    let first = item.sites.iter().find(|site| site.file.is_some())?;
+    let file = first.file.as_deref()?;
+    let relation = session.truth.files.iter().find(|relation| {
+        relation_names(relation, first.side, file)
+            && relation.before.is_some()
+            && relation.after.is_some()
+    })?;
+    let sites = item
+        .sites
+        .iter()
+        .filter_map(|site| {
+            let file = site.file.as_deref()?;
+            let named = [&relation.before, &relation.after][site.side].as_deref()?;
+            (named == file).then_some((site, named))
+        })
+        .filter_map(|(site, file)| {
+            let code = session.side(site.side).get(file)?.code.as_ref()?;
+            let text = code.contents.split('\n').nth(site.row)?;
+            let start_column = text.len() - text.trim_start().len();
+            Some((
+                site.side,
+                HumanTextSpan {
+                    start_row: site.row,
+                    start_column,
+                    end_row: site.row,
+                    end_column: text.trim_end().len().max(start_column),
+                },
+            ))
+        })
+        .collect();
+    Some(PairRequest {
+        before: relation.before.clone()?,
+        after: relation.after.clone()?,
+        sites,
+        ..Default::default()
+    })
 }
 
 /// A file as the board shows it.
@@ -2682,6 +2770,44 @@ impl Session {
         }
     }
 
+    /// The board's `y`: every violation `validate` finds in the truth in memory, then the
+    /// changeset's review-queue items - the single-file `y` list's equivalent for all files at
+    /// once. Like that list, it reads what is in memory, so unsaved edits show.
+    pub(crate) fn open_invariant_list(&mut self) {
+        self.violations = validate(&self.truth, &self.trees);
+        let mut entries: Vec<ListEntry> = self
+            .violations
+            .iter()
+            .map(|found| ListEntry {
+                line: found.to_string(),
+                open: found.pair.clone().map(|(before, after)| PairRequest {
+                    before,
+                    after,
+                    sites: found.sites.clone(),
+                    ..Default::default()
+                }),
+                review: None,
+            })
+            .collect();
+        let violations = entries.len();
+        entries.extend(review_list_entries(self, &crate::review::load_queue()));
+        if entries.is_empty() {
+            self.status =
+                "The truth in memory validates, and nothing is queued for review".to_string();
+            self.overlay = None;
+            return;
+        }
+        self.status = format!(
+            "{violations} violation(s), {} review item(s) - j/k to move, Enter opens the pair \
+             one names, Esc closes",
+            entries.len() - violations
+        );
+        self.overlay = Some(Overlay::InvariantList {
+            entries,
+            selected: 0,
+        });
+    }
+
     /// The pool's `a`: the candidate's two subtrees matched as identical, children and all, in
     /// place of whatever delete or insert marks were on them.
     fn accept_candidate(&mut self, row: &PoolRow) -> Result<String> {
@@ -3224,6 +3350,67 @@ fn overlay_key(session: &mut Session, code: KeyCode) -> BoardEnd {
                 _ => session.overlay = Some(Overlay::Violations { selected }),
             }
         }
+        Overlay::InvariantList { entries, selected } => {
+            let last = entries.len().saturating_sub(1);
+            let keep = |session: &mut Session, entries: Vec<ListEntry>, selected: usize| {
+                session.overlay = Some(Overlay::InvariantList { entries, selected });
+            };
+            match code {
+                KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('y') => {}
+                KeyCode::Down | KeyCode::Char('j') => {
+                    keep(session, entries, (selected + 1).min(last))
+                }
+                KeyCode::Up | KeyCode::Char('k') => {
+                    keep(session, entries, selected.saturating_sub(1))
+                }
+                KeyCode::Char('g') => keep(session, entries, 0),
+                KeyCode::Char('G') => keep(session, entries, last),
+                KeyCode::Enter => {
+                    match entries.get(selected).and_then(|entry| entry.open.clone()) {
+                        Some(request) => return BoardEnd::Open(request),
+                        None => {
+                            session.status = match entries
+                                .get(selected)
+                                .and_then(|entry| entry.review.as_ref())
+                            {
+                                Some(_) => "This review item names no file of this changeset: \
+                                         qualify a site with its file, b3:queue/pop.go"
+                                    .to_string(),
+                                None => "This violation names no pair of files to open".to_string(),
+                            };
+                            keep(session, entries, selected);
+                        }
+                    }
+                }
+                KeyCode::Char('x') => {
+                    let mut entries = entries;
+                    match entries.get(selected).and_then(|entry| entry.review.clone()) {
+                        None => {
+                            session.status =
+                                "x drops a review item; this row is a violation".to_string();
+                            keep(session, entries, selected);
+                        }
+                        Some(line) => match crate::review::remove_from_queue(&line) {
+                            Ok(()) => {
+                                entries.remove(selected);
+                                session.status = "Dropped the review item".to_string();
+                                if entries.is_empty() {
+                                    session.overlay = None;
+                                } else {
+                                    let selected = selected.min(entries.len() - 1);
+                                    keep(session, entries, selected);
+                                }
+                            }
+                            Err(error) => {
+                                session.status = format!("Could not drop it: {error:#}");
+                                keep(session, entries, selected);
+                            }
+                        },
+                    }
+                }
+                _ => keep(session, entries, selected),
+            }
+        }
         Overlay::Pool {
             rows,
             selected,
@@ -3602,6 +3789,10 @@ pub(crate) fn board_key(app: &mut App, code: KeyCode) -> BoardEnd {
             session.open_violations();
             return BoardEnd::Stay;
         }
+        KeyCode::Char('y') => {
+            session.open_invariant_list();
+            return BoardEnd::Stay;
+        }
         KeyCode::Char('s') => session.save(),
         KeyCode::Char('?') => {
             // The one sheet for every session, opened where the changeset's keys are.
@@ -3897,6 +4088,23 @@ pub(crate) fn draw_board(frame: &mut ratatui::Frame, app: &mut App) {
             let title = format!(
                 "Violations — {} — j/k move, Enter opens the pair, Esc closes",
                 session.violations.len()
+            );
+            list_popup(frame, area, title, rows, *selected);
+        }
+        Some(Overlay::InvariantList { entries, selected }) => {
+            let rows = entries
+                .iter()
+                .enumerate()
+                .map(|(index, entry)| mark(index, *selected, entry.line.clone()))
+                .collect();
+            let violations = entries
+                .iter()
+                .filter(|entry| entry.review.is_none())
+                .count();
+            let title = format!(
+                "Invariants and review — {violations} violation(s), {} review item(s) — j/k \
+                 move, Enter opens the pair, x drops a review item, Esc closes",
+                entries.len() - violations
             );
             list_popup(frame, area, title, rows, *selected);
         }
