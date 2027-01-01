@@ -2688,13 +2688,21 @@
           ]
         },
         {
-          "operation": "Delete",
+          "operation": "Match",
           "before": [
             {
               "start_row": 34,
               "start_column": 1,
               "end_row": 34,
               "end_column": 4
+            }
+          ],
+          "after": [
+            {
+              "start_row": 33,
+              "start_column": 0,
+              "end_row": 33,
+              "end_column": 3
             }
           ]
         }

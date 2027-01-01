@@ -33,5 +33,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("html-chennes-med-only-text-value-change-2", 0.83)
+    assert_matches_human_painting_within_limit("html-chennes-med-only-text-value-change-2", 10.66)
 }

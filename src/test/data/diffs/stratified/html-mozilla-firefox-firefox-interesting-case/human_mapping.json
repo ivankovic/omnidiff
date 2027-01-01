@@ -169,25 +169,6 @@
           "operation": "Match",
           "before": [
             {
-              "start_row": 8,
-              "start_column": 15,
-              "end_row": 8,
-              "end_column": 66
-            }
-          ],
-          "after": [
-            {
-              "start_row": 8,
-              "start_column": 15,
-              "end_row": 8,
-              "end_column": 70
-            }
-          ]
-        },
-        {
-          "operation": "Match",
-          "before": [
-            {
               "start_row": 10,
               "start_column": 25,
               "end_row": 10,
@@ -200,6 +181,25 @@
               "start_column": 25,
               "end_row": 10,
               "end_column": 42
+            }
+          ]
+        },
+        {
+          "operation": "Match",
+          "before": [
+            {
+              "start_row": 8,
+              "start_column": 15,
+              "end_row": 8,
+              "end_column": 28
+            }
+          ],
+          "after": [
+            {
+              "start_row": 8,
+              "start_column": 15,
+              "end_row": 8,
+              "end_column": 32
             }
           ]
         }

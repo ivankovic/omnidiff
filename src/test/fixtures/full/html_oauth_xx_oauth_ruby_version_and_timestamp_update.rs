@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "html-oauth-xx-oauth-ruby-version-and-timestamp-update",
-        0.05,
+        0.03,
     )
 }

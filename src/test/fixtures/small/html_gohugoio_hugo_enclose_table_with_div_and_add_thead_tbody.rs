@@ -35,6 +35,6 @@ fn invariants() -> Result<()> {
 fn painting() -> Result<()> {
     assert_matches_human_painting_within_limit(
         "html-gohugoio-hugo-enclose-table-with-div-and-add-thead-tbody",
-        38.62,
+        34.17,
     )
 }

@@ -4346,21 +4346,24 @@
           ]
         },
         {
-          "operation": "Match",
+          "operation": "Insert",
+          "after": [
+            {
+              "start_row": 316,
+              "start_column": 31,
+              "end_row": 316,
+              "end_column": 38
+            }
+          ]
+        },
+        {
+          "operation": "Delete",
           "before": [
             {
               "start_row": 316,
               "start_column": 28,
               "end_row": 316,
-              "end_column": 38
-            }
-          ],
-          "after": [
-            {
-              "start_row": 316,
-              "start_column": 25,
-              "end_row": 316,
-              "end_column": 37
+              "end_column": 33
             }
           ]
         }

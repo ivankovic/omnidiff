@@ -33,5 +33,5 @@ fn invariants() -> Result<()> {
 
 #[test]
 fn painting() -> Result<()> {
-    assert_matches_human_painting_within_limit("html-abs-lang-abs-version-update-in-string", 23.82)
+    assert_matches_human_painting_within_limit("html-abs-lang-abs-version-update-in-string", 23.93)
 }
