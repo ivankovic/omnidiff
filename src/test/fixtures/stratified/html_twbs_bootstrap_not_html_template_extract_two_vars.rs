@@ -27,8 +27,8 @@ fn mapping() -> Result<()> {
     // the old one as an `Update`, positionally under an identical `element` chain.
     test::helper::human_mapping::assert_matches_human_mapping_within_limit(
         "html-twbs-bootstrap-not-html-template-extract-two-vars",
-        2,
-        2,
+        1,
+        1,
     )
 }
 
@@ -37,7 +37,7 @@ fn painting() -> Result<()> {
     // `EXTENDED` sets the limit.
     assert_matches_human_painting_within_limit(
         "html-twbs-bootstrap-not-html-template-extract-two-vars",
-        42.95,
+        18.06,
     )
 }
 
@@ -47,6 +47,6 @@ fn invariants() -> Result<()> {
     // which the settings examples paint moved (painted before that standard).
     assert_ground_truth_invariants_with_known_violations(
         "html-twbs-bootstrap-not-html-template-extract-two-vars",
-        4,
+        1,
     )
 }
